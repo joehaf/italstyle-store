@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Carousel } from '@/components/Carousel';
 import { Newsletter } from '@/components/Newsletter';
 import { ProductCard } from '@/components/ProductCard';
-import { STORE, freeShippingText } from '@/config/store';
+import { STORE, freeShippingText, storeAddress } from '@/config/store';
 import { activeCollections, getCatalog, homeSelections, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
@@ -108,7 +108,7 @@ export default async function Home() {
           <span className="eyebrow">Tiendas</span>
           <h2 className="display m-0 text-[clamp(32px,4vw,48px)] leading-[1.05]">Encuentra tu tienda</h2>
           <p className="m-0 max-w-[440px] text-[15px] leading-relaxed">
-            {STORE.store.name}, {STORE.store.unit}, {STORE.store.city}. Horario: {STORE.store.hours}.
+            {storeAddress()}{STORE.store.hours && <> Horario: {STORE.store.hours}.</>}
           </p>
           <div className="flex flex-wrap gap-3">
             {STORE.store.mapsUrl && <a className="btn btn-dark" href={STORE.store.mapsUrl} target="_blank" rel="noopener">Cómo llegar</a>}

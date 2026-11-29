@@ -7,27 +7,28 @@ export const STORE = {
   brand: 'Dan John',
   /** First message in the announcement bar. */
   season: 'Nueva colección FW 26–27',
-  /** Legal name for the footer, e.g. "Italstyle, S.A." */
-  legalName: '[RAZÓN SOCIAL]',
+  /** Legal name for the footer, e.g. "Italstyle, S.A.". Empty shows "Dan John Panamá". */
+  legalName: '',
   /**
    * WhatsApp number in international format, digits only, e.g. '5076XXXXXXX'.
    * Empty = the WhatsApp buttons open WhatsApp and let the customer pick the contact.
    */
   whatsapp: '',
   /** Free shipping from this amount (USD). null hides the promise everywhere. */
-  freeShippingFrom: null as number | null,
+  freeShippingFrom: 150 as number | null,
   store: {
-    name: '[NOMBRE DEL CENTRO COMERCIAL]',
-    unit: '[LOCAL]',
+    name: 'Multiplaza Pacific',
+    unit: 'Segundo piso, al lado de Crocs',
     city: 'Ciudad de Panamá',
-    hours: '[HORARIO]',
-    /** Google Maps link for "Cómo llegar". Empty hides the button. */
-    mapsUrl: '',
+    /** Opening hours, e.g. 'Lunes a sábado 10:00–20:00 · Domingo 11:00–19:00'. Empty hides the line. */
+    hours: '',
+    /** Google Maps link for "Cómo llegar". Replace with the store's own Maps link when available. */
+    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dan+John+Multiplaza+Pacific+Panam%C3%A1',
     /** InterFuerza bodega name of the shop, for "Disponible en tienda". */
     bodega: 'BodegaMultiplaza',
   },
   social: {
-    instagram: '',
+    instagram: 'https://www.instagram.com/danjohn.pty',
     tiktok: '',
     facebook: '',
   },
@@ -36,6 +37,11 @@ export const STORE = {
   /** Products created in InterFuerza within this many days get the "Nuevo" badge. */
   newForDays: 45,
 } as const;
+
+/** "Multiplaza Pacific, Segundo piso, al lado de Crocs, Ciudad de Panamá." */
+export function storeAddress(): string {
+  return [STORE.store.name, STORE.store.unit, STORE.store.city].filter(Boolean).join(', ') + '.';
+}
 
 export function money(n: number): string {
   return `$${n.toFixed(2)}`;
