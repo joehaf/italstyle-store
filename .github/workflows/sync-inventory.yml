@@ -1,0 +1,52 @@
+# InterFuerza → Supabase inventory sync (ECOMMERCE_PLAN.md §4.3).
+# Panama is UTC-5 all year (no daylight saving); cron below is UTC.
+# Scheduled runs only fire from the repository's DEFAULT branch.
+name: Sync InterFuerza inventory
+
+on:
+  schedule:
+    - cron: '0 11 * * *'                 # 6:00 AM Panama: full sync
+    - cron: '0 12 * * *'                 # 7:00 AM Panama: retry, only if the 6:00 run failed
+    - cron: '0 15,17,19,21,23,1 * * *'   # 10 AM, 12, 2, 4, 6, 8 PM Panama: stock + price refresh
+  workflow_dispatch:                     # "Run workflow" button = Run now
+    inputs:
+      kind:
+        description: 'full = catalog + stock, stock = stock + price only, retry = full only if today''s full run failed'
+        type: choice
+        options: [full, stock, retry]
+        default: full
+      dry_run:
+        description: 'Dry run: fetch and report only, write nothing'
+        type: boolean
+        default: false
+
+# Never two syncs at once (they'd share InterFuerza's 20 req / 10 s limit).
+concurrency:
+  group: ifx-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run sync
+        env:
+          INTERFUERZA_TOKEN: ${{ secrets.INTERFUERZA_TOKEN }}
+          FIXIE_URL: ${{ secrets.FIXIE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          ALLOWED_BODEGAS: ${{ vars.ALLOWED_BODEGAS }}
+          KIND: ${{ github.event.inputs.kind || (github.event.schedule == '0 11 * * *' && 'full') || (github.event.schedule == '0 12 * * *' && 'retry') || 'stock' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+        run: npx tsx scripts/sync-inventory.ts "$KIND" $DRY_RUN

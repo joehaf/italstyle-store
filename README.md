@@ -1,0 +1,263 @@
+# Italstyle Store
+
+Online store for Italstyle's Dan John stock. The full plan is in
+[`docs/ECOMMERCE_PLAN.md`](docs/ECOMMERCE_PLAN.md).
+
+**Status: Phase 1 (Data foundation).** A scheduled job copies InterFuerza's
+catalog, prices and stock into Supabase. The Next.js storefront is only a
+placeholder for now (Phase 3).
+
+```
+InterFuerza ──(Fixie static IP)──► scripts/sync-inventory.ts ──► Supabase ◄── storefront (later)
+  products action only               GitHub Actions cron              products, variants,
+                                                                      product_images, sync_runs
+```
+
+The website never calls InterFuerza. The sync uses **only** InterFuerza's
+`products` action (catalog, stock, price). It never fetches sales or invoices.
+
+---
+
+## Project layout
+
+| Path | What |
+|---|---|
+| `supabase/migrations/0001_initial_schema.sql` | Tables, indexes and RLS. Run it once in the Supabase SQL editor. |
+| `scripts/sync-inventory.ts` | The sync job: `full`, `stock` or `retry`, plus `--dry-run`. |
+| `src/config/sync.ts` | **Business rules you edit**: allowed bodegas, stock buffer, category allow-list, excluded keywords and style prefixes. |
+| `src/lib/interfuerza/` | InterFuerza client (Fixie proxy, pacing, retries, pagination guard), mapping, and `normalizeCategory` copied from the dashboard. |
+| `src/lib/sync/` | Supabase writes and the dry-run report. |
+| `.github/workflows/sync-inventory.yml` | Schedule and the "Run workflow" (run now) button. |
+| `src/app/` | Next.js placeholder for the storefront. |
+| `tests/` | Unit tests (`npm test`). They need no network or secrets. |
+
+---
+
+## Environment variables
+
+| Variable | Required | Where to find it |
+|---|---|---|
+| `INTERFUERZA_TOKEN` | yes | The same InterFuerza API token the dashboard uses. Sent as the `x-ifx-token` header. |
+| `FIXIE_URL` | yes | Fixie dashboard → your app → Proxy URL. Format: `http://fixie:<password>@<host>.usefixie.com:80` |
+| `SUPABASE_URL` | yes, except for `--dry-run` | Supabase → Project Settings → API → Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes, except for `--dry-run` | Supabase → Project Settings → API → `service_role` key. It bypasses RLS, so use it only in the sync job and never in browser code. |
+| `ALERT_WEBHOOK_URL` | optional | A Slack or Discord incoming webhook. Failed or aborted syncs POST `{"text": "..."}` to it. GitHub also emails you when a workflow run fails. |
+| `ALLOWED_BODEGAS` | optional | Comma-separated bodega names. Overrides `ALLOWED_BODEGAS` in `src/config/sync.ts`. |
+
+Locally, put them in `.env.local`, which is gitignored. Start from
+`.env.example`. **Never commit real values.**
+
+---
+
+## Run it locally
+
+Requires Node 22 or newer.
+
+```bash
+npm ci
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Then fill in `.env.local`.
+
+> **Rate limit:** InterFuerza allows 20 requests per 10 seconds per token and
+> bans the IP for an hour if you go over. The sync sends about 1 request per
+> second, but the dashboard uses the same token and can't see the sync. Don't
+> run a sync while someone is loading inventory in the dashboard.
+
+### 1. Connection test (3 pages, writes nothing)
+
+```bash
+npm run sync:dry -- --max-pages 3
+```
+
+This checks the token, the Fixie proxy and the pagination guard in about 10
+seconds.
+
+### 2. Full dry run (writes nothing)
+
+```bash
+npm run sync:dry
+```
+
+This walks every page, maps everything and prints a report. It needs only
+`INTERFUERZA_TOKEN` and `FIXIE_URL`. The report covers:
+
+- **Fetch:** pages, requests, time taken, and page 1's metadata.
+- **Counts:** raw items, variants (sizes), products (style + colour), styles.
+- **Skipped, by reason:** price 0, no stock entry, category not allowed,
+  service or gift-card keyword, and so on.
+- **Does Marca already contain the colour?** A verdict, with examples.
+- **Bodegas:** every bodega name, with units, and whether each counts as
+  online stock.
+- **Categories kept and skipped**, sizes, and price range.
+- **Sample variants** and the first 2 raw InterFuerza items exactly as received.
+- **Fixie usage estimate:** requests per sync × 7 syncs a day × 30 days.
+
+The full report and every mapped variant are also saved to
+`tmp/dry-run-*.json` (gitignored).
+
+**After the first dry run, edit `src/config/sync.ts`:**
+1. Set `ALLOWED_BODEGAS` to the bodegas the website may sell from. Until you
+   do, every bodega counts.
+2. Add any category from "Categories skipped" that should be online.
+3. Add keywords or style prefixes for anything else that must stay off the
+   site.
+
+Then run the dry run again to confirm.
+
+### 3. Create the database
+
+In Supabase, open **SQL Editor → New query**, paste the contents of
+`supabase/migrations/0001_initial_schema.sql`, and click **Run**. It is safe to
+run again.
+
+### 4. First real sync
+
+```bash
+npm run sync -- full
+```
+
+New products are created as `draft`, so nothing appears on the site until you
+publish it. To check the result, run this in the SQL editor:
+
+```sql
+select * from sync_runs order by id desc limit 10;
+select count(*) from products;
+select count(*), sum(stock_online) from variants;
+```
+
+### 5. Other modes
+
+```bash
+npm run sync -- stock
+```
+
+`stock` updates price and stock of existing variants only. It never creates
+products.
+
+```bash
+npm run sync -- retry
+```
+
+`retry` runs a full sync only if today's full sync (Panama time) isn't `ok`.
+
+### Flags
+
+| Flag | Effect |
+|---|---|
+| `--dry-run` | Fetch and report only. Writes nothing and needs no Supabase. |
+| `--max-pages N` | Dry run only. Stops after N pages. Not allowed for real syncs, because a partial walk would zero every item it didn't reach. |
+| `--force` | Skips the "20% drop" safety check. Use it only after you've confirmed the drop is real, for example after shrinking the category allow-list. |
+| `--no-proxy` | Connects directly instead of through Fixie. For local debugging only. |
+
+---
+
+## GitHub Actions setup
+
+1. Go to **GitHub → this repo → Settings → Secrets and variables → Actions**.
+2. On the **Secrets** tab, add these as **New repository secret**:
+   - `INTERFUERZA_TOKEN`
+   - `FIXIE_URL`
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `ALERT_WEBHOOK_URL` (optional)
+3. Optional: on the **Variables** tab, add `ALLOWED_BODEGAS` if you'd rather set
+   the bodegas there than in code.
+4. **Merge the workflow into the default branch (`main`).** GitHub runs
+   scheduled workflows only from the default branch.
+5. **Run now:** go to **Actions → Sync InterFuerza inventory → Run workflow**,
+   then pick `full`, `stock` or `retry`. Tick "Dry run" to test with the real
+   secrets without writing anything.
+
+### Schedule
+
+Panama is UTC-5 all year, with no daylight saving. Cron runs in UTC.
+
+| Job | Panama time | Cron (UTC) |
+|---|---|---|
+| Full sync | 6:00 AM daily | `0 11 * * *` |
+| Retry (only if 6:00 failed) | 7:00 AM | `0 12 * * *` |
+| Stock + price refresh | 10 AM, 12, 2, 4, 6, 8 PM | `0 15,17,19,21,23,1 * * *` |
+
+GitHub can start scheduled runs 5 to 15 minutes late, which is fine here. Only
+one sync runs at a time (`concurrency: ifx-sync`). The job timeout is 60
+minutes. If the dry run shows a full walk takes longer than about 40 minutes,
+raise `timeout-minutes` in the workflow.
+
+### Fixie
+
+- GitHub runners have random IPs, so Fixie gives the sync a fixed outbound IP.
+  Fixie uses **two** static IPs. If InterFuerza whitelists by IP, give them
+  **both** (they're on the Fixie dashboard), or requests will fail at random.
+- A **407** error means the Fixie URL or password is wrong. The sync stops
+  immediately and doesn't retry.
+- Monthly usage is roughly `pages × 7 × 30`. The dry run prints the exact
+  figure. If it's close to your plan's limit, cut the daytime stock refreshes
+  first.
+
+---
+
+## Safety rules built into the sync
+
+1. **Inventory only.** The client can only send `action: "products"`.
+2. **`page` is always a JSON number.** If page 2 starts with the same product
+   as page 1, the sync aborts (`PAGINATION STUCK`).
+3. **Slow and serial.** One request at a time, starting at least 1 second
+   apart. Failed requests are retried twice (after 5 s, then 10 s). A 429, 401,
+   403 or 407 stops the sync straight away.
+4. **Deduplicated.** Repeats of the same `Producto.id` are dropped. If two
+   different ids share style + colour + size, the lowest id is kept (and the
+   dry run lists these cases).
+5. **Abort on a big drop.** If a run sees 20% or more fewer variants than the
+   last good run, nothing is written and the run is logged as `aborted`.
+6. **Never deletes.** Variants InterFuerza stops returning go to stock 0. Their
+   product page, photos and text survive a restock.
+7. **New products arrive as `draft`.** The sync only ever inserts products and
+   never updates them, so editorial fields (`name_*`, `description_*`,
+   `composition`, `care`, `fit`, `status`, `featured`) are never overwritten. On
+   variants it writes only price, stock, size and `last_seen_at`.
+8. **Non-products are left out.** That covers anything outside the category
+   allow-list, tailoring or alteration services, gift cards, price 0, and items
+   with no stock entry.
+9. **Every run is logged** in `sync_runs` (`running`, `ok`, `failed` or
+   `aborted`). A run killed mid-way is marked `aborted` on the next run.
+
+### How stock is stored
+
+- `stock_by_bodega` is the per-bodega breakdown, for example
+  `{"Tienda Multiplaza": 3, "Bodega": 5}`, using InterFuerza's `Available` (or
+  `InStock` if `Available` is missing).
+- `stock_total` is the sum over all bodegas.
+- `stock_online` is `max(0, sum over ALLOWED_BODEGAS − ONLINE_STOCK_BUFFER)`.
+  The buffer is 0.
+
+---
+
+## Development
+
+```bash
+npm test
+```
+
+Runs the unit tests: mapping, client against a mock InterFuerza and a mock
+Fixie, database write rules, and the SQL migration on embedded Postgres.
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm run build
+```
+
+Builds the Next.js placeholder.
+
+The InterFuerza logic is ported from the dashboard (`joehaf/italstyle-dashboard`:
+`api/interfuerza.ts`, `src/lib/interfuerza.ts`, `interfuerza-inventory-answers.md`).
+`src/lib/interfuerza/categoryNorm.ts` is a verbatim copy of the dashboard's
+`src/utils/categoryNorm.ts`. If you change categories in one repo, change them
+in the other too.

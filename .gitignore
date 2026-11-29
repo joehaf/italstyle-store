@@ -1,0 +1,23 @@
+# Dependencies
+node_modules
+
+# Next.js
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Dry-run reports and raw dumps (contain real catalog data)
+tmp/
+
+# Logs / OS / editors
+*.log
+.DS_Store
+.vscode/*
+.idea
+.vercel
