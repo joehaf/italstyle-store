@@ -45,6 +45,11 @@ export interface WalkResult {
   reportedPages: number;
   pagesFetched: number;
   requests: number;
+  /** Decoded JSON size of all pages. */
+  bytesDecoded: number;
+  /** Bytes on the wire, from Content-Length (null if the server didn't send it). */
+  bytesWire: number | null;
+  contentEncodings: string[];
   items: IfxProduct[];
   emptyPages: number[];
   firstPageKeys: string[];
@@ -69,10 +74,19 @@ export class InterFuerzaClient {
   private readonly dispatcher: Dispatcher | undefined;
   private lastRequestAt = 0;
   requests = 0;
+  bytesDecoded = 0;
+  bytesWire = 0;
+  private wireUnknown = false;
+  private encodings = new Set<string>();
 
   constructor(private readonly opts: IfxClientOptions) {
     // ProxyAgent turns the user:password in the URL into Proxy-Authorization.
-    this.dispatcher = opts.proxyUrl ? new ProxyAgent(opts.proxyUrl) : undefined;
+    // HTTPS through Fixie is one CONNECT tunnel per connection, and Fixie's plan
+    // quota counts tunnels (it can't see the requests inside). One connection,
+    // kept alive between pages, so a whole sync uses as few tunnels as possible.
+    this.dispatcher = opts.proxyUrl
+      ? new ProxyAgent({ uri: opts.proxyUrl, connections: 1, keepAliveTimeout: 30_000, keepAliveMaxTimeout: 60_000 })
+      : undefined;
   }
 
   get viaProxy(): boolean { return !!this.dispatcher; }
@@ -121,6 +135,12 @@ export class InterFuerzaClient {
     }
 
     const text = await res.text();
+    this.bytesDecoded += Buffer.byteLength(text);
+    const wire = Number(res.headers.get('content-length'));
+    if (Number.isFinite(wire) && wire > 0 && !res.headers.get('content-encoding')) this.bytesWire += wire;
+    else if (res.headers.get('content-encoding')) this.wireUnknown = true;  // undici decodes; compressed size not exposed
+    else this.bytesWire += Buffer.byteLength(text);
+    this.encodings.add(res.headers.get('content-encoding') ?? 'none');
     if (res.status === 407) {
       throw new FatalIfxError('Fixie proxy rejected the login (HTTP 407). Check FIXIE_URL: user, password and host.');
     }
@@ -215,6 +235,9 @@ export class InterFuerzaClient {
       }
     }
 
-    return { totalPages, reportedPages, pagesFetched: totalPages, requests: this.requests, items, emptyPages, firstPageKeys, firstPageMeta };
+    return {
+      totalPages, reportedPages, pagesFetched: totalPages, requests: this.requests, items, emptyPages, firstPageKeys, firstPageMeta,
+      bytesDecoded: this.bytesDecoded, bytesWire: this.wireUnknown ? null : this.bytesWire, contentEncodings: [...this.encodings],
+    };
   }
 }

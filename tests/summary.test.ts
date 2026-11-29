@@ -19,8 +19,8 @@ test('dry-run summary: Marca/colour verdict, bodegas, skipped categories, Fixie 
   const skipped: SkippedItem[] = [];
   for (const r of raw.map(i => mapVariant(i, rules))) { if (r.ok) kept.push(r.variant); else { const { ok: _ok, ...it } = r; skipped.push(it); } }
   const s = buildSummary({
-    walk: { totalPages: 120, reportedPages: 120, pagesFetched: 120, requests: 120, items: raw, emptyPages: [], firstPageKeys: ['products', 'count'], firstPageMeta: { count: 2990 } },
-    kept, dedupe: dedupe(kept), skipped, allowedBodegas: rules.allowedBodegas, buffer: 0, syncsPerDay: 7, elapsedMs: 1000, viaProxy: true, capped: false,
+    walk: { totalPages: 120, reportedPages: 120, pagesFetched: 120, requests: 120, items: raw, emptyPages: [], firstPageKeys: ['products', 'count'], firstPageMeta: { count: 2990 }, bytesDecoded: 6_291_456, bytesWire: 6_291_456, contentEncodings: ['none'] },
+    kept, dedupe: dedupe(kept), skipped, allowedBodegas: rules.allowedBodegas, buffer: 0, syncsPerDay: 1, elapsedMs: 1000, viaProxy: true, capped: false,
   });
   assert.equal(s.counts.variants, 3);
   assert.equal(s.counts.products, 3);
@@ -31,8 +31,9 @@ test('dry-run summary: Marca/colour verdict, bodegas, skipped categories, Fixie 
   assert.deepEqual(s.skippedWithStock, { category_not_allowed: { items: 1, units: 5 }, price_zero: { items: 1, units: 5 } });
   assert.deepEqual(s.allowedBodegasNotFound, ['Ghost']);
   assert.equal(s.bodegas.find(b => b.name === 'En Transito')!.countsOnline, false);
-  assert.equal(s.fixie.estimatedRequestsPerMonth, 120 * 7 * 30);
+  assert.equal(s.fixie.mbPerSync, 6);
+  assert.equal(s.fixie.estimatedMbPerMonth, 180);
   const text = formatSummary(s, raw.slice(0, 2));
-  assert.match(text, /Requests per month\s+25,200/);
+  assert.match(text, /Data per month\s+180 MB/);
   assert.match(text, /Combo/);
 });

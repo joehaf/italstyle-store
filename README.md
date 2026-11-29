@@ -137,7 +137,7 @@ This walks every page, maps everything and prints a report. It needs only
   InterFuerza's own Tienda Virtual data looks like (`products-eshop`: count,
   photos, web names). If the token lacks those permissions, the report says so
   and carries on.
-- **Fixie usage estimate:** requests per sync × 7 syncs a day × 30 days.
+- **Fixie usage:** pages and MB downloaded per sync, and the monthly estimate.
 
 The full report and every mapped variant are also saved to
 `tmp/dry-run-*.json` (gitignored).
@@ -223,23 +223,28 @@ Panama is UTC-5 all year, with no daylight saving. Cron runs in UTC.
 |---|---|---|
 | Full sync | 6:00 AM daily | `0 11 * * *` |
 | Retry (only if 6:00 failed) | 7:00 AM | `0 12 * * *` |
-| Stock + price refresh | 10 AM, 12, 2, 4, 6, 8 PM | `0 15,17,19,21,23,1 * * *` |
+| Stock + price refresh | **off** (Fixie Tricycle plan) | commented out in the workflow |
 
 GitHub can start scheduled runs 5 to 15 minutes late, which is fine here. Only
-one sync runs at a time (`concurrency: ifx-sync`). The job timeout is 60
-minutes. If the dry run shows a full walk takes longer than about 40 minutes,
-raise `timeout-minutes` in the workflow.
+one sync runs at a time (`concurrency: ifx-sync`). A full sync takes about
+3 minutes (168 pages); the job timeout is 60 minutes.
 
 ### Fixie
 
-- GitHub runners have random IPs, so Fixie gives the sync a fixed outbound IP.
-  Fixie uses **two** static IPs. If InterFuerza whitelists by IP, give them
+- Current plan: **Tricycle (free): 500 requests + 100 MB a month.**
+- HTTPS goes through Fixie as an encrypted tunnel, so Fixie counts **one
+  request per connection**, not per page. The sync keeps a single connection
+  open for the whole run, so a sync should cost only a few Fixie requests.
+  **Data counts in full**: every run logs how much it downloaded
+  (`Downloaded 168 pages, … MB`). Compare it with the Fixie dashboard.
+- That's why the schedule is one full sync a day. If the dashboard shows room
+  to spare, uncomment the stock-refresh cron in the workflow. If a month runs
+  out, Fixie refuses connections: the sync fails safely (nothing is written)
+  until the quota resets.
+- Fixie uses **two** static IPs. If InterFuerza whitelists by IP, give them
   **both** (they're on the Fixie dashboard), or requests will fail at random.
 - A **407** error means the Fixie URL or password is wrong. The sync stops
   immediately and doesn't retry.
-- Monthly usage is roughly `pages × 7 × 30`. The dry run prints the exact
-  figure. If it's close to your plan's limit, cut the daytime stock refreshes
-  first.
 
 ---
 

@@ -15,7 +15,7 @@
  * Can be overridden without a code change with the ALLOWED_BODEGAS env var
  * (comma-separated).
  */
-export const ALLOWED_BODEGAS: string[] | null = null;
+export const ALLOWED_BODEGAS: string[] | null = ['BodegaMultiplaza', 'Bodega Principal'];
 
 /**
  * Units held back from the website per variant. 0 = sell every unit
@@ -69,8 +69,11 @@ export const REQUEST_GAP_MS = 1000;
 /** Hard cap on pages walked, same as the dashboard. */
 export const MAX_PAGES = 500;
 
-/** Used for the Fixie monthly-usage estimate: 1 full + 6 stock refreshes a day. */
-export const SYNCS_PER_DAY = 7;
+/**
+ * For the Fixie usage estimate. Fixie Tricycle (free) = 500 requests + 100 MB a
+ * month, so the schedule is one full sync a day (plus a retry only if it fails).
+ */
+export const SYNCS_PER_DAY = 1;
 
 /** Resolve the allowed bodegas, letting ALLOWED_BODEGAS env override the config. */
 export function resolveAllowedBodegas(env = process.env): string[] | null {

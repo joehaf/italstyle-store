@@ -149,6 +149,8 @@ async function main(): Promise<void> {
     const maxPages = Math.min(MAX_PAGES, args.maxPages ?? MAX_PAGES);
     const walk = await client.walkAllPages(maxPages);
     pages = walk.pagesFetched;
+    const mbDecoded = (walk.bytesDecoded / 1_048_576).toFixed(1);
+    log(`Downloaded ${walk.requests} pages, ${walk.bytesWire != null ? `${(walk.bytesWire / 1_048_576).toFixed(1)} MB` : `compressed (${walk.contentEncodings.join(', ')}), ${mbDecoded} MB decoded`} via ${client.viaProxy ? 'Fixie' : 'direct connection'}.`);
 
     // 3. Map, filter, dedupe
     const kept: MappedVariant[] = [];

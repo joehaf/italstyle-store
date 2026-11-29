@@ -108,7 +108,7 @@ export function buildSummary(input: SummaryInput) {
   const prices = variants.map(v => v.price).sort((a, b) => a - b);
   const pct = (p: number) => prices.length ? prices[Math.min(prices.length - 1, Math.floor(p * prices.length))] : 0;
   const reqPerSync = walk.requests;
-  const perMonth = reqPerSync * input.syncsPerDay * 30;
+  const mb = (b: number) => Math.round(b / 10_485.76) / 100;   // bytes → MB, 2 decimals
 
   return {
     generatedAt: new Date().toISOString(),
@@ -159,12 +159,16 @@ export function buildSummary(input: SummaryInput) {
     price: { min: prices[0] ?? 0, median: pct(0.5), p90: pct(0.9), max: prices.at(-1) ?? 0 },
     keyCollisionExamples: dedupe.keyCollisions.slice(0, 10),
     fixie: {
-      requestsPerSync: reqPerSync,
+      httpRequestsPerSync: reqPerSync,
       syncsPerDay: input.syncsPerDay,
-      estimatedRequestsPerMonth: perMonth,
+      mbPerSync: mb(walk.bytesWire ?? walk.bytesDecoded),
+      mbIsCompressedUnknown: walk.bytesWire == null,
+      mbDecoded: mb(walk.bytesDecoded),
+      contentEncodings: walk.contentEncodings,
+      estimatedMbPerMonth: Math.round(mb(walk.bytesWire ?? walk.bytesDecoded) * input.syncsPerDay * 30),
       note: input.capped
         ? 'Estimate is based on a capped walk (--max-pages). Run without it for the real number.'
-        : 'Each sync walks every page. Add any other traffic on the same Fixie account (e.g. the dashboard).',
+        : 'Fixie counts HTTPS per connection (tunnel), not per page: with keep-alive a sync should use only a few. Data counts in full. Check the real numbers on the Fixie dashboard.',
     },
     sampleVariants: variants.slice(0, 12),
     probes: summarizeProbes(input.probes),
@@ -276,12 +280,14 @@ export function formatSummary(s: Summary, rawSamples: IfxProduct[]): string {
     }
   }
 
-  h('Fixie usage estimate');
+  h('Fixie usage (Tricycle: 500 requests + 100 MB a month)');
+  const f = s.fixie;
   out.push(table([
-    ['Requests per sync', s.fixie.requestsPerSync],
-    ['Syncs per day', s.fixie.syncsPerDay],
-    ['≈ Requests per month', s.fixie.estimatedRequestsPerMonth.toLocaleString('en-US')],
+    ['HTTP requests (pages) per sync', f.httpRequestsPerSync],
+    ['Data per sync', f.mbIsCompressedUnknown ? `compressed (${f.contentEncodings.join(', ')}): under ${f.mbDecoded} MB decoded` : `${f.mbPerSync} MB`],
+    ['Syncs per day', f.syncsPerDay],
+    ['≈ Data per month', f.mbIsCompressedUnknown ? `under ${Math.round(f.mbDecoded * f.syncsPerDay * 30)} MB` : `${f.estimatedMbPerMonth} MB`],
   ]));
-  out.push(`  ${s.fixie.note}`);
+  out.push(`  ${f.note}`);
   return out.join('\n');
 }
