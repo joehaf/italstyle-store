@@ -24,6 +24,19 @@ test('maps a normal item and keeps the per-bodega breakdown', () => {
   });
 });
 
+test('reads the documented WareHouse field, with Bodega/Warehouse/Instock fallbacks', () => {
+  const raw = item({ stock: null });
+  raw.InStock = [
+    { WareHouse: 'Tienda Multiplaza', Available: '2.0000' },
+    { Bodega: 'Bodega', InStock: '3.00' },
+    { Warehouse: 'Otra', Instock: '1.00' },
+  ];
+  const r = mapVariant(raw, rules({ allowedBodegas: ['Tienda Multiplaza'] }));
+  assert.ok(r.ok);
+  assert.deepEqual(r.variant.stockByBodega, { 'Tienda Multiplaza': 2, Bodega: 3, Otra: 1 });
+  assert.equal(r.variant.stockOnline, 2);
+});
+
 test('InStock is read from the item, not from inside Producto', () => {
   const raw = item({ stock: null });
   (raw.Producto as Record<string, unknown>).InStock = [{ Bodega: 'X', Available: 9 }];
@@ -54,6 +67,7 @@ test('price precedence: Precio_Venta → Precio → PriceLists[0]', () => {
 
 test('skips non-products with a reason', () => {
   const reason = (it: IfxProduct, over?: Partial<MapRules>) => { const r = mapVariant(it, rules(over)); return r.ok ? 'kept' : r.reason; };
+  assert.equal(reason(item({ type: 'SERVICIO' })), 'service');
   assert.equal(reason(item({ precio: 0 })), 'price_zero');
   assert.equal(reason(item({ precio: 'abc' })), 'price_zero');
   assert.equal(reason(item({ stock: [] })), 'no_stock_entry');

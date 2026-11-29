@@ -18,6 +18,41 @@ export interface SummaryInput {
   elapsedMs: number;
   viaProxy: boolean;
   capped: boolean;
+  /** Dry-run extras: one `warehouses` and one `products-eshop` request. */
+  probes?: {
+    warehouses: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
+    eshop: { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
+  };
+}
+
+function summarizeProbes(probes: SummaryInput['probes']) {
+  if (!probes) return null;
+  const w = probes.warehouses;
+  const warehouses = w.ok
+    ? (Array.isArray(w.data.warehouses) ? w.data.warehouses as Array<Record<string, unknown>> : null) ??
+      { unexpected: JSON.stringify(w.data).slice(0, 300) }
+    : { error: w.error };
+  const e = probes.eshop;
+  let eshop: Record<string, unknown>;
+  if (!e.ok) eshop = { error: e.error };
+  else {
+    const list = (e.data['products-eshop'] ?? e.data.products) as Array<Record<string, unknown>> | undefined;
+    if (!Array.isArray(list)) eshop = { unexpected: JSON.stringify(e.data).slice(0, 300) };
+    else {
+      const core = (it: Record<string, unknown>) => (it.Producto ?? {}) as Record<string, unknown>;
+      eshop = {
+        count: e.data.count ?? null,
+        onFirstPage: list.length,
+        withImages: list.filter(it => Array.isArray(it.Images) && it.Images.length > 0).length,
+        withEshopName: list.filter(it => core(it).Eshop_Name).length,
+        withEshopDescription: list.filter(it => core(it).Eshop_Description).length,
+        publicFlags: [...new Set(list.map(it => String(core(it).Public ?? 'null')))],
+        matrix: [...new Set(list.map(it => String(core(it).Matrix ?? 'null')))],
+        sample: list[0] ?? null,
+      };
+    }
+  }
+  return { warehouses, eshop };
 }
 
 function countBy<T>(items: T[], key: (t: T) => string): Array<[string, number]> {
@@ -127,6 +162,7 @@ export function buildSummary(input: SummaryInput) {
         : 'Each sync walks every page. Add any other traffic on the same Fixie account (e.g. the dashboard).',
     },
     sampleVariants: variants.slice(0, 12),
+    probes: summarizeProbes(input.probes),
   };
 }
 
@@ -202,6 +238,29 @@ export function formatSummary(s: Summary, rawSamples: IfxProduct[]): string {
 
   h('Raw InterFuerza items (first 2, as received)');
   for (const r of rawSamples) out.push(JSON.stringify(r, null, 2).split('\n').map(l => `  ${l}`).join('\n'));
+
+  if (s.probes) {
+    h('InterFuerza warehouses (action: warehouses)');
+    const w = s.probes.warehouses;
+    if (Array.isArray(w)) {
+      for (const b of w) out.push(`  ${String(b.Nombre).padEnd(30)} status ${b.Status} · type ${b.Type} · POS ${b.Venta_POS} · Tienda ${b.Tienda}`);
+    } else out.push(`  ${JSON.stringify(w)}`);
+
+    h('InterFuerza Tienda Virtual (action: products-eshop, page 1)');
+    const e = s.probes.eshop as Record<string, unknown>;
+    if ('error' in e || 'unexpected' in e) out.push(`  ${JSON.stringify(e)}`);
+    else {
+      out.push(table([
+        ['Total eshop products', String(e.count)],
+        ['On page 1', String(e.onFirstPage)],
+        ['… with photos', String(e.withImages)],
+        ['… with eshop name / description', `${e.withEshopName} / ${e.withEshopDescription}`],
+        ['Public flags seen', (e.publicFlags as string[]).join(', ')],
+        ['Matrix flags seen', (e.matrix as string[]).join(', ')],
+      ]));
+      if (e.sample) out.push(JSON.stringify(e.sample, null, 2).split('\n').slice(0, 60).map(l => `  ${l}`).join('\n'));
+    }
+  }
 
   h('Fixie usage estimate');
   out.push(table([

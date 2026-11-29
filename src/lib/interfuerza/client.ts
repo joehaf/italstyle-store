@@ -1,6 +1,7 @@
 /**
- * InterFuerza client for the sync job. INVENTORY ONLY: the only action this
- * module can send is `products`. It never fetches sales or invoices.
+ * InterFuerza client for the sync job. INVENTORY ONLY: the sync sends only
+ * `products`; the dry run may also read `warehouses` and `products-eshop`
+ * once each. Any other action (sales, invoices…) is refused in code.
  *
  * Proven rules from the dashboard (interfuerza-inventory-answers.md):
  *   - POST https://app.interfuerza.com/api/v4/ with header x-ifx-token
@@ -21,6 +22,10 @@ const RETRY_BACKOFF_MS = [5_000, 10_000];   // 3 attempts total, never hammer
 
 /** An error that retrying won't fix (bad token, bad proxy password, rate-limited). */
 export class FatalIfxError extends Error {}
+
+/** The only InterFuerza actions this client will ever send. All read-only inventory data. */
+export const ALLOWED_ACTIONS = ['products', 'warehouses', 'products-eshop'] as const;
+export type IfxAction = (typeof ALLOWED_ACTIONS)[number];
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
@@ -79,10 +84,11 @@ export class InterFuerzaClient {
     this.lastRequestAt = Date.now();
   }
 
-  private async requestOnce(page: number): Promise<Record<string, unknown>> {
+  private async requestOnce(page: number, action: IfxAction = 'products'): Promise<Record<string, unknown>> {
+    if (!ALLOWED_ACTIONS.includes(action)) throw new FatalIfxError(`Refusing InterFuerza action "${action}": inventory only.`);
     await this.pace();
     this.requests++;
-    const body = JSON.stringify({ class: 'GET', action: 'products', page });  // page is a NUMBER
+    const body = JSON.stringify(action === 'warehouses' ? { class: 'GET', action } : { class: 'GET', action, page });  // page is a NUMBER
 
     let res;
     try {
@@ -154,6 +160,19 @@ export class InterFuerzaClient {
       }
     }
     throw lastErr;
+  }
+
+  /**
+   * Dry run only: one request, no retries. Returns the response, or the error
+   * message (e.g. the token lacks that permission) instead of throwing.
+   */
+  async probe(action: Exclude<IfxAction, 'products'>): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+    try {
+      return { ok: true, data: await this.requestOnce(1, action) };
+    } catch (err) {
+      if (err instanceof FatalIfxError && /429|407/.test(err.message)) throw err;
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
   }
 
   /**

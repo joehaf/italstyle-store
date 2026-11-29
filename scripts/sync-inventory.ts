@@ -164,7 +164,12 @@ async function main(): Promise<void> {
     log(`Mapped ${walk.items.length} raw items → ${variants.length} variants (${skipped.length} skipped, ${deduped.repeatedIds} repeats, ${deduped.keyCollisions.length} key collisions).`);
 
     if (args.dryRun) {
+      // Two extra read-only requests to show what InterFuerza's own online-store
+      // data looks like. A missing token permission is reported, not fatal.
+      log('Checking warehouses and products-eshop (one request each)…');
+      const probes = { warehouses: await client.probe('warehouses'), eshop: await client.probe('products-eshop') };
       const summary = buildSummary({
+        probes,
         walk, kept, dedupe: deduped, skipped, allowedBodegas, buffer: ONLINE_STOCK_BUFFER,
         syncsPerDay: SYNCS_PER_DAY, elapsedMs: Date.now() - t0, viaProxy: client.viaProxy,
         capped: walk.reportedPages > walk.pagesFetched,

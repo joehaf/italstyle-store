@@ -109,6 +109,29 @@ test('routes through the proxy with Proxy-Authorization; a 407 is fatal with a F
   } finally { await new Promise<void>(r => proxy.close(() => r())); }
 });
 
+test('dry-run probes: warehouses has no page; a refused permission is reported, not thrown', async () => {
+  const m = await mockIfx((body, _req, res) => {
+    if (body.action === 'warehouses') res.end(JSON.stringify({ warehouses: [{ Nombre: 'TIENDA', Tienda: 'YES' }], count: 1 }));
+    else { res.statusCode = 403; res.end('{"error":"permission"}'); }
+  });
+  try {
+    const c = new InterFuerzaClient({ token: 't', gapMs: 0, url: m.url });
+    const w = await c.probe('warehouses');
+    assert.ok(w.ok && Array.isArray(w.data.warehouses));
+    const e = await c.probe('products-eshop');
+    assert.ok(!e.ok && /403/.test(e.error));
+    assert.deepEqual(m.bodies, [{ class: 'GET', action: 'warehouses' }, { class: 'GET', action: 'products-eshop', page: 1 }]);
+  } finally { await m.close(); }
+});
+
+test('refuses any non-inventory action', async () => {
+  const c = new InterFuerzaClient({ token: 't', gapMs: 0, url: 'http://127.0.0.1:9/' });
+  // @ts-expect-error: invoices is deliberately not an allowed action
+  const r = await c.probe('invoices');
+  assert.ok(!r.ok && /inventory only/.test(r.error));
+  assert.equal(c.requests, 0, 'nothing was sent');
+});
+
 test('page 1 with no products list fails loudly', async () => {
   const m = await mockIfx((_b, _req, res) => res.end(JSON.stringify({ error: 'bad token' })));
   try {

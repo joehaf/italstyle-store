@@ -14,7 +14,45 @@ InterFuerza ──(Fixie static IP)──► scripts/sync-inventory.ts ──►
 ```
 
 The website never calls InterFuerza. The sync uses **only** InterFuerza's
-`products` action (catalog, stock, price). It never fetches sales or invoices.
+`products` action (catalog, stock, price). The dry run also reads `warehouses`
+and `products-eshop` once each. The client refuses every other action, so it
+can never fetch sales or invoices.
+
+### Where things run
+
+| Piece | Runs on | Needs |
+|---|---|---|
+| Inventory sync | **GitHub Actions** (schedule below) | GitHub secrets: `INTERFUERZA_TOKEN`, `FIXIE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| Storefront (Phase 3) | **Vercel** (deploys `main`) | Later: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+
+The sync doesn't run on Vercel: a full walk of InterFuerza takes minutes, and
+Vercel functions (60 s on Hobby) and Hobby cron (once a day) are too short.
+**Env vars set in Vercel aren't visible to GitHub Actions**, so the sync's
+secrets have to be added in GitHub too.
+
+---
+
+## InterFuerza token (create a dedicated one)
+
+InterFuerza → **Configuración → Apps → InterFuerza API → Configurar → Agregar
+Token**. Each token has its own **permissions** and **IP list**, and won't work
+with no permissions. Create one just for the store:
+
+| Field | Value |
+|---|---|
+| Nombre | `Tienda online - sync inventario` |
+| Ips | **Both** Fixie static IPs (Fixie dashboard → your app → Outbound IPs) |
+| Permisos | **GET products** (required). **GET warehouses** and **GET products-eshop** (optional, used only by the dry-run report). Nothing else: no invoices, customers, payments or any PUT. |
+
+Using a separate token means you can switch off the store without touching the
+dashboard, and the dashboard's token stays as it is. InterFuerza's rate limit
+(20 requests / 10 s, then a 1-hour block) applies **per IP**, so the store
+going through Fixie and the dashboard going through Noble don't block each
+other.
+
+Phase 4 (checkout) will need a second step: `PUT quotes` (with
+`Reservar_Productos`) or `PUT invoice`, plus `GET/PUT customers`, to record
+online orders in InterFuerza. Don't grant those until then.
 
 ---
 
@@ -95,6 +133,10 @@ This walks every page, maps everything and prints a report. It needs only
   online stock.
 - **Categories kept and skipped**, sizes, and price range.
 - **Sample variants** and the first 2 raw InterFuerza items exactly as received.
+- **InterFuerza warehouses** with their `Tienda` / POS flags, and what
+  InterFuerza's own Tienda Virtual data looks like (`products-eshop`: count,
+  photos, web names). If the token lacks those permissions, the report says so
+  and carries on.
 - **Fixie usage estimate:** requests per sync × 7 syncs a day × 30 days.
 
 The full report and every mapped variant are also saved to
@@ -167,8 +209,8 @@ npm run sync -- retry
    - `ALERT_WEBHOOK_URL` (optional)
 3. Optional: on the **Variables** tab, add `ALLOWED_BODEGAS` if you'd rather set
    the bodegas there than in code.
-4. **Merge the workflow into the default branch (`main`).** GitHub runs
-   scheduled workflows only from the default branch.
+4. **Make `main` the default branch** (Settings → General → Default branch).
+   GitHub runs scheduled workflows only from the default branch.
 5. **Run now:** go to **Actions → Sync InterFuerza inventory → Run workflow**,
    then pick `full`, `stock` or `retry`. Tick "Dry run" to test with the real
    secrets without writing anything.
@@ -203,7 +245,8 @@ raise `timeout-minutes` in the workflow.
 
 ## Safety rules built into the sync
 
-1. **Inventory only.** The client can only send `action: "products"`.
+1. **Inventory only.** The client sends only `products` (plus `warehouses` and
+   `products-eshop` once in a dry run). Any other action is refused in code.
 2. **`page` is always a JSON number.** If page 2 starts with the same product
    as page 1, the sync aborts (`PAGINATION STUCK`).
 3. **Slow and serial.** One request at a time, starting at least 1 second
@@ -229,8 +272,9 @@ raise `timeout-minutes` in the workflow.
 ### How stock is stored
 
 - `stock_by_bodega` is the per-bodega breakdown, for example
-  `{"Tienda Multiplaza": 3, "Bodega": 5}`, using InterFuerza's `Available` (or
-  `InStock` if `Available` is missing).
+  `{"Tienda Multiplaza": 3, "Bodega": 5}`, keyed by each stock entry's
+  `WareHouse` name and using `Available` (or `InStock` if `Available` is
+  missing).
 - `stock_total` is the sum over all bodegas.
 - `stock_online` is `max(0, sum over ALLOWED_BODEGAS − ONLINE_STOCK_BUFFER)`.
   The buffer is 0.

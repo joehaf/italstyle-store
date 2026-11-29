@@ -1,12 +1,20 @@
 // Raw InterFuerza `products` response shapes, as documented in
 // joehaf/italstyle-dashboard interfuerza-inventory-answers.md §2.
 
+// Real field names per InterFuerza's API v4 docs: WareHouse (capital H),
+// Reservado, Intransit, Display. The docs also show an "Instock" spelling.
+// Bodega/Warehouse/Reserved are kept as fallbacks from the dashboard's types.
 export interface IfxStockEntry {
+  WareHouse?: string;
   Warehouse?: string;
   Bodega?: string;
   Available?: number | string;
   InStock?: number | string;
+  Instock?: number | string;
+  Reservado?: number | string;
   Reserved?: number | string;
+  Intransit?: number | string;
+  Display?: number | string;
 }
 
 export interface IfxProductCore {
@@ -16,6 +24,8 @@ export interface IfxProductCore {
   Category_L2?: string;    // colour
   Category_L3?: string;    // size
   Nombre?: string;
+  Type?: string;           // 'PRODUCTO' or a service type
+  Status?: string;         // 'ACTIVO' …
   Precio?: string | number;
   Precio_Venta?: string | number;
 }
@@ -46,6 +56,7 @@ export interface MappedVariant {
 export type SkipReason =
   | 'no_id'
   | 'no_marca'
+  | 'service'
   | 'category_not_allowed'
   | 'excluded_keyword'
   | 'excluded_style_prefix'

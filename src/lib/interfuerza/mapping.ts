@@ -95,6 +95,9 @@ export function mapVariant(item: IfxProduct, rules: MapRules): MapResult {
   const styleCode = String(core.Marca ?? '').trim();
   if (!styleCode) return skip('no_marca');
 
+  // InterFuerza marks services (tailoring, alterations…) with Type ≠ PRODUCTO.
+  if (fold(String(core.Type ?? '')).startsWith('SERV')) return skip('service');
+
   const name = String(core.Nombre ?? '').trim();
   const foldedCode = fold(styleCode);
   if (rules.excludedStylePrefixes.some(p => foldedCode.startsWith(fold(p)))) return skip('excluded_style_prefix');
@@ -114,8 +117,8 @@ export function mapVariant(item: IfxProduct, rules: MapRules): MapResult {
   let stockTotal = 0;
   let allowedTotal = 0;
   for (const e of entries) {
-    const bodega = String(e.Bodega ?? e.Warehouse ?? '').trim() || '(sin bodega)';
-    const available = toInt(e.Available ?? e.InStock ?? 0);
+    const bodega = String(e.WareHouse ?? e.Warehouse ?? e.Bodega ?? '').trim() || '(sin bodega)';
+    const available = toInt(e.Available ?? e.InStock ?? e.Instock ?? 0);
     stockByBodega[bodega] = (stockByBodega[bodega] ?? 0) + available;
     stockTotal += available;
     if (!allowed || allowed.has(fold(bodega))) allowedTotal += available;
