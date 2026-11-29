@@ -13,7 +13,7 @@ export const STORE = {
    * WhatsApp number in international format, digits only, e.g. '5076XXXXXXX'.
    * Empty = the WhatsApp buttons open WhatsApp and let the customer pick the contact.
    */
-  whatsapp: '',
+  whatsapp: '50768839262',
   /** Free shipping from this amount (USD). null hides the promise everywhere. */
   freeShippingFrom: 150 as number | null,
   store: {
@@ -21,9 +21,9 @@ export const STORE = {
     unit: 'Segundo piso, al lado de Crocs',
     city: 'Ciudad de Panamá',
     /** Opening hours, e.g. 'Lunes a sábado 10:00–20:00 · Domingo 11:00–19:00'. Empty hides the line. */
-    hours: '',
+    hours: 'Lunes a viernes 10:00–20:00 · Sábado 10:00–21:00 · Domingo 11:00–19:00',
     /** Google Maps link for "Cómo llegar". Replace with the store's own Maps link when available. */
-    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Dan+John+Multiplaza+Pacific+Panam%C3%A1',
+    mapsUrl: 'https://share.google/IdTGioRMKVLwOnpvE',
     /** InterFuerza bodega name of the shop, for "Disponible en tienda". */
     bodega: 'BodegaMultiplaza',
   },

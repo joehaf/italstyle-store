@@ -174,6 +174,32 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
   return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing };
 }
 
+// ─── Setup diagnosis ────────────────────────────────────────────────────────
+
+/** null when products are showing; otherwise what to fix (Spanish, no keys or URLs). */
+export function setupStatus(c: Catalog): string | null {
+  if (c.products.length > 0) return null;
+  if (c.source === 'none' && /not set/.test(c.error ?? '')) {
+    return 'Faltan SUPABASE_URL y/o SUPABASE_ANON_KEY en Vercel (Settings → Environment Variables). Agrégalas y haz Redeploy.';
+  }
+  if (c.source === 'none' && /secret key/.test(c.error ?? '')) {
+    return 'SUPABASE_ANON_KEY en Vercel es la clave secreta. Usa la clave publicable (sb_publishable_… o "anon") y haz Redeploy.';
+  }
+  if (c.source === 'none') {
+    return `No se pudo leer Supabase: ${(c.error ?? '').replace(/https?:\/\/\S+/g, '[url]').slice(0, 300)}`;
+  }
+  if (c.settingsMissing) {
+    return 'Falta ejecutar supabase/migrations/0002_storefront.sql en el SQL Editor de Supabase (sin ella, los productos en borrador no son visibles).';
+  }
+  if (c.rawProducts === 0) {
+    return 'Supabase responde pero no devuelve productos. Revisa que SUPABASE_URL en Vercel sea el mismo proyecto donde escribe el sync.';
+  }
+  if (!c.preview) {
+    return 'La vista previa está desactivada y no hay productos publicados con foto. Para verlos: update store_settings set catalog_preview = true where id = 1;';
+  }
+  return 'Hay productos pero ninguno cumple las reglas para mostrarse (precio o tallas).';
+}
+
 // ─── Queries ────────────────────────────────────────────────────────────────
 
 /** Strip editorial fields for cards (smaller client payload). */

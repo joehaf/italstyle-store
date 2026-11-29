@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CollectionView } from '@/components/CollectionView';
-import { collectionView, getCatalog, toCard } from '@/lib/catalog';
+import { SetupNotice } from '@/components/SetupNotice';
+import { collectionView, getCatalog, setupStatus, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
 
@@ -16,7 +17,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CollectionPage({ params }: Props) {
-  const view = collectionView(await getCatalog(), (await params).slug);
+  const catalog = await getCatalog();
+  const view = collectionView(catalog, (await params).slug);
   if (!view) notFound();
-  return <CollectionView title={view.title} crumb={view.crumb} products={view.products.map(toCard)} categories={view.categories} />;
+  return (
+    <>
+      <SetupNotice message={setupStatus(catalog)} />
+      <CollectionView title={view.title} crumb={view.crumb} products={view.products.map(toCard)} categories={view.categories} />
+    </>
+  );
 }

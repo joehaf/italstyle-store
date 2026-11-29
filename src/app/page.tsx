@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { Carousel } from '@/components/Carousel';
 import { Newsletter } from '@/components/Newsletter';
+import { SetupNotice } from '@/components/SetupNotice';
 import { ProductCard } from '@/components/ProductCard';
 import { STORE, freeShippingText, storeAddress } from '@/config/store';
-import { activeCollections, getCatalog, homeSelections, toCard } from '@/lib/catalog';
+import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
 
@@ -38,6 +39,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <SetupNotice message={setupStatus(catalog)} />
 
       {essentials.length > 0 && (
         <section className="pb-16 pt-14">
