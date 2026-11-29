@@ -70,10 +70,11 @@ export const REQUEST_GAP_MS = 1000;
 export const MAX_PAGES = 500;
 
 /**
- * For the Fixie usage estimate. Fixie Tricycle (free) = 500 requests + 100 MB a
- * month, so the schedule is one full sync a day (plus a retry only if it fails).
+ * For the Fixie usage estimate: 1 full + 4 stock refreshes a day. Fixie
+ * Tricycle (free) = 500 requests + 100 MB a month; measured ~1 request and
+ * ~0.33 MB per sync, so this uses about 150 requests + 50 MB.
  */
-export const SYNCS_PER_DAY = 1;
+export const SYNCS_PER_DAY = 5;
 
 /** Resolve the allowed bodegas, letting ALLOWED_BODEGAS env override the config. */
 export function resolveAllowedBodegas(env = process.env): string[] | null {

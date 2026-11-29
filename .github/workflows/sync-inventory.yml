@@ -7,9 +7,9 @@ on:
   schedule:
     - cron: '0 11 * * *'                 # 6:00 AM Panama: full sync
     - cron: '0 12 * * *'                 # 7:00 AM Panama: retry, only if the 6:00 run failed
-    # Daytime stock refreshes are off to fit Fixie's free Tricycle plan
-    # (500 requests + 100 MB a month). With a bigger plan, add back e.g.:
-    # - cron: '0 15,19,23 * * *'         # 10 AM, 2 PM, 6 PM Panama: stock + price
+    - cron: '0 15,18,21,0 * * *'         # 10 AM, 1 PM, 4 PM, 7 PM Panama: stock + price refresh
+    # Fixie Tricycle = 500 requests + 100 MB a month. Measured: ~1 request and
+    # ~0.33 MB per sync, so 5 syncs a day ≈ 150 requests + 50 MB a month.
   workflow_dispatch:                     # "Run workflow" button = Run now
     inputs:
       kind:

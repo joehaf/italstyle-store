@@ -223,7 +223,7 @@ Panama is UTC-5 all year, with no daylight saving. Cron runs in UTC.
 |---|---|---|
 | Full sync | 6:00 AM daily | `0 11 * * *` |
 | Retry (only if 6:00 failed) | 7:00 AM | `0 12 * * *` |
-| Stock + price refresh | **off** (Fixie Tricycle plan) | commented out in the workflow |
+| Stock + price refresh | 10 AM, 1 PM, 4 PM, 7 PM | `0 15,18,21,0 * * *` |
 
 GitHub can start scheduled runs 5 to 15 minutes late, which is fine here. Only
 one sync runs at a time (`concurrency: ifx-sync`). A full sync takes about
@@ -236,11 +236,11 @@ one sync runs at a time (`concurrency: ifx-sync`). A full sync takes about
   request per connection**, not per page. The sync keeps a single connection
   open for the whole run, so a sync should cost only a few Fixie requests.
   **Data counts in full**: every run logs how much it downloaded
-  (`Downloaded 168 pages, … MB`). Compare it with the Fixie dashboard.
-- That's why the schedule is one full sync a day. If the dashboard shows room
-  to spare, uncomment the stock-refresh cron in the workflow. If a month runs
-  out, Fixie refuses connections: the sync fails safely (nothing is written)
-  until the quota resets.
+  (`Downloaded 168 pages, …`). Compare it with the Fixie dashboard.
+- **Measured:** about **1 Fixie request and 0.33 MB per sync**, so 5 syncs a
+  day ≈ 150 requests + 50 MB a month, half the Tricycle limits. Manual runs
+  count too. If a month runs out, Fixie refuses connections: the sync fails
+  safely (nothing is written) until the quota resets.
 - Fixie uses **two** static IPs. If InterFuerza whitelists by IP, give them
   **both** (they're on the Fixie dashboard), or requests will fail at random.
 - A **407** error means the Fixie URL or password is wrong. The sync stops
