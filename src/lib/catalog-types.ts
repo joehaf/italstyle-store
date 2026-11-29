@@ -51,4 +51,7 @@ export interface Catalog {
   preview: boolean;
   source: 'supabase' | 'demo' | 'none';
   error?: string;
+  /** Diagnostics for /estado: rows the public key could read, and whether store_settings exists. */
+  rawProducts?: number;
+  settingsMissing?: boolean;
 }

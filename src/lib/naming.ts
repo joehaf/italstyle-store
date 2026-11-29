@@ -49,11 +49,10 @@ export const CATEGORY_ES: Record<string, CategoryInfo> = {
   'Eyewear': { es: 'Gafas', gender: 'f', plural: true },
 };
 
-export type GroupKey = 'ropa' | 'accesorios' | 'zapatos';
+export type GroupKey = 'ropa' | 'accesorios';
 export const GROUPS: Array<{ key: GroupKey; label: string }> = [
   { key: 'ropa', label: 'Ropa' },
   { key: 'accesorios', label: 'Accesorios' },
-  { key: 'zapatos', label: 'Zapatos' },
 ];
 
 export interface CollectionDef {
@@ -74,13 +73,13 @@ export const COLLECTIONS: CollectionDef[] = [
   { slug: 'chaquetas-y-abrigos', title: 'Chaquetas y abrigos', group: 'ropa', categories: ['Outerwear'] },
   { slug: 'polos-y-camisetas', title: 'Polos y camisetas', group: 'ropa', categories: ['Polo', 'T-Shirt'] },
   { slug: 'bano-y-ropa-interior', title: 'Baño y ropa interior', group: 'ropa', categories: ['Swimwear', 'Swimsuit', 'Underwear', 'Socks'] },
+  { slug: 'zapatos', title: 'Zapatos', group: 'accesorios', categories: ['Shoes'] },
   { slug: 'corbatas-y-panuelos', title: 'Corbatas y pañuelos', group: 'accesorios', categories: ['Tie', 'Bow Tie', 'Pochette'] },
   { slug: 'cinturones-y-tirantes', title: 'Cinturones y tirantes', group: 'accesorios', categories: ['Belt', 'Braces', 'Suspenders'] },
   { slug: 'bolsos-y-billeteras', title: 'Bolsos y billeteras', group: 'accesorios', categories: ['Bag', 'Clutch Bag', 'Wallet'] },
   { slug: 'joyeria', title: 'Pulseras y gemelos', group: 'accesorios', categories: ['Bracelet', 'Cufflinks'] },
   { slug: 'gorras-y-bufandas', title: 'Gorras y bufandas', group: 'accesorios', categories: ['Hat', 'Scarf'] },
   { slug: 'gafas', title: 'Gafas', group: 'accesorios', categories: ['Sunglasses', 'Eyewear'] },
-  { slug: 'zapatos', title: 'Zapatos', group: 'zapatos', categories: ['Shoes'] },
 ];
 
 /** Plural labels for the sub-category chips on a collection page. */

@@ -18,7 +18,7 @@ export interface VariantRow {
   stock_online: number; stock_by_bodega: Record<string, number> | null; ifx_created_at?: string | null;
 }
 export interface ImageRow { product_id: string; url: string; position: number | null; alt_es: string | null }
-export interface CatalogRows { products: ProductRow[]; variants: VariantRow[]; images: ImageRow[]; preview: boolean }
+export interface CatalogRows { products: ProductRow[]; variants: VariantRow[]; images: ImageRow[]; preview: boolean; settingsMissing?: boolean }
 
 // ─── Loading ────────────────────────────────────────────────────────────────
 
@@ -45,6 +45,7 @@ async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> 
   };
   const settings = await db.from('store_settings').select('catalog_preview').eq('id', 1).maybeSingle();
   const preview = settings.error ? process.env.CATALOG_PREVIEW === '1' : !!settings.data?.catalog_preview;
+  if (settings.error) console.warn('[catalog] store_settings unreadable (migration 0002 not run?):', settings.error.message);
   const [products, images] = await Promise.all([
     all<ProductRow>('products', 'id, style_code, color, category, slug, name_es, description_es, composition, care, fit, status, featured'),
     all<ImageRow>('product_images', 'id, product_id, url, position, alt_es'),
@@ -56,7 +57,7 @@ async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> 
     // migration 0002 not run yet: no ifx_created_at column
     variants = await all<VariantRow>('variants', 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega');
   }
-  return { products, variants, images, preview };
+  return { products, variants, images, preview, settingsMissing: !!settings.error };
 }
 
 const TTL_MS = 120_000;
@@ -83,7 +84,8 @@ async function load(): Promise<Catalog> {
   } else {
     value = { products: [], preview: false, source: 'none', error: 'SUPABASE_URL / SUPABASE_ANON_KEY not set' };
   }
-  memo = { at: Date.now(), value };
+  // Errors are retried after ~15 s instead of being cached for the full TTL.
+  memo = { at: value.source === 'none' ? Date.now() - TTL_MS + 15_000 : Date.now(), value };
   return value;
 }
 
@@ -169,7 +171,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       .filter(o => o.inStock || o.slug === p.slug)
       .map(o => ({ slug: o.slug, label: o.colorLabel, hex: o.hex, current: o.slug === p.slug }));
   }
-  return { products: built, preview: rows.preview, source };
+  return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing };
 }
 
 // ─── Queries ────────────────────────────────────────────────────────────────
@@ -192,7 +194,7 @@ export interface CollectionView {
   categories: Array<[string, string]>;
 }
 
-export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 'Accesorios', zapatos: 'Zapatos' };
+export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 'Accesorios' };
 
 export function collectionView(c: Catalog, slug: string): CollectionView | null {
   const items = listable(c);
@@ -212,7 +214,7 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
   return {
     slug,
     title: def.title,
-    crumb: def.group === 'zapatos' ? null : { label: GROUP_TITLES[def.group], href: `/coleccion/${def.group}` },
+    crumb: { label: GROUP_TITLES[def.group], href: `/coleccion/${def.group}` },
     products,
     categories: present.length > 1 ? present.map(cat => [cat, CATEGORY_PLURAL_ES[cat] ?? cat]) : [],
   };
@@ -261,7 +263,7 @@ const LOOK: Record<string, string[]> = {
 };
 
 export function completeTheLook(c: Catalog, p: FullProduct, n = 8): FullProduct[] {
-  const group = collectionOfCategory(p.category)?.group ?? 'ropa';
+  const group = p.category === 'Shoes' ? 'zapatos' : collectionOfCategory(p.category)?.group ?? 'ropa';
   const wanted = LOOK[group].filter(cat => cat !== p.category);
   const pool = listable(c).filter(o => o.styleCode !== p.styleCode && wanted.includes(o.category));
   pool.sort((a, b) => wanted.indexOf(a.category) - wanted.indexOf(b.category) || b.units - a.units);
