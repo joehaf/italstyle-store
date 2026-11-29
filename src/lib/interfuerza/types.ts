@@ -28,6 +28,8 @@ export interface IfxProductCore {
   Status?: string;         // 'ACTIVO' …
   Precio?: string | number;
   Precio_Venta?: string | number;
+  Created?: string;
+  Updated?: string;        // 'YYYY-MM-DD hh:mm:ss'
 }
 
 export interface IfxProduct extends IfxProductCore {
@@ -50,7 +52,10 @@ export interface MappedVariant {
   price: number;
   stockTotal: number;
   stockByBodega: Record<string, number>;
+  /** Sum over allowed bodegas before buffer/clamp; used when merging duplicates. */
+  stockAllowed: number;
   stockOnline: number;
+  updated: string;         // Producto.Updated, for picking the current price among duplicates
 }
 
 export type SkipReason =
@@ -63,6 +68,18 @@ export type SkipReason =
   | 'price_zero'
   | 'no_stock_entry';
 
+export interface SkippedItem {
+  reason: SkipReason;
+  category: string;
+  rawCategory: string;
+  styleCode: string;
+  name: string;
+  /** Units InterFuerza reports for it (sum of Available), so we can see if a skip hides real stock. */
+  stock: number;
+  /** excluded_keyword only: which keyword matched. */
+  matched?: string;
+}
+
 export type MapResult =
   | { ok: true; variant: MappedVariant }
-  | { ok: false; reason: SkipReason; category: string; rawCategory: string };
+  | ({ ok: false } & SkippedItem);

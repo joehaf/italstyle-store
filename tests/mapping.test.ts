@@ -20,7 +20,7 @@ test('maps a normal item and keeps the per-bodega breakdown', () => {
   assert.deepEqual(r.variant, {
     ifxId: '1001', styleCode: 'XUOM48-1428', color: 'Azul', category: 'Shirt', rawCategory: 'SHIRT',
     size: 'L', sizeSort: 10_004, name: 'CAMISA LINO', price: 89,
-    stockTotal: 5, stockByBodega: { 'Tienda Multiplaza': 2, Bodega: 3 }, stockOnline: 5,
+    stockTotal: 5, stockByBodega: { 'Tienda Multiplaza': 2, Bodega: 3 }, stockAllowed: 5, stockOnline: 5, updated: '',
   });
 });
 
@@ -102,14 +102,42 @@ test('slugify strips accents and symbols', () => {
   assert.equal(slugify('Pantalón Ñandú'), 'pantalon-nandu');
 });
 
-test('dedupe: repeats by id, then style|colour|size keeps the lowest id', () => {
-  const v = (ifxId: string, size: string, stockTotal = 1): MappedVariant => {
-    const r = mapVariant(item({ id: ifxId, size }), rules());
+test('price: first positive of Precio_Venta → Precio → any PriceLists entry', () => {
+  const raw = item({ precio: '0.00' });
+  raw.PriceLists = [{ Name: 'Mayorista', Precio: '0.00' }, { Name: 'Precio de Venta', Precio: '54.99' }];
+  const r = mapVariant(raw, rules());
+  assert.ok(r.ok);
+  assert.equal(r.variant.price, 54.99);
+});
+
+test('skips carry name, Marca, stock and the matched keyword for the report', () => {
+  const r = mapVariant(item({ nombre: 'Arreglo de ruedo', stock: [['BodegaMultiplaza', 2]] }), rules());
+  assert.ok(!r.ok);
+  assert.equal(r.reason, 'excluded_keyword');
+  assert.equal(r.matched, 'ARREGLO');
+  assert.equal(r.stock, 2);
+  assert.equal(r.styleCode, 'XUOM48-1428');
+});
+
+test('dedupe: repeats by id dropped; same style|colour|size under different ids is MERGED', () => {
+  const v = (ifxId: string, size: string, stock: number, price = 89, updated = ''): MappedVariant => {
+    const r = mapVariant(item({ id: ifxId, size, precio: price, stock: [['BodegaMultiplaza', stock], ['Bodega Principal', 1]] }), rules());
     assert.ok(r.ok);
-    return { ...r.variant, stockTotal };
+    return { ...r.variant, updated };
   };
-  const res = dedupe([v('20', 'L', 1), v('20', 'L', 99), v('5', 'L', 7), v('30', 'M')]);
+  const res = dedupe([
+    v('PRO139', 'L', 2, 50, '2025-01-01 00:00:00'),
+    v('PRO139', 'L', 99),                               // same id again: ignored
+    v('PRO1831', 'L', 3, 55, '2025-12-04 23:00:45'),    // newer duplicate record
+    v('PRO2', 'M', 1),
+  ]);
   assert.equal(res.repeatedIds, 1);
-  assert.equal(res.keyCollisions.length, 1);
-  assert.deepEqual(res.variants.map(x => [x.ifxId, x.size, x.stockTotal]).sort(), [['30', 'M', 1], ['5', 'L', 7]]);
+  assert.deepEqual(res.keyCollisions, [{ key: 'XUOM48-1428|Azul|L', kept: 'PRO139', merged: ['PRO1831'], stock: [3, 4] }]);
+  const l = res.variants.find(x => x.size === 'L')!;
+  assert.equal(l.ifxId, 'PRO139', 'lowest id in natural order (PRO139 < PRO1831)');
+  assert.equal(l.price, 55, 'price of the most recently updated record');
+  assert.deepEqual(l.stockByBodega, { BodegaMultiplaza: 5, 'Bodega Principal': 2 });
+  assert.equal(l.stockTotal, 7);
+  assert.equal(l.stockOnline, 7);
+  assert.equal(res.variants.length, 2);
 });

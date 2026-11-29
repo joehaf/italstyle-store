@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ALLOWED_CATEGORIES, EXCLUDED_KEYWORDS } from '../src/config/sync';
 import { dedupe, mapVariant } from '../src/lib/interfuerza/mapping';
 import { buildSummary, formatSummary } from '../src/lib/sync/summary';
-import type { MappedVariant, SkipReason } from '../src/lib/interfuerza/types';
+import type { MappedVariant, SkippedItem } from '../src/lib/interfuerza/types';
 import { item } from './fixtures';
 
 test('dry-run summary: Marca/colour verdict, bodegas, skipped categories, Fixie estimate', () => {
@@ -16,8 +16,8 @@ test('dry-run summary: Marca/colour verdict, bodegas, skipped categories, Fixie 
   ];
   const rules = { allowedCategories: ALLOWED_CATEGORIES, excludedKeywords: EXCLUDED_KEYWORDS, excludedStylePrefixes: [], allowedBodegas: ['Tienda Multiplaza', 'Ghost'], buffer: 0 };
   const kept: MappedVariant[] = [];
-  const skipped: Array<{ reason: SkipReason; category: string; rawCategory: string }> = [];
-  for (const r of raw.map(i => mapVariant(i, rules))) r.ok ? kept.push(r.variant) : skipped.push(r);
+  const skipped: SkippedItem[] = [];
+  for (const r of raw.map(i => mapVariant(i, rules))) { if (r.ok) kept.push(r.variant); else { const { ok: _ok, ...it } = r; skipped.push(it); } }
   const s = buildSummary({
     walk: { totalPages: 120, reportedPages: 120, pagesFetched: 120, requests: 120, items: raw, emptyPages: [], firstPageKeys: ['products', 'count'], firstPageMeta: { count: 2990 } },
     kept, dedupe: dedupe(kept), skipped, allowedBodegas: rules.allowedBodegas, buffer: 0, syncsPerDay: 7, elapsedMs: 1000, viaProxy: true, capped: false,
@@ -28,6 +28,7 @@ test('dry-run summary: Marca/colour verdict, bodegas, skipped categories, Fixie 
   assert.equal(s.marcaColour.stylesWithSeveralColours, 1);
   assert.match(s.marcaColour.verdict, /does NOT include the colour/);
   assert.deepEqual(s.skippedByReason, { category_not_allowed: 1, price_zero: 1 });
+  assert.deepEqual(s.skippedWithStock, { category_not_allowed: { items: 1, units: 5 }, price_zero: { items: 1, units: 5 } });
   assert.deepEqual(s.allowedBodegasNotFound, ['Ghost']);
   assert.equal(s.bodegas.find(b => b.name === 'En Transito')!.countsOnline, false);
   assert.equal(s.fixie.estimatedRequestsPerMonth, 120 * 7 * 30);

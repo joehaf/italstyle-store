@@ -36,6 +36,11 @@ export const ALLOWED_CATEGORIES: ReadonlySet<string> = new Set([
   'Outerwear', 'Short', 'Swimwear', 'Underwear', 'Socks',
   'Belt', 'Tie', 'Bow Tie', 'Pochette', 'Suspenders', 'Clutch Bag',
   'Shoes', 'Hat', 'Sunglasses',
+  // Seen in the first real dry run (InterFuerza names normalizeCategory doesn't
+  // fold into the ones above). Kept as their own categories so the dashboard's
+  // shared categoryNorm doesn't change.
+  'Swimsuit', 'Bermuda', 'Modular Waistcoat', 'Vest', 'Gilet',
+  'Bag', 'Wallet', 'Bracelet', 'Cufflinks', 'Scarf', 'Braces', 'Eyewear',
 ]);
 
 /**

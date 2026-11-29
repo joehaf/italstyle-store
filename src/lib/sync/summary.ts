@@ -5,13 +5,13 @@
 import { productKey } from '../interfuerza/mapping';
 import type { DedupeResult } from '../interfuerza/mapping';
 import type { WalkResult } from '../interfuerza/client';
-import type { IfxProduct, MappedVariant, SkipReason } from '../interfuerza/types';
+import type { IfxProduct, MappedVariant, SkippedItem } from '../interfuerza/types';
 
 export interface SummaryInput {
   walk: WalkResult;
   kept: MappedVariant[];
   dedupe: DedupeResult;
-  skipped: Array<{ reason: SkipReason; category: string; rawCategory: string }>;
+  skipped: SkippedItem[];
   allowedBodegas: readonly string[] | null;
   buffer: number;
   syncsPerDay: number;
@@ -137,6 +137,11 @@ export function buildSummary(input: SummaryInput) {
       unitsOnline: variants.reduce((s, v) => s + v.stockOnline, 0),
     },
     skippedByReason: Object.fromEntries(countBy(skipped, s => s.reason)),
+    skippedWithStock: Object.fromEntries(countBy(skipped.filter(s => s.stock > 0), s => s.reason).map(([r, n]) =>
+      [r, { items: n, units: skipped.filter(s => s.reason === r && s.stock > 0).reduce((a, s) => a + s.stock, 0) }])),
+    skipExamples: Object.fromEntries([...new Set(skipped.map(s => s.reason))].map(r => [r,
+      skipped.filter(s => s.reason === r).sort((a, b) => b.stock - a.stock).slice(0, 8)
+        .map(s => `${s.styleCode || '(no Marca)'} | ${s.rawCategory || '(no category)'} | "${s.name}" | stock ${s.stock}${s.matched ? ` | matched "${s.matched}"` : ''}`)])),
     marcaColour: {
       verdict: marcaVerdict,
       stylesWithSeveralColours: multiColor.length,
@@ -204,7 +209,16 @@ export function formatSummary(s: Summary, rawSamples: IfxProduct[]): string {
   ]));
 
   h('Skipped, by reason');
-  out.push(Object.keys(s.skippedByReason).length ? table(Object.entries(s.skippedByReason)) : '  none');
+  out.push(Object.keys(s.skippedByReason).length
+    ? table(Object.entries(s.skippedByReason).map(([r, n]) => {
+        const w = (s.skippedWithStock as Record<string, { items: number; units: number }>)[r];
+        return [r, `${n}${w ? `   (${w.items} of them have stock: ${w.units} units)` : ''}`];
+      }))
+    : '  none');
+  for (const [r, ex] of Object.entries(s.skipExamples)) {
+    out.push(`  e.g. ${r}:`);
+    for (const line of ex) out.push(`      ${line}`);
+  }
 
   h('Does Marca already contain the colour?');
   out.push(`  ${s.marcaColour.verdict}`);
@@ -227,8 +241,8 @@ export function formatSummary(s: Summary, rawSamples: IfxProduct[]): string {
   out.push(`  min ${s.price.min} · median ${s.price.median} · p90 ${s.price.p90} · max ${s.price.max}`);
 
   if (s.keyCollisionExamples.length) {
-    h('⚠ Same style|colour|size under different InterFuerza ids');
-    for (const k of s.keyCollisionExamples) out.push(`  ${k.key}: kept ${k.kept}, dropped ${k.dropped}`);
+    h('Same style|colour|size under several InterFuerza ids (stock added together)');
+    for (const k of s.keyCollisionExamples) out.push(`  ${k.key}: ${[k.kept, ...k.merged].map((id, i) => `${id} (${k.stock[i]})`).join(' + ')}`);
   }
 
   h('Sample variants');

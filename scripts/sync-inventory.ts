@@ -21,7 +21,7 @@ import {
 } from '../src/config/sync';
 import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { dedupe, mapVariant, type MapRules } from '../src/lib/interfuerza/mapping';
-import type { MappedVariant, SkipReason } from '../src/lib/interfuerza/types';
+import type { MappedVariant, SkippedItem } from '../src/lib/interfuerza/types';
 import {
   abortStaleRuns, createDb, finishRun, lastSuccessfulVariantCount, startRun,
   todaysFullRunOk, writeVariants, zeroMissing, type SyncKind,
@@ -152,16 +152,16 @@ async function main(): Promise<void> {
 
     // 3. Map, filter, dedupe
     const kept: MappedVariant[] = [];
-    const skipped: Array<{ reason: SkipReason; category: string; rawCategory: string }> = [];
+    const skipped: SkippedItem[] = [];
     for (const item of walk.items) {
       const r = mapVariant(item, rules);
       if (r.ok) kept.push(r.variant);
-      else skipped.push({ reason: r.reason, category: r.category, rawCategory: r.rawCategory });
+      else { const { ok: _ok, ...item } = r; skipped.push(item); }
     }
-    const deduped = dedupe(kept);
+    const deduped = dedupe(kept, ONLINE_STOCK_BUFFER);
     const variants = deduped.variants;
     variantsSeen = variants.length;
-    log(`Mapped ${walk.items.length} raw items → ${variants.length} variants (${skipped.length} skipped, ${deduped.repeatedIds} repeats, ${deduped.keyCollisions.length} key collisions).`);
+    log(`Mapped ${walk.items.length} raw items → ${variants.length} variants (${skipped.length} skipped, ${deduped.repeatedIds} repeats, ${deduped.keyCollisions.length} sizes merged from duplicate records).`);
 
     if (args.dryRun) {
       // Two extra read-only requests to show what InterFuerza's own online-store
