@@ -46,7 +46,7 @@ export function Footer() {
             <span key={p} className="inline-flex h-[26px] w-10 items-center justify-center border border-line text-[8px] text-muted">{p}</span>
           ))}
         </div>
-        <span className="text-xs text-muted">© {new Date().getFullYear()} {STORE.legalName} · Distribuidor oficial {STORE.brand} en Panamá · Panamá / Español</span>
+        <span className="text-xs text-muted">© {new Date().getFullYear()} {STORE.legalName} · Panamá / Español</span>
       </div>
     </footer>
   );
