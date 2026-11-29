@@ -56,6 +56,8 @@ export interface MappedVariant {
   stockAllowed: number;
   stockOnline: number;
   updated: string;         // Producto.Updated, for picking the current price among duplicates
+  /** Producto.Created as ISO (Panama time, UTC-5), or null. Drives "Nuevos ingresos". */
+  createdAt: string | null;
 }
 
 export type SkipReason =

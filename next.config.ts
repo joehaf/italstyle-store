@@ -4,6 +4,8 @@ import type { NextConfig } from 'next';
 // Next.js app and never runs on Vercel.
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Don't auto-generate AGENTS.md in the repo during `next dev`.
+  agentRules: false,
 };
 
 export default nextConfig;

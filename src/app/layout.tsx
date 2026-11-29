@@ -1,15 +1,57 @@
-import type { Metadata } from 'next';
+import '@fontsource-variable/inter';
+import './globals.css';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AnnouncementBar } from '@/components/AnnouncementBar';
+import { CartDrawer } from '@/components/CartDrawer';
+import { Footer } from '@/components/Footer';
+import { Header } from '@/components/Header';
+import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
+import { Providers } from '@/components/providers';
+import { STORE } from '@/config/store';
+import { activeCollections, getCatalog } from '@/lib/catalog';
+import { GROUPS } from '@/lib/naming';
 
-export const metadata: Metadata = {
-  title: 'Italstyle',
-  description: 'Italstyle Panamá: distribuidor autorizado de Dan John.',
-};
+export const revalidate = 300;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const catalog = await getCatalog();
+  return {
+    title: { default: `${STORE.brand} Panamá`, template: `%s · ${STORE.brand} Panamá` },
+    description: `Sastrería italiana ${STORE.brand} en Panamá: trajes, sacos, camisas, pantalones y accesorios.`,
+    // While the catalog is in preview (placeholder photos), keep it out of search engines.
+    robots: catalog.preview || catalog.source !== 'supabase' ? { index: false, follow: false } : undefined,
+  };
+}
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#000000' };
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const catalog = await getCatalog();
+  const active = activeCollections(catalog);
+  const groups: MenuGroup[] = GROUPS.map(g => ({
+    key: g.key,
+    label: g.label,
+    links: [
+      ...(g.key === 'ropa' ? [{ href: '/coleccion/nuevos', label: 'Nueva colección', strong: true }] : []),
+      ...active.filter(c => c.group === g.key).map(c => ({ href: `/coleccion/${c.slug}`, label: c.title })),
+      ...(g.key !== 'zapatos' ? [{ href: `/coleccion/${g.key}`, label: `Ver todo ${g.label.toLowerCase()}` }] : []),
+    ],
+  })).filter(g => g.links.length > (g.key === 'zapatos' ? 0 : 1));
+
   return (
     <html lang="es">
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif' }}>{children}</body>
+      <body>
+        <Providers>
+          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Saltar al contenido</a>
+          <AnnouncementBar />
+          <Header />
+          <MenuDrawer groups={groups} />
+          <CartDrawer />
+          <main id="main">{children}</main>
+          <Footer />
+        </Providers>
+      </body>
     </html>
   );
 }

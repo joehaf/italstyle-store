@@ -20,7 +20,7 @@ test('maps a normal item and keeps the per-bodega breakdown', () => {
   assert.deepEqual(r.variant, {
     ifxId: '1001', styleCode: 'XUOM48-1428', color: 'Azul', category: 'Shirt', rawCategory: 'SHIRT',
     size: 'L', sizeSort: 10_004, name: 'CAMISA LINO', price: 89,
-    stockTotal: 5, stockByBodega: { 'Tienda Multiplaza': 2, Bodega: 3 }, stockAllowed: 5, stockOnline: 5, updated: '',
+    stockTotal: 5, stockByBodega: { 'Tienda Multiplaza': 2, Bodega: 3 }, stockAllowed: 5, stockOnline: 5, updated: '', createdAt: null,
   });
 });
 
@@ -100,6 +100,14 @@ test('size normalization and ordering', () => {
 test('slugify strips accents and symbols', () => {
   assert.equal(slugify('Shirt Azul/Marino XUOM48-1428'), 'shirt-azul-marino-xuom48-1428');
   assert.equal(slugify('Pantalón Ñandú'), 'pantalon-nandu');
+});
+
+test('Created (Panama local time) becomes an ISO timestamp', () => {
+  const raw = item();
+  raw.Producto!.Created = '2025-11-26 08:53:01';
+  const r = mapVariant(raw, rules());
+  assert.ok(r.ok);
+  assert.equal(r.variant.createdAt, '2025-11-26T08:53:01-05:00');
 });
 
 test('price: first positive of Precio_Venta → Precio → any PriceLists entry', () => {

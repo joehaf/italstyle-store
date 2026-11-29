@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* ── Design tokens (Guía de estilo · danjohn.com, Nov 2026) ─────────────── */
+@theme {
+  --color-ink: #1C1C1C;          /* text, buttons */
+  --color-black: #000000;        /* bars, strips */
+  --color-white: #FFFFFF;
+  --color-off: #F5F4F2;          /* soft sections */
+  --color-photo: #EFEEEC;        /* product photo bg */
+  --color-photo-2: #E7E5E1;
+  --color-line: #DDDDDD;         /* borders */
+  --color-gold: #A3946D;         /* rare highlights */
+  --color-muted: #6B6B6B;        /* secondary text, 4.5:1 on white */
+  --color-disabled: #9A9999;     /* disabled states only */
+  --color-body: #3A3A3A;
+  --color-hero: #2E3436;
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --tracking-label: 0.18em;
+  --tracking-wide2: 0.14em;
+  --tracking-head: 0.06em;
+  --tracking-logo: 0.32em;
+}
+
+/* Base resets live in the base layer so component classes and utilities win. */
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--color-white); color: var(--color-ink); font-family: var(--font-sans); }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .on-dark :focus-visible { outline-color: #fff; }
+}
+
+/* ── Components ─────────────────────────────────────────────────────────── */
+@layer components {
+  .gutter { padding-inline: 16px; }
+  @media (min-width: 768px) { .gutter { padding-inline: 32px; } }
+
+  .label { font-size: 12px; font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-muted); }
+  .display { font-weight: 400; text-transform: uppercase; letter-spacing: var(--tracking-head); line-height: 0.95; }
+  .h-section { font-size: 28px; font-weight: 400; letter-spacing: 0.02em; margin: 0; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 32px;
+         font-size: 12px; font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase;
+         border: 1px solid var(--color-ink); border-radius: 0; transition: background-color .3s, color .3s; text-align: center; }
+  .btn-dark { background: var(--color-ink); color: #fff; }
+  .btn-dark:hover { background: #000; border-color: #000; }
+  .btn-outline { background: #fff; color: var(--color-ink); }
+  .btn-outline:hover { background: var(--color-ink); color: #fff; }
+  .btn-outline-light { min-height: 44px; padding: 0 28px; background: transparent; color: #fff; border-color: #fff; }
+  .btn-outline-light:hover { background: #fff; color: var(--color-ink); }
+  .btn-lg { min-height: 52px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .link-u { font-size: 12px; font-weight: 600; letter-spacing: var(--tracking-wide2); text-transform: uppercase;
+            border-bottom: 1px solid currentColor; padding-bottom: 3px; }
+
+  .icon-btn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+              background: none; border: 0; padding: 0; color: inherit; }
+
+  .ph { font-size: 10px; letter-spacing: var(--tracking-wide2); text-transform: uppercase; color: var(--color-muted); text-align: center; padding: 0 12px; }
+  .ph-dark { font-size: 10px; letter-spacing: var(--tracking-wide2); text-transform: uppercase; color: #B9B9B9; }
+
+  .badge { position: absolute; top: 10px; left: 10px; background: #fff; font-size: 10px; letter-spacing: var(--tracking-wide2);
+           text-transform: uppercase; padding: 4px 8px; }
+
+  .chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--color-line);
+          font-size: 12px; letter-spacing: 0.06em; white-space: nowrap; background: #fff; }
+  .chip-on { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+
+  .size-btn { height: 44px; border: 1px solid var(--color-line); background: #fff; font-size: 13px; color: var(--color-ink); }
+  .size-btn:hover:not(:disabled) { border-color: var(--color-ink); }
+  .size-btn[aria-pressed="true"] { border-color: var(--color-ink); background: var(--color-ink); color: #fff; }
+  .size-btn:disabled { color: var(--color-disabled); text-decoration: line-through; cursor: not-allowed; }
+
+  .tool { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: none; border: 0;
+          font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  .acc { border-top: 1px solid var(--color-line); }
+  .acc summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 56px;
+                 cursor: pointer; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary .acc-sign::before { content: '+'; }
+  .acc[open] summary .acc-sign::before { content: '−'; }
+  .acc .acc-body { margin: 0 0 20px; font-size: 14px; line-height: 1.7; color: var(--color-body); }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+
+  .input-line { border: 0; border-bottom: 1px solid var(--color-ink); padding: 12px 0; font: inherit; font-size: 14px; outline: none;
+                background: transparent; border-radius: 0; }
+}
+
+/* Card image: subtle zoom + second photo on hover (design: motion section) */
+.card-img img { transition: transform .3s ease-out, opacity .3s; }
+.card:hover .card-img img.main { transform: scale(1.03); }
+.card .card-img img.alt { opacity: 0; }
+.card:hover .card-img img.alt { opacity: 1; }
+.card .quick { opacity: 0; transition: opacity .3s; }
+.card:hover .quick, .card:focus-within .quick { opacity: 1; }
+@media (hover: none) { .card .quick { display: none; } }
+
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.marquee { display: flex; gap: 64px; white-space: nowrap; animation: marquee 30s linear infinite; width: max-content; }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } * { transition: none !important; } }

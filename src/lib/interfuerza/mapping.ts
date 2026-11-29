@@ -78,6 +78,12 @@ function matchKeyword(text: string, keywords: readonly string[]): string | undef
   });
 }
 
+/** InterFuerza timestamps are Panama local time ('YYYY-MM-DD hh:mm:ss', UTC-5 all year). */
+export function panamaToIso(v: unknown): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})$/.exec(String(v ?? '').trim());
+  return m ? `${m[1]}T${m[2]}-05:00` : null;
+}
+
 /** First positive price: Precio_Venta → Precio → each PriceLists[].Precio. "0.00" falls through. */
 export function priceOf(item: IfxProduct): number {
   const core = coreOf(item);
@@ -154,6 +160,7 @@ export function mapVariant(item: IfxProduct, rules: MapRules): MapResult {
     stockAllowed,
     stockOnline: Math.max(0, stockAllowed - rules.buffer),
     updated: String(core.Updated ?? '').trim(),
+    createdAt: panamaToIso(core.Created),
   };
   return { ok: true, variant };
 }

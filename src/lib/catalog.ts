@@ -1,0 +1,280 @@
+import 'server-only';
+import { cache } from 'react';
+import { createClient } from '@supabase/supabase-js';
+import { STORE } from '@/config/store';
+import type { Catalog, CardProduct, FullProduct, SizeOption } from './catalog-types';
+import { buildDemoRows } from './demo-catalog';
+import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName } from './naming';
+
+// ─── Raw rows ───────────────────────────────────────────────────────────────
+
+export interface ProductRow {
+  id: string; style_code: string; color: string; category: string; slug: string;
+  name_es: string | null; description_es: string | null; composition: string | null;
+  care: string | null; fit: string | null; status: string; featured: boolean | null;
+}
+export interface VariantRow {
+  product_id: string; size: string; size_sort: number | null; price: number | string | null;
+  stock_online: number; stock_by_bodega: Record<string, number> | null; ifx_created_at?: string | null;
+}
+export interface ImageRow { product_id: string; url: string; position: number | null; alt_es: string | null }
+export interface CatalogRows { products: ProductRow[]; variants: VariantRow[]; images: ImageRow[]; preview: boolean }
+
+// ─── Loading ────────────────────────────────────────────────────────────────
+
+/** The storefront must never run with a secret key: it would bypass the RLS rules. */
+function looksSecret(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true;
+  const parts = key.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString()).role === 'service_role';
+  } catch { return false; }
+}
+
+async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> {
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const all = async <T,>(table: string, cols: string): Promise<T[]> => {
+    const out: T[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from(table).select(cols).order('id').range(from, from + 999);
+      if (error) throw new Error(`${table}: ${error.message}`);
+      out.push(...(data as T[]));
+      if (!data || data.length < 1000) return out;
+    }
+  };
+  const settings = await db.from('store_settings').select('catalog_preview').eq('id', 1).maybeSingle();
+  const preview = settings.error ? process.env.CATALOG_PREVIEW === '1' : !!settings.data?.catalog_preview;
+  const [products, images] = await Promise.all([
+    all<ProductRow>('products', 'id, style_code, color, category, slug, name_es, description_es, composition, care, fit, status, featured'),
+    all<ImageRow>('product_images', 'id, product_id, url, position, alt_es'),
+  ]);
+  let variants: VariantRow[];
+  try {
+    variants = await all<VariantRow>('variants', 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega, ifx_created_at');
+  } catch {
+    // migration 0002 not run yet: no ifx_created_at column
+    variants = await all<VariantRow>('variants', 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega');
+  }
+  return { products, variants, images, preview };
+}
+
+const TTL_MS = 120_000;
+let memo: { at: number; value: Catalog } | null = null;
+
+async function load(): Promise<Catalog> {
+  if (memo && Date.now() - memo.at < TTL_MS) return memo.value;
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let value: Catalog;
+  if (url && key) {
+    if (looksSecret(key)) {
+      value = { products: [], preview: false, source: 'none', error: 'SUPABASE_ANON_KEY is a secret key. Use the publishable (anon) key.' };
+    } else {
+      try {
+        value = buildCatalog(await loadFromSupabase(url, key), 'supabase');
+      } catch (e) {
+        console.error('[catalog]', e);
+        value = { products: [], preview: false, source: 'none', error: String(e) };
+      }
+    }
+  } else if (process.env.NODE_ENV !== 'production') {
+    value = buildCatalog(buildDemoRows(), 'demo');
+  } else {
+    value = { products: [], preview: false, source: 'none', error: 'SUPABASE_URL / SUPABASE_ANON_KEY not set' };
+  }
+  memo = { at: Date.now(), value };
+  return value;
+}
+
+export const getCatalog = cache(load);
+
+// ─── Building ───────────────────────────────────────────────────────────────
+
+const fold = (s: string) => s.trim().toUpperCase();
+
+export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Catalog {
+  const variantsBy = new Map<string, VariantRow[]>();
+  for (const v of rows.variants) {
+    const list = variantsBy.get(v.product_id) ?? [];
+    list.push(v);
+    variantsBy.set(v.product_id, list);
+  }
+  const imagesBy = new Map<string, ImageRow[]>();
+  for (const i of rows.images) {
+    const list = imagesBy.get(i.product_id) ?? [];
+    list.push(i);
+    imagesBy.set(i.product_id, list);
+  }
+  const newSince = Date.now() - STORE.newForDays * 86_400_000;
+  const storeBodega = fold(STORE.store.bodega);
+
+  const built: FullProduct[] = [];
+  for (const p of rows.products) {
+    const variants = (variantsBy.get(p.id) ?? []).slice()
+      .sort((a, b) => (a.size_sort ?? 99_999) - (b.size_sort ?? 99_999) || a.size.localeCompare(b.size));
+    const images = (imagesBy.get(p.id) ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    const prices = variants.map(v => Number(v.price)).filter(n => Number.isFinite(n) && n > 0);
+    const price = prices.length ? Math.min(...prices) : 0;
+
+    // Publish rule (plan §6.3). Preview relaxes "published" and "has a photo".
+    const visible = rows.preview
+      ? (p.status === 'published' || p.status === 'draft')
+      : p.status === 'published' && images.length > 0;
+    if (!visible || price <= 0 || variants.length === 0) continue;
+
+    const sizes: SizeOption[] = variants.map(v => ({
+      size: v.size,
+      inStock: v.stock_online > 0,
+      atStore: Object.entries(v.stock_by_bodega ?? {}).some(([b, n]) => fold(b) === storeBodega && n > 0),
+    }));
+    const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
+    const coll = collectionOfCategory(p.category);
+    built.push({
+      slug: p.slug,
+      name: p.name_es?.trim() || displayName(p.category, p.color),
+      price,
+      category: p.category,
+      styleCode: p.style_code,
+      colorLabel: colorLabel(p.color),
+      hex: colorHex(p.color),
+      sizes,
+      inStock: sizes.some(s => s.inStock),
+      isNew: !!created && Date.parse(created) >= newSince,
+      image: images[0]?.url ?? null,
+      image2: images[1]?.url ?? null,
+      swatches: [],
+      createdAt: created,
+      featured: !!p.featured,
+      units: variants.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
+      images: images.map(i => ({ url: i.url, alt: i.alt_es ?? '' })),
+      description: p.description_es,
+      composition: p.composition,
+      care: p.care,
+      fit: p.fit,
+      collectionSlug: coll?.slug ?? null,
+      collectionTitle: coll?.title ?? null,
+    });
+  }
+
+  // Colour swatches: same style code, colours that are visible and in stock (plus self).
+  const byStyle = new Map<string, FullProduct[]>();
+  for (const p of built) {
+    const list = byStyle.get(p.styleCode) ?? [];
+    list.push(p);
+    byStyle.set(p.styleCode, list);
+  }
+  for (const p of built) {
+    p.swatches = (byStyle.get(p.styleCode) ?? [])
+      .filter(o => o.inStock || o.slug === p.slug)
+      .map(o => ({ slug: o.slug, label: o.colorLabel, hex: o.hex, current: o.slug === p.slug }));
+  }
+  return { products: built, preview: rows.preview, source };
+}
+
+// ─── Queries ────────────────────────────────────────────────────────────────
+
+/** Strip editorial fields for cards (smaller client payload). */
+export function toCard(p: FullProduct): CardProduct {
+  const { images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, ...card } = p;
+  return card;
+}
+
+const listable = (c: Catalog) => c.products.filter(p => p.inStock);
+const newest = (a: FullProduct, b: FullProduct) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+
+export interface CollectionView {
+  slug: string;
+  title: string;
+  crumb: { label: string; href: string } | null;
+  products: FullProduct[];
+  /** Sub-category chips: [category, label]. */
+  categories: Array<[string, string]>;
+}
+
+export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 'Accesorios', zapatos: 'Zapatos' };
+
+export function collectionView(c: Catalog, slug: string): CollectionView | null {
+  const items = listable(c);
+  if (slug === 'todo') return { slug, title: 'Todo', crumb: null, products: items, categories: [] };
+  if (slug === 'nuevos') {
+    const fresh = items.filter(p => p.isNew).sort(newest);
+    return { slug, title: 'Nuevos ingresos', crumb: null, products: fresh.length ? fresh : items.slice().sort(newest).slice(0, 48), categories: [] };
+  }
+  if (slug === 'ropa' || slug === 'accesorios') {
+    const cats = COLLECTIONS.filter(k => k.group === slug).flatMap(k => k.categories);
+    return { slug, title: GROUP_TITLES[slug], crumb: null, products: items.filter(p => cats.includes(p.category)), categories: [] };
+  }
+  const def = COLLECTIONS.find(k => k.slug === slug);
+  if (!def) return null;
+  const products = items.filter(p => def.categories.includes(p.category));
+  const present = def.categories.filter(cat => products.some(p => p.category === cat));
+  return {
+    slug,
+    title: def.title,
+    crumb: def.group === 'zapatos' ? null : { label: GROUP_TITLES[def.group], href: `/coleccion/${def.group}` },
+    products,
+    categories: present.length > 1 ? present.map(cat => [cat, CATEGORY_PLURAL_ES[cat] ?? cat]) : [],
+  };
+}
+
+/** Collections that have at least one product in stock, for menus and tiles. */
+export function activeCollections(c: Catalog) {
+  const items = listable(c);
+  return COLLECTIONS.filter(k => items.some(p => k.categories.includes(p.category)));
+}
+
+export function getProduct(c: Catalog, slug: string): FullProduct | null {
+  return c.products.find(p => p.slug === slug) ?? null;
+}
+
+/** Spread picks across categories so a carousel isn't 8 shirts. */
+function roundRobin(list: FullProduct[], n: number): FullProduct[] {
+  const byCat = new Map<string, FullProduct[]>();
+  for (const p of list) {
+    const l = byCat.get(p.category) ?? [];
+    l.push(p);
+    byCat.set(p.category, l);
+  }
+  const queues = [...byCat.values()];
+  const out: FullProduct[] = [];
+  while (out.length < n && queues.some(q => q.length)) {
+    for (const q of queues) if (q.length && out.length < n) out.push(q.shift()!);
+  }
+  return out;
+}
+
+export function homeSelections(c: Catalog) {
+  const items = listable(c);
+  const featured = items.filter(p => p.featured);
+  const bySizes = items.slice().sort((a, b) =>
+    b.sizes.filter(s => s.inStock).length - a.sizes.filter(s => s.inStock).length || b.units - a.units);
+  const essentials = [...featured, ...roundRobin(bySizes.filter(p => !p.featured), 12)].slice(0, 12);
+  const fresh = roundRobin(items.slice().sort(newest), 12);
+  return { essentials, fresh };
+}
+
+const LOOK: Record<string, string[]> = {
+  ropa: ['Shirt', 'Tie', 'Pochette', 'Belt', 'Shoes', 'Blazer', 'Trousers', 'Knitwear'],
+  accesorios: ['Shirt', 'Blazer', 'Suit', 'Shoes'],
+  zapatos: ['Belt', 'Trousers', 'Socks', 'Suit'],
+};
+
+export function completeTheLook(c: Catalog, p: FullProduct, n = 8): FullProduct[] {
+  const group = collectionOfCategory(p.category)?.group ?? 'ropa';
+  const wanted = LOOK[group].filter(cat => cat !== p.category);
+  const pool = listable(c).filter(o => o.styleCode !== p.styleCode && wanted.includes(o.category));
+  pool.sort((a, b) => wanted.indexOf(a.category) - wanted.indexOf(b.category) || b.units - a.units);
+  return roundRobin(pool, n);
+}
+
+const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+export function searchProducts(c: Catalog, q: string): FullProduct[] {
+  const terms = strip(q).split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  return listable(c).filter(p => {
+    const hay = strip(`${p.name} ${p.colorLabel} ${p.styleCode} ${p.collectionTitle ?? ''}`);
+    return terms.every(t => hay.includes(t));
+  });
+}

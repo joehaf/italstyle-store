@@ -3,9 +3,10 @@
 Online store for Italstyle's Dan John stock. The full plan is in
 [`docs/ECOMMERCE_PLAN.md`](docs/ECOMMERCE_PLAN.md).
 
-**Status: Phase 1 (Data foundation).** A scheduled job copies InterFuerza's
-catalog, prices and stock into Supabase. The Next.js storefront is only a
-placeholder for now (Phase 3).
+**Status:** Phase 1 (data foundation) is live: a scheduled job copies
+InterFuerza's catalog, prices and stock into Supabase. The storefront follows
+the Claude Design reference (`docs/DanJohn_Panama_Design.html`), reads from
+Supabase, and shows photo placeholders until product photos are added.
 
 ```
 InterFuerza ──(Fixie static IP)──► scripts/sync-inventory.ts ──► Supabase ◄── storefront (later)
@@ -23,12 +24,63 @@ can never fetch sales or invoices.
 | Piece | Runs on | Needs |
 |---|---|---|
 | Inventory sync | **GitHub Actions** (schedule below) | GitHub secrets: `INTERFUERZA_TOKEN`, `FIXIE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
-| Storefront (Phase 3) | **Vercel** (deploys `main`) | Later: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| Storefront | **Vercel** (deploys `main`) | Vercel env vars: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the **publishable** key, never the secret one) |
 
 The sync doesn't run on Vercel: a full walk of InterFuerza takes minutes, and
 Vercel functions (60 s on Hobby) and Hobby cron (once a day) are too short.
 **Env vars set in Vercel aren't visible to GitHub Actions**, so the sync's
 secrets have to be added in GitHub too.
+
+---
+
+## Storefront (website)
+
+Next.js 16 + Tailwind 4, design tokens from the "Guía de estilo" in
+`src/app/globals.css`. Pages: home, collection (`/coleccion/[slug]`), product
+(`/producto/[slug]`), search, favourites, store, size guide, help pages, plus
+the slide-out menu and cart drawer.
+
+- **Data:** server-side only, with the Supabase **publishable** key, so the
+  site can only read what the RLS rules allow. If a secret key is configured by
+  mistake, the site refuses to use it.
+- **Preview mode** (`store_settings.catalog_preview`, on by default after
+  migration 0002): drafts are shown with grey photo placeholders and the site
+  asks search engines not to index it. **Before launch** turn it off in the
+  Supabase SQL editor:
+  `update store_settings set catalog_preview = false where id = 1;`
+  From then on only products with `status = 'published'` **and at least one
+  photo** appear (plan §6.3).
+- **Product names:** `name_es` if you wrote one, otherwise generated from
+  category + colour ("Camisa blanca", "Traje azul marino"). The Italian
+  InterFuerza colours are translated in `src/lib/naming.ts`.
+- **Orders:** no payment gateway yet. The cart sends the order by WhatsApp
+  ("Enviar pedido por WhatsApp"), and each product has "Comprar por WhatsApp".
+- **Store details** (WhatsApp number, address, hours, free-shipping amount,
+  legal name, social links): `src/config/store.ts`. Anything still in
+  `[BRACKETS]` shows as-is on the site.
+- **Newsletter:** saved in `newsletter_signups` (visitors can only add an
+  email, never read the list).
+
+### Vercel setup
+
+1. Run `supabase/migrations/0002_storefront.sql` in the Supabase SQL editor.
+2. Vercel → Project → Settings → Environment Variables (Production + Preview):
+   - `SUPABASE_URL`: same project URL as the sync
+   - `SUPABASE_ANON_KEY`: Supabase → Project Settings → API Keys →
+     **Publishable key** (`sb_publishable_...`) or legacy **`anon`** key
+   - optional `SITE_URL`, e.g. `https://danjohn.com.pa` (sitemap/robots)
+3. Redeploy. Pages refresh their data every 5 minutes.
+
+The InterFuerza token and Fixie URL are **not** needed in Vercel.
+
+### Run the website locally
+
+```bash
+npm run dev
+```
+
+Without Supabase variables, local dev shows built-in **demo products** so you
+can work on the design. Production never uses demo data.
 
 ---
 
@@ -61,12 +113,15 @@ online orders in InterFuerza. Don't grant those until then.
 | Path | What |
 |---|---|
 | `supabase/migrations/0001_initial_schema.sql` | Tables, indexes and RLS. Run it once in the Supabase SQL editor. |
+| `supabase/migrations/0002_storefront.sql` | Preview switch, public read rules, `ifx_created_at`, newsletter. Run after 0001. |
 | `scripts/sync-inventory.ts` | The sync job: `full`, `stock` or `retry`, plus `--dry-run`. |
 | `src/config/sync.ts` | **Business rules you edit**: allowed bodegas, stock buffer, category allow-list, excluded keywords and style prefixes. |
 | `src/lib/interfuerza/` | InterFuerza client (Fixie proxy, pacing, retries, pagination guard), mapping, and `normalizeCategory` copied from the dashboard. |
 | `src/lib/sync/` | Supabase writes and the dry-run report. |
 | `.github/workflows/sync-inventory.yml` | Schedule and the "Run workflow" (run now) button. |
-| `src/app/` | Next.js placeholder for the storefront. |
+| `src/app/`, `src/components/` | Storefront pages and components. |
+| `src/config/store.ts` | Store details shown on the site (WhatsApp, address, hours…). |
+| `src/lib/catalog.ts`, `src/lib/naming.ts` | Reads the catalog from Supabase; Spanish names, collections, colours. |
 | `tests/` | Unit tests (`npm test`). They need no network or secrets. |
 
 ---

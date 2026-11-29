@@ -162,10 +162,21 @@ export async function writeVariants(
       stock_online: v.stockOnline,
       last_seen_at: seenAt,
       updated_at: seenAt,
+      ifx_created_at: v.createdAt,
     });
   }
+  let withCreated = true;
   for (const batch of chunks(rows)) {
-    check(await db.from('variants').upsert(batch, { onConflict: 'ifx_id' }), 'upsert variants');
+    const payload = withCreated ? batch : batch.map(({ ifx_created_at: _c, ...r }) => r);
+    const res = await db.from('variants').upsert(payload, { onConflict: 'ifx_id' });
+    if (res.error && withCreated && /ifx_created_at/.test(res.error.message)) {
+      // Migration 0002 not run yet: write everything else, skip the new column.
+      console.warn('⚠ variants.ifx_created_at missing (run supabase/migrations/0002_storefront.sql). Continuing without it.');
+      withCreated = false;
+      check(await db.from('variants').upsert(batch.map(({ ifx_created_at: _c, ...r }) => r), { onConflict: 'ifx_id' }), 'upsert variants');
+      continue;
+    }
+    check(res, 'upsert variants');
   }
   return stats;
 }

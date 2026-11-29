@@ -1,0 +1,98 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import type { CardProduct } from '@/lib/catalog-types';
+import { STORE, freeShippingText, money, whatsappUrl } from '@/config/store';
+import { ExchangeIcon, PinIcon, TruckIcon, WhatsAppIcon } from './icons';
+import { FavButton } from './FavButton';
+import { useStore } from './providers';
+
+export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; href: string } | null }) {
+  const params = useSearchParams();
+  const { addToCart, setCartOpen } = useStore();
+  const pre = params.get('talla');
+  const only = p.sizes.length === 1 && p.sizes[0].inStock ? p.sizes[0].size : null;
+  const [size, setSize] = useState<string | null>(p.sizes.find(s => s.size === pre && s.inStock)?.size ?? only);
+  const [nudge, setNudge] = useState(false);
+  const chosen = p.sizes.find(s => s.size === size);
+  const atStore = chosen ? chosen.atStore : p.sizes.some(s => s.atStore);
+  const ship = freeShippingText();
+  const [url, setUrl] = useState('');
+  useEffect(() => setUrl(window.location.href.split('?')[0]), []);
+
+  const add = () => {
+    if (!size) { setNudge(true); return; }
+    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode });
+    setCartOpen(true);
+  };
+  const waText = p.inStock
+    ? `Hola, me interesa: ${p.name} (Ref. ${p.styleCode})${size ? `, talla ${size}` : ''}, ${money(p.price)}. ${url}`
+    : `Hola, ¿me avisan cuando vuelva ${p.name} (Ref. ${p.styleCode})? ${url}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label="Ruta" className="flex flex-wrap gap-2 text-xs text-muted">
+        <Link href="/">Inicio</Link>
+        {crumb && <><span>/</span><Link href={crumb.href}>{crumb.label}</Link></>}
+      </nav>
+
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="m-0 text-2xl font-normal leading-tight tracking-[0.01em]">{p.name}</h1>
+          <FavButton className="-mr-2.5 -mt-2.5" size={20} item={{ slug: p.slug, name: p.name, price: p.price, image: p.image }} />
+        </div>
+        <span className="text-xs text-muted">Ref. {p.styleCode}</span>
+        <span className="text-lg">{money(p.price)}</span>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <span className="label !text-[11px]">Color: <span className="font-normal normal-case tracking-[0.04em]">{p.colorLabel}</span></span>
+        <div className="flex gap-2.5">
+          {p.swatches.map(s => (
+            <Link key={s.slug} href={`/producto/${s.slug}`} aria-label={s.label} title={s.label} aria-current={s.current ? 'true' : undefined}
+              className="h-8 w-8 rounded-full border"
+              style={{ background: s.hex, borderColor: s.current ? '#fff' : '#DDDDDD', boxShadow: s.current ? '0 0 0 1px #1C1C1C' : undefined }} />
+          ))}
+        </div>
+      </div>
+
+      {p.inStock ? (
+        <>
+          {!(p.sizes.length === 1 && only) && (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <span className={`label !text-[11px] ${nudge && !size ? 'text-red-700' : ''}`}>{nudge && !size ? 'Elige tu talla' : 'Talla'}</span>
+                <Link href="/guia-de-tallas" className="text-xs underline underline-offset-[3px]">Guía de tallas</Link>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Talla">
+                {p.sizes.map(s => (
+                  <button key={s.size} className="size-btn" disabled={!s.inStock} aria-pressed={size === s.size}
+                    onClick={() => { setSize(s.size); setNudge(false); }}>
+                    {s.size}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <button className="btn btn-dark btn-lg" onClick={add}>Añadir al carrito</button>
+            <a className="btn btn-outline btn-lg gap-2" href={whatsappUrl(waText)} target="_blank" rel="noopener"><WhatsAppIcon />Comprar por WhatsApp</a>
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <span className="label">Agotado</span>
+          <a className="btn btn-outline btn-lg gap-2" href={whatsappUrl(waText)} target="_blank" rel="noopener"><WhatsAppIcon />Avísame cuando vuelva</a>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2.5 text-[13px]">
+        {ship && <span className="flex items-center gap-2.5"><TruckIcon />{ship}</span>}
+        <span className="flex items-center gap-2.5"><ExchangeIcon />Cambio de talla gratis</span>
+        {atStore && <span className="flex items-center gap-2.5"><PinIcon />Disponible en {STORE.store.name}</span>}
+      </div>
+    </div>
+  );
+}

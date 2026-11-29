@@ -1,0 +1,95 @@
+/* eslint-disable @next/next/no-img-element */
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { BuyBox } from '@/components/BuyBox';
+import { Carousel } from '@/components/Carousel';
+import { ProductCard } from '@/components/ProductCard';
+import { STORE } from '@/config/store';
+import { completeTheLook, getCatalog, getProduct, toCard } from '@/lib/catalog';
+
+export const revalidate = 300;
+
+// Rendered on first visit, then cached for 5 minutes (ISR).
+export function generateStaticParams() { return []; }
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const p = getProduct(await getCatalog(), (await params).slug);
+  if (!p) return { title: 'Producto' };
+  return { title: p.name, description: p.description ?? `${p.name} · Ref. ${p.styleCode} · ${STORE.brand} Panamá` };
+}
+
+const SLOTS = ['Foto 1 · frente', 'Foto 2 · modelo', 'Foto 3 · espalda', 'Foto 4 · detalle tejido'];
+
+export default async function ProductPage({ params }: Props) {
+  const catalog = await getCatalog();
+  const p = getProduct(catalog, (await params).slug);
+  if (!p) notFound();
+  const look = completeTheLook(catalog, p);
+  const crumb = p.collectionSlug ? { label: p.collectionTitle!, href: `/coleccion/${p.collectionSlug}` } : null;
+  const photos = p.images.length ? p.images : SLOTS.map(() => null);
+
+  const jsonLd = !catalog.preview && {
+    '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.styleCode, brand: { '@type': 'Brand', name: STORE.brand },
+    image: p.images.map(i => i.url), description: p.description ?? undefined,
+    offers: { '@type': 'Offer', priceCurrency: 'USD', price: p.price.toFixed(2), availability: `https://schema.org/${p.inStock ? 'InStock' : 'OutOfStock'}` },
+  };
+
+  return (
+    <>
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
+      <section className="flex flex-wrap items-start">
+        {/* Gallery: swipe carousel on mobile, 2-column grid from md */}
+        <div className="no-scrollbar flex min-w-0 flex-[999_1_560px] snap-x snap-mandatory overflow-x-auto md:grid md:grid-cols-2 md:gap-[2px] md:overflow-visible">
+          {photos.map((img, i) => (
+            <div key={i} className={`relative flex aspect-[3/4] w-full shrink-0 snap-start items-center justify-center md:w-auto ${i % 3 === 0 ? 'bg-photo' : 'bg-photo-2'}`}>
+              {img ? <img src={img.url} alt={img.alt || p.name} className="absolute inset-0 h-full w-full object-cover" loading={i < 2 ? 'eager' : 'lazy'} />
+                : <span className="ph">{SLOTS[i] ?? `Foto ${i + 1}`}</span>}
+              <span className="absolute bottom-3 right-3 text-[11px] text-muted md:hidden">{i + 1} / {photos.length}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="box-border min-w-0 flex-[1_1_420px] px-4 pb-14 pt-8 md:sticky md:top-[72px] md:max-w-[560px] md:px-12 md:pt-10">
+          <Suspense fallback={null}>
+            <BuyBox p={toCard(p)} crumb={crumb} />
+          </Suspense>
+          <div className="mt-6">
+            <details className="acc" open>
+              <summary>Descripción <span className="acc-sign" aria-hidden="true" /></summary>
+              <p className="acc-body">
+                {p.description ?? `${p.name}, de la colección ${STORE.brand}. Sastrería italiana para el día a día.`}
+                {p.fit && <><br />Fit: {p.fit}.</>}
+              </p>
+            </details>
+            <details className="acc">
+              <summary>Composición y cuidado <span className="acc-sign" aria-hidden="true" /></summary>
+              <p className="acc-body">
+                {p.composition || p.care
+                  ? <>{p.composition}{p.composition && p.care && <br />}{p.care}</>
+                  : 'Consúltanos por WhatsApp la composición y el cuidado de esta prenda.'}
+              </p>
+            </details>
+            <details className="acc border-b border-line">
+              <summary>Envíos y cambios <span className="acc-sign" aria-hidden="true" /></summary>
+              <p className="acc-body">
+                Entregas en Ciudad de Panamá, envíos al interior y retiro en tienda. Cambio de talla gratis en tienda o a domicilio.
+                {' '}Detalles en <a className="underline" href="/ayuda/envios">Envíos</a> y <a className="underline" href="/ayuda/cambios-y-devoluciones">Cambios</a>.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      {look.length > 0 && (
+        <section className="pb-[88px] pt-[72px]">
+          <Carousel header={<h2 className="h-section">Completa el look</h2>} itemClass="w-[clamp(200px,19vw,280px)]">
+            {look.map(o => <ProductCard key={o.slug} p={toCard(o)} badge={null} />)}
+          </Carousel>
+        </section>
+      )}
+    </>
+  );
+}

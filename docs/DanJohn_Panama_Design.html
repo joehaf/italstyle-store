@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dan John Panamá — Website design reference</title>
+<!--
+  DESIGN REFERENCE FOR CLAUDE CODE
+  Dan John Panamá website — custom build connected to our ERP (no Shopify).
+  Visual reference: https://danjohn.com (match its look; ignore promo/Black Friday content).
+  This one file contains 5 pages, switched with the tab bar at the top (the tab bar is NOT part of the site):
+    #home       01 Home
+    #coleccion  02 Collection / product listing
+    #producto   03 Product detail page
+    #menu       04 Slide-out navigation drawer (open state)
+    #guia       05 Style guide: colors, type, components, layout rules and build notes
+  CSS is scoped per page (#home ..., #producto ...). Grey blocks = photo placeholders.
+  [BRACKETS] = real data to come from the ERP or from Joe (prices, stock, address, WhatsApp, etc.).
+  Copy is in Spanish; site should be Spanish by default with an English toggle; currency USD.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0}
+.ref-tabs{position:sticky;top:0;z-index:100;display:flex;gap:4px;flex-wrap:wrap;padding:8px 12px;background:#FFF8D6;border-bottom:1px solid #E0D58A;font:12px/1.2 system-ui,sans-serif}
+.ref-tabs a{padding:8px 12px;color:#4A4210;text-decoration:none;border-radius:4px}
+.ref-tabs a.on{background:#4A4210;color:#FFF8D6}
+.ref-tabs span{margin-left:auto;padding:8px 4px;color:#7A6E2A}
+.page{display:none;overflow-x:auto}
+.page.on{display:block}
+/* ===== 01 Home ===== */
+#home{margin:0;font-family:'Inter',sans-serif;color:#1C1C1C;-webkit-font-smoothing:antialiased}
+#home a{color:#1C1C1C;text-decoration:none}
+#home a:hover{color:#000000}
+#home .ph{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#6B6B6B}
+#home .ph-dark{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#B9B9B9}
+#home .icon-btn{background:none;border:0;padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:inherit;cursor:pointer}
+#home .carousel{display:flex;gap:8px;overflow-x:auto;padding:0 32px 8px;scrollbar-width:none}
+#home .card{flex:0 0 clamp(220px,21vw,320px);display:flex;flex-direction:column;gap:10px}
+#home .card-img{position:relative;aspect-ratio:3/4;background:#EFEEEC;display:flex;align-items:center;justify-content:center}
+#home .badge{position:absolute;top:10px;left:10px;background:#FFFFFF;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;padding:4px 8px}
+#home .heart{position:absolute;top:0;right:0}
+#home .card-name{font-size:13px;line-height:1.4}
+#home .price{font-size:13px;display:flex;gap:8px}
+#home .price s{color:#6B6B6B}
+#home .btn-outline-light{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 28px;border:1px solid #FFFFFF;color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase}
+#home .btn-outline-light:hover{background:#FFFFFF;color:#1C1C1C}
+#home .btn-dark{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 32px;background:#1C1C1C;color:#FFFFFF;border:1px solid #1C1C1C;font-size:12px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase}
+#home .btn-dark:hover{background:#000000;color:#FFFFFF}
+#home .link-u{font-size:12px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:3px}
+#home .footer-col a{font-size:13px;line-height:2.1;color:#1C1C1C}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#home .marquee{display:flex;gap:64px;white-space:nowrap;animation:marquee 30s linear infinite;width:max-content}
+/* ===== 02 Colección ===== */
+#coleccion{margin:0;font-family:'Inter',sans-serif;color:#1C1C1C;-webkit-font-smoothing:antialiased}
+#coleccion a{color:#1C1C1C;text-decoration:none}
+#coleccion a:hover{color:#000000}
+#coleccion .ph{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#6B6B6B}
+#coleccion .icon-btn{background:none;border:0;padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:inherit;cursor:pointer}
+#coleccion .card{display:flex;flex-direction:column;gap:10px;min-width:0}
+#coleccion .card-img{position:relative;aspect-ratio:3/4;background:#EFEEEC;display:flex;align-items:center;justify-content:center}
+#coleccion .badge{position:absolute;top:10px;left:10px;background:#FFFFFF;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;padding:4px 8px}
+#coleccion .heart{position:absolute;top:0;right:0}
+#coleccion .sizes{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,0.94);padding:10px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#coleccion .sizes button{min-width:36px;height:32px;border:1px solid #DDDDDD;background:#FFFFFF;font:inherit;font-size:11px;cursor:pointer}
+#coleccion .card-name{font-size:13px;line-height:1.4;padding:0 12px}
+#coleccion .price{font-size:13px;display:flex;gap:8px;padding:0 12px}
+#coleccion .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border:1px solid #DDDDDD;font-size:12px;letter-spacing:0.06em;white-space:nowrap}
+#coleccion .chip-on{background:#1C1C1C;color:#FFFFFF;border-color:#1C1C1C}
+#coleccion .tool{display:inline-flex;align-items:center;gap:8px;min-height:44px;background:none;border:0;font:inherit;font-size:12px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer;color:#1C1C1C}
+/* ===== 03 Producto ===== */
+#producto{margin:0;font-family:'Inter',sans-serif;color:#1C1C1C;-webkit-font-smoothing:antialiased}
+#producto a{color:#1C1C1C;text-decoration:none}
+#producto a:hover{color:#000000}
+#producto .ph{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#6B6B6B}
+#producto .icon-btn{background:none;border:0;padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:inherit;cursor:pointer}
+#producto .label{font-size:11px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase}
+#producto .size{height:44px;border:1px solid #DDDDDD;background:#FFFFFF;font:inherit;font-size:13px;cursor:pointer;color:#1C1C1C}
+#producto .size:hover{border-color:#1C1C1C}
+#producto .size-on{border-color:#1C1C1C;background:#1C1C1C;color:#FFFFFF}
+#producto .size-off{color:#9A9999;text-decoration:line-through}
+#producto .acc{border-top:1px solid #DDDDDD}
+#producto .acc summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:56px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase}
+#producto .acc p{margin:0 0 20px;font-size:14px;line-height:1.7;color:#3A3A3A}
+#producto .card{flex:0 0 clamp(200px,19vw,280px);display:flex;flex-direction:column;gap:10px}
+#producto .card-img{aspect-ratio:3/4;background:#EFEEEC;display:flex;align-items:center;justify-content:center}
+/* ===== 04 Menú ===== */
+#menu{margin:0;font-family:'Inter',sans-serif;color:#1C1C1C;-webkit-font-smoothing:antialiased}
+#menu a{color:#1C1C1C;text-decoration:none}
+#menu a:hover{color:#000000}
+#menu .tab{min-height:44px;padding:0 2px;background:none;border:0;border-bottom:1px solid transparent;font:inherit;font-size:12px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#6B6B6B;cursor:pointer}
+#menu .tab-on{color:#1C1C1C;border-bottom-color:#1C1C1C}
+#menu .row{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:15px}
+/* ===== 05 Guía de estilo ===== */
+#guia{margin:0;font-family:'Inter',sans-serif;color:#1C1C1C;-webkit-font-smoothing:antialiased}
+#guia a{color:#1C1C1C}
+#guia a:hover{color:#000000}
+#guia .h{font-size:11px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:#6B6B6B;margin:0 0 20px}
+#guia .mono{font-family:'JetBrains Mono',monospace;font-size:12px;color:#3A3A3A}
+#guia .sw{display:flex;flex-direction:column;gap:8px}
+#guia .chip{height:96px;border:1px solid #DDDDDD}
+#guia .note{font-size:13px;line-height:1.7;margin:0}
+#guia .note b{font-weight:600}
+</style>
+</head>
+<body>
+<nav class="ref-tabs" aria-label="Páginas del diseño"><a href="#home">01 Home</a><a href="#coleccion">02 Colección</a><a href="#producto">03 Producto</a><a href="#menu">04 Menú</a><a href="#guia">05 Guía de estilo</a><span>Design reference only — tab bar is not part of the site</span></nav>
+<!-- ================= 01 Home ================= -->
+<section class="page" id="home" aria-label="01 Home">
+<div style="width: 100%; min-width: 0; background: #FFFFFF; overflow: hidden">
+
+  <!-- 1 · ANNOUNCEMENT BAR -->
+  <div style="background: #000000; color: #FFFFFF; height: 36px; display: flex; align-items: center; overflow: hidden">
+    <div class="marquee" style="font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase">
+      <span>Nueva colección FW 26–27</span><span>Envío gratis desde $[MONTO]</span><span>Cambio de talla gratis</span><span>Visítanos en [TIENDA, PANAMÁ]</span>
+      <span>Nueva colección FW 26–27</span><span>Envío gratis desde $[MONTO]</span><span>Cambio de talla gratis</span><span>Visítanos en [TIENDA, PANAMÁ]</span>
+    </div>
+  </div>
+
+  <!-- 2 · HERO with transparent header on top -->
+  <section style="position: relative; height: 820px; background: #2E3436; color: #FFFFFF; display: flex; flex-direction: column">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">
+      <span class="ph-dark">Foto / video campaña a sangre completa · 2880×1640 · overlay negro 20%</span>
+    </div>
+
+    <header style="position: relative; z-index: 2; height: 80px; padding: 0 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center">
+      <div style="display: flex; align-items: center; gap: 4px">
+        <a href="#menu" style="display: inline-flex; align-items: center; gap: 8px; color: #FFFFFF; min-height: 44px; padding: 0 8px; font-size: 13px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
+          <span>Menú</span>
+        </a>
+      </div>
+      <a href="#home" aria-label="Dan John — inicio" style="color: #FFFFFF; font-size: 22px; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase">Dan John</a>
+      <div style="display: flex; justify-content: flex-end; align-items: center">
+        <button class="icon-btn" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+        <button class="icon-btn" aria-label="Favoritos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+        <button class="icon-btn" aria-label="Mi cuenta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+        <button class="icon-btn" aria-label="Carrito (0)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+      </div>
+    </header>
+
+    <div style="position: relative; z-index: 2; margin-top: auto; padding: 0 40px 56px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 32px">
+      <div style="display: flex; flex-direction: column; gap: 20px; max-width: 900px">
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase">Colección otoño-invierno 26–27</span>
+        <h1 style="margin: 0; font-size: clamp(48px, 7vw, 104px); line-height: 0.95; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase">Nuevos ingresos</h1>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap">
+          <a class="btn-outline-light" href="#coleccion">Descubrir</a>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px; font-size: 12px; letter-spacing: 0.14em">
+        <button class="icon-btn" aria-label="Anterior" style="color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span>01 / 03</span>
+        <button class="icon-btn" aria-label="Siguiente" style="color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div style="position: relative; z-index: 2; height: 2px; background: rgba(255,255,255,0.3)"><div style="width: 33%; height: 2px; background: #FFFFFF"></div></div>
+  </section>
+
+  <!-- 3 · PRODUCT CAROUSEL: Selección -->
+  <section style="padding: 56px 0 64px; display: flex; flex-direction: column; gap: 24px">
+    <div style="padding: 0 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #6B6B6B">Selección</span>
+        <h2 style="margin: 0; font-size: 28px; font-weight: 400; letter-spacing: 0.02em">Los imprescindibles</h2>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <a class="link-u" href="#coleccion">Ver todo</a>
+        <button class="icon-btn" aria-label="Anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="icon-btn" aria-label="Siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="carousel">
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Saco cruzado azul marino</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Pantalón clásico azul</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Camisa Oxford blanca slim</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Más vendido</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Suéter cuello redondo gris</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Pantalón gris claro de pinzas</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Traje dos piezas antracita</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Polo de punto azul noche</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Mocasín de piel marrón</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+    </div>
+  </section>
+
+  <!-- 4 · SERVICE STRIP -->
+  <section style="background: #000000; color: #FFFFFF; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))">
+    <div style="padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border-right: 1px solid #353433">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Envío gratis</span>
+      <span style="font-size: 12px; color: #BDBDBD">En compras desde $[MONTO]</span>
+    </div>
+    <div style="padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border-right: 1px solid #353433">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Cambio de talla gratis</span>
+      <span style="font-size: 12px; color: #BDBDBD">En tienda o a domicilio</span>
+    </div>
+    <div style="padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border-right: 1px solid #353433">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Pago seguro</span>
+      <span style="font-size: 12px; color: #BDBDBD">Tarjetas, Yappy y más [CONFIRMAR]</span>
+    </div>
+    <div style="padding: 28px 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Asesoría en tienda</span>
+      <span style="font-size: 12px; color: #BDBDBD">Reserva una cita con un estilista</span>
+    </div>
+  </section>
+
+  <!-- 5 · EDITORIAL 2-UP -->
+  <section style="padding: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px">
+    <a href="#coleccion" style="position: relative; height: 760px; background: #3A3936; color: #FFFFFF; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px">
+      <span class="ph-dark" style="position: absolute; top: 50%; left: 0; right: 0; text-align: center">Foto editorial vertical 4:5</span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase">Nuevas proporciones</span>
+      <span style="margin-top: 12px; font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: 0.06em; text-transform: uppercase">Volume</span>
+      <span class="link-u" style="margin-top: 24px; align-self: flex-start; color: #FFFFFF">Descubre el fit</span>
+    </a>
+    <a href="#coleccion" style="position: relative; height: 760px; background: #4A4A47; color: #FFFFFF; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px">
+      <span class="ph-dark" style="position: absolute; top: 50%; left: 0; right: 0; text-align: center">Foto editorial vertical 4:5</span>
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase">Sastrería para la ciudad</span>
+      <span style="margin-top: 12px; font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: 0.06em; text-transform: uppercase">Back to office</span>
+      <span class="link-u" style="margin-top: 24px; align-self: flex-start; color: #FFFFFF">Ver la colección</span>
+    </a>
+  </section>
+
+  <!-- 6 · SHOP BY CATEGORY -->
+  <section style="padding: 72px 32px; display: flex; flex-direction: column; gap: 28px">
+    <h2 style="margin: 0; text-align: center; font-size: 28px; font-weight: 400; letter-spacing: 0.02em">Compra por categoría</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px">
+      
+        <a href="#coleccion" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="aspect-ratio: 4/5; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4:5</span></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; text-align: center">Trajes</span>
+        </a>
+      
+        <a href="#coleccion" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="aspect-ratio: 4/5; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4:5</span></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; text-align: center">Sacos</span>
+        </a>
+      
+        <a href="#coleccion" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="aspect-ratio: 4/5; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4:5</span></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; text-align: center">Camisas</span>
+        </a>
+      
+        <a href="#coleccion" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="aspect-ratio: 4/5; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4:5</span></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; text-align: center">Pantalones</span>
+        </a>
+      
+        <a href="#coleccion" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="aspect-ratio: 4/5; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4:5</span></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; text-align: center">Tejidos</span>
+        </a>
+      
+        <a href="#coleccion" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="aspect-ratio: 4/5; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4:5</span></div>
+          <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; text-align: center">Zapatos</span>
+        </a>
+      
+    </div>
+  </section>
+
+  <!-- 7 · FULL-WIDTH BANNER -->
+  <section style="position: relative; height: 620px; background: #2B2B29; color: #FFFFFF; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 24px">
+    <span class="ph-dark" style="position: absolute; bottom: 24px; left: 0; right: 0">Foto campaña horizontal 21:9</span>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; max-width: 760px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase">Concept</span>
+      <h2 style="margin: 0; font-size: clamp(36px, 5vw, 64px); line-height: 1.05; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase">Ceremonia</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #E4E4E4">Trajes y accesorios para bodas y eventos. Texto de la marca a confirmar.</p>
+      <a class="btn-outline-light" href="#coleccion">Descubrir</a>
+    </div>
+  </section>
+
+  <!-- 8 · PRODUCT CAROUSEL: Nuevos ingresos -->
+  <section style="padding: 64px 0; display: flex; flex-direction: column; gap: 24px">
+    <div style="padding: 0 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <h2 style="margin: 0; font-size: 28px; font-weight: 400; letter-spacing: 0.02em">Nuevos ingresos</h2>
+      <a class="link-u" href="#coleccion">Ver todo</a>
+    </div>
+    <div class="carousel">
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Saco de lino beige</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Camisa de lino celeste</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Pantalón chino arena</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Corbata de seda azul</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Cinturón de piel negro</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+        <div class="card">
+          <div class="card-img">
+            <span class="ph">Foto producto 3:4</span>
+            <span class="badge">Nuevo</span>
+            <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          </div>
+          <a class="card-name" href="#producto">Zapato derby negro</a>
+          <div class="price"><span>$[PRECIO]</span></div>
+        </div>
+      
+    </div>
+  </section>
+
+  <!-- 9 · STORE LOCATOR -->
+  <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); background: #F5F4F2">
+    <div style="min-height: 520px; background: #D9D7D3; display: flex; align-items: center; justify-content: center"><span class="ph">Foto interior de tienda</span></div>
+    <div style="padding: 64px 48px; display: flex; flex-direction: column; justify-content: center; gap: 20px">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #6B6B6B">Tiendas</span>
+      <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.05; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase">Encuentra tu tienda</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.6; max-width: 440px">[NOMBRE DEL CENTRO COMERCIAL], [LOCAL], Ciudad de Panamá. Horario: [HORARIO].</p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap"><a class="btn-dark" href="#">Cómo llegar</a></div>
+    </div>
+  </section>
+
+  <!-- 10 · NEWSLETTER -->
+  <section style="padding: 80px 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; border-bottom: 1px solid #DDDDDD">
+    <h2 style="margin: 0; font-size: 24px; font-weight: 400; letter-spacing: 0.04em; text-transform: uppercase">Únete a Dan John</h2>
+    <p style="margin: 0; font-size: 14px; color: #6B6B6B; max-width: 460px; line-height: 1.6">Novedades, lanzamientos y eventos en tienda.</p>
+    <form style="display: flex; width: 100%; max-width: 460px; border-bottom: 1px solid #1C1C1C">
+      <label for="nl-email" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Correo electrónico</label>
+      <input id="nl-email" type="email" placeholder="Correo electrónico" style="flex: 1; min-width: 0; border: 0; outline: none; padding: 14px 0; font: inherit; font-size: 14px; background: transparent">
+      <button type="submit" style="border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; min-height: 44px; cursor: pointer">Suscribirme</button>
+    </form>
+  </section>
+
+  <!-- 11 · FOOTER -->
+  <footer style="padding: 56px 32px 32px; display: flex; flex-direction: column; gap: 48px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 32px">
+      <div class="footer-col" style="display: flex; flex-direction: column">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 12px">Descubre</span>
+        <a href="#coleccion">Ropa</a><a href="#coleccion">Accesorios</a><a href="#coleccion">Zapatos</a><a href="#coleccion">Concept</a>
+      </div>
+      <div class="footer-col" style="display: flex; flex-direction: column">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 12px">Tienda</span>
+        <a href="#">Tarjetas de regalo</a><a href="#">Nuestra tienda</a><a href="#">Guía de tallas</a>
+      </div>
+      <div class="footer-col" style="display: flex; flex-direction: column">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 12px">Ayuda</span>
+        <a href="#">Contacto</a><a href="#">Envíos</a><a href="#">Cambios y devoluciones</a><a href="#">Términos y condiciones</a><a href="#">Privacidad</a>
+      </div>
+      <div class="footer-col" style="display: flex; flex-direction: column">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 12px">Síguenos</span>
+        <a href="#">Instagram</a><a href="#">TikTok</a><a href="#">Facebook</a><a href="#">WhatsApp</a>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; padding-top: 24px; border-top: 1px solid #DDDDDD">
+      <span style="font-size: 16px; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase">Dan John</span>
+      <div style="display: flex; gap: 6px; flex-wrap: wrap">
+        <span style="width: 40px; height: 26px; border: 1px solid #DDDDDD; font-size: 8px; display: inline-flex; align-items: center; justify-content: center; color: #6B6B6B">VISA</span>
+        <span style="width: 40px; height: 26px; border: 1px solid #DDDDDD; font-size: 8px; display: inline-flex; align-items: center; justify-content: center; color: #6B6B6B">MC</span>
+        <span style="width: 40px; height: 26px; border: 1px solid #DDDDDD; font-size: 8px; display: inline-flex; align-items: center; justify-content: center; color: #6B6B6B">AMEX</span>
+        <span style="width: 40px; height: 26px; border: 1px solid #DDDDDD; font-size: 8px; display: inline-flex; align-items: center; justify-content: center; color: #6B6B6B">YAPPY</span>
+      </div>
+      <span style="font-size: 12px; color: #6B6B6B">© 2026 [RAZÓN SOCIAL] · Distribuidor oficial Dan John en Panamá · Panamá / Español</span>
+    </div>
+  </footer>
+</div>
+</section>
+<!-- ================= 02 Colección ================= -->
+<section class="page" id="coleccion" aria-label="02 Colección">
+<div style="width: 100%; min-width: 0; background: #FFFFFF">
+
+  <div style="background: #000000; color: #FFFFFF; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase">Envío gratis desde $[MONTO] · Cambio de talla gratis</div>
+
+  <!-- SOLID HEADER (all pages except home) -->
+  <header style="height: 72px; padding: 0 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid #DDDDDD; background: #FFFFFF">
+    <div><a href="#menu" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; font-size: 13px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg><span>Menú</span></a></div>
+    <a href="#home" aria-label="Dan John — inicio" style="font-size: 22px; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase">Dan John</a>
+    <div style="display: flex; justify-content: flex-end">
+      <button class="icon-btn" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <button class="icon-btn" aria-label="Favoritos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="icon-btn" aria-label="Mi cuenta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+      <button class="icon-btn" aria-label="Carrito (0)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+    </div>
+  </header>
+
+  <!-- TITLE BLOCK -->
+  <section style="padding: 40px 32px 24px; display: flex; flex-direction: column; gap: 14px">
+    <nav aria-label="Ruta" style="font-size: 12px; color: #6B6B6B; display: flex; gap: 8px"><a href="#home" style="color: #6B6B6B">Inicio</a><span>/</span><a href="#" style="color: #6B6B6B">Ropa</a><span>/</span><span style="color: #1C1C1C">Trajes</span></nav>
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px">
+      <h1 style="margin: 0; font-size: clamp(36px, 5vw, 64px); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1">Trajes</h1>
+      <span style="font-size: 13px; color: #6B6B6B">[N] productos</span>
+    </div>
+    <div style="display: flex; gap: 8px; overflow-x: auto; padding-top: 8px">
+      <a class="chip chip-on" href="#">Todos</a><a class="chip" href="#">Slim fit</a><a class="chip" href="#">Regular fit</a><a class="chip" href="#">Volume</a><a class="chip" href="#">Cruzados</a><a class="chip" href="#">Ceremonia</a><a class="chip" href="#">Lino</a>
+    </div>
+  </section>
+
+  <!-- STICKY TOOLBAR -->
+  <div style="position: sticky; top: 0; z-index: 3; background: #FFFFFF; border-top: 1px solid #DDDDDD; border-bottom: 1px solid #DDDDDD; padding: 0 32px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px">
+    <button class="tool"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtrar</button>
+    <div style="display: flex; align-items: center; gap: 16px">
+      <button class="tool">Ordenar: Destacados <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div style="display: flex; gap: 0">
+        <button class="icon-btn" aria-label="Vista 2 columnas" style="color: #9A9999"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="4" y="4" width="7" height="16"/><rect x="13" y="4" width="7" height="16"/></svg></button>
+        <button class="icon-btn" aria-label="Vista 4 columnas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="4" width="3.5" height="16"/><rect x="8" y="4" width="3.5" height="16"/><rect x="13" y="4" width="3.5" height="16"/><rect x="18" y="4" width="3.5" height="16"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT GRID: edge-to-edge, 4 cols desktop / 2 cols mobile, 2px gutters -->
+  <section style="padding: 2px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 300px), 1fr)); column-gap: 2px; row-gap: 32px">
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          <span class="badge">Nuevo</span>
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje slim azul marino</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+            <div class="sizes" aria-label="Añadir rápido – talla">
+              <button>44</button><button>46</button><button>48</button><button>50</button><button>52</button><button>54</button><button>56</button>
+            </div>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje cruzado gris</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje de lino beige</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          <span class="badge">Volume</span>
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje Volume antracita</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje regular negro</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje príncipe de Gales</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje slim azul claro</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje tres piezas gris</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje de ceremonia azul</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje microestructura</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje de lana fría</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+      <div class="card">
+        <div class="card-img">
+          <span class="ph">Foto producto 3:4</span>
+          
+          <button class="icon-btn heart" aria-label="Añadir a favoritos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          
+        </div>
+        <a class="card-name" href="#producto">Traje esmoquin negro</a>
+        <div class="price"><span>$[PRECIO]</span></div>
+        <div style="display: flex; gap: 6px; padding: 0 12px">
+          <span title="Azul marino" style="width: 12px; height: 12px; border-radius: 50%; background: #1F2A44; border: 1px solid #DDDDDD"></span>
+          <span title="Gris" style="width: 12px; height: 12px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD"></span>
+          <span title="Negro" style="width: 12px; height: 12px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD"></span>
+        </div>
+      </div>
+    
+  </section>
+
+  <!-- LOAD MORE -->
+  <section style="padding: 64px 24px 88px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+    <span style="font-size: 12px; color: #6B6B6B">Has visto 12 de [N] productos</span>
+    <div style="width: 220px; height: 2px; background: #DDDDDD"><div style="width: 30%; height: 2px; background: #1C1C1C"></div></div>
+    <button style="margin-top: 8px; min-height: 48px; padding: 0 40px; border: 1px solid #1C1C1C; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer">Cargar más</button>
+  </section>
+
+  <footer style="padding: 32px; border-top: 1px solid #DDDDDD; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #6B6B6B">
+    <span>Footer idéntico al de la Home (ver artboard 01)</span><span>© 2026 [RAZÓN SOCIAL]</span>
+  </footer>
+</div>
+</section>
+<!-- ================= 03 Producto ================= -->
+<section class="page" id="producto" aria-label="03 Producto">
+<div style="width: 100%; min-width: 0; background: #FFFFFF">
+
+  <div style="background: #000000; color: #FFFFFF; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase">Envío gratis desde $[MONTO] · Cambio de talla gratis</div>
+
+  <header style="height: 72px; padding: 0 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid #DDDDDD">
+    <div><a href="#menu" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; font-size: 13px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg><span>Menú</span></a></div>
+    <a href="#home" aria-label="Dan John — inicio" style="font-size: 22px; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase">Dan John</a>
+    <div style="display: flex; justify-content: flex-end">
+      <button class="icon-btn" aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <button class="icon-btn" aria-label="Favoritos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="icon-btn" aria-label="Mi cuenta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+      <button class="icon-btn" aria-label="Carrito (0)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+    </div>
+  </header>
+
+  <!-- GALLERY (2-col image grid, scrolls) + STICKY BUY BOX -->
+  <section style="display: flex; flex-wrap: wrap; align-items: flex-start">
+    <div style="flex: 999 1 560px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px">
+      <div style="aspect-ratio: 3/4; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 1 · frente</span></div>
+      <div style="aspect-ratio: 3/4; background: #E7E5E1; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 2 · modelo</span></div>
+      <div style="aspect-ratio: 3/4; background: #E7E5E1; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 3 · espalda</span></div>
+      <div style="aspect-ratio: 3/4; background: #EFEEEC; display: flex; align-items: center; justify-content: center"><span class="ph">Foto 4 · detalle tejido</span></div>
+    </div>
+
+    <div style="flex: 1 1 420px; min-width: 0; max-width: 560px; position: sticky; top: 0; padding: 40px 48px 56px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box">
+      <nav aria-label="Ruta" style="font-size: 12px; color: #6B6B6B; display: flex; gap: 8px; flex-wrap: wrap"><a href="#home" style="color: #6B6B6B">Inicio</a><span>/</span><a href="#coleccion" style="color: #6B6B6B">Trajes</a></nav>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+          <h1 style="margin: 0; font-size: 24px; font-weight: 400; line-height: 1.3; letter-spacing: 0.01em">Traje slim azul marino</h1>
+          <button class="icon-btn" aria-label="Añadir a favoritos" style="margin: -10px -10px 0 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+        </div>
+        <span style="font-size: 12px; color: #6B6B6B">Ref. [CÓDIGO]</span>
+        <span style="font-size: 18px">$[PRECIO]</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <span class="label">Color: <span style="font-weight: 400; letter-spacing: 0.04em; text-transform: none">Azul marino</span></span>
+        <div style="display: flex; gap: 10px">
+          <button aria-label="Azul marino" style="width: 32px; height: 32px; border-radius: 50%; background: #1F2A44; border: 1px solid #FFFFFF; box-shadow: 0 0 0 1px #1C1C1C; cursor: pointer"></button>
+          <button aria-label="Gris" style="width: 32px; height: 32px; border-radius: 50%; background: #8A8A8A; border: 1px solid #DDDDDD; cursor: pointer"></button>
+          <button aria-label="Negro" style="width: 32px; height: 32px; border-radius: 50%; background: #111111; border: 1px solid #DDDDDD; cursor: pointer"></button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span class="label">Talla</span>
+          <a href="#" style="font-size: 12px; text-decoration: underline; text-underline-offset: 3px">Guía de tallas</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <button class="size">44</button><button class="size">46</button><button class="size size-on">48</button><button class="size">50</button>
+          <button class="size">52</button><button class="size size-off" disabled>54</button><button class="size">56</button><button class="size">58</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <button style="min-height: 52px; background: #1C1C1C; color: #FFFFFF; border: 0; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer">Añadir al carrito</button>
+        <button style="min-height: 52px; background: #FFFFFF; color: #1C1C1C; border: 1px solid #1C1C1C; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer">Comprar por WhatsApp</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+        <span style="display: flex; gap: 10px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>Envío gratis desde $[MONTO]</span>
+        <span style="display: flex; gap: 10px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg>Cambio de talla gratis</span>
+        <span style="display: flex; gap: 10px; align-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 0 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>Disponible en [TIENDA]</span>
+      </div>
+
+      <div>
+        <details class="acc" open><summary>Descripción <span aria-hidden="true">−</span></summary><p>[Descripción del producto proporcionada por la marca: corte, fit, ocasión.]</p></details>
+        <details class="acc"><summary>Composición y cuidado <span aria-hidden="true">+</span></summary><p>[Composición, forro, instrucciones de lavado.]</p></details>
+        <details class="acc" style="border-bottom: 1px solid #DDDDDD"><summary>Envíos y cambios <span aria-hidden="true">+</span></summary><p>[Política de envíos y cambios en Panamá.]</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPLETE THE LOOK -->
+  <section style="padding: 72px 0 88px; display: flex; flex-direction: column; gap: 24px">
+    <h2 style="margin: 0; padding: 0 32px; font-size: 28px; font-weight: 400; letter-spacing: 0.02em">Completa el look</h2>
+    <div style="display: flex; gap: 8px; overflow-x: auto; padding: 0 32px">
+      
+        <div class="card">
+          <div class="card-img"><span class="ph">Foto producto 3:4</span></div>
+          <a href="#producto" style="font-size: 13px">Camisa Oxford blanca</a>
+          <span style="font-size: 13px">$[PRECIO]</span>
+        </div>
+      
+        <div class="card">
+          <div class="card-img"><span class="ph">Foto producto 3:4</span></div>
+          <a href="#producto" style="font-size: 13px">Corbata de seda azul</a>
+          <span style="font-size: 13px">$[PRECIO]</span>
+        </div>
+      
+        <div class="card">
+          <div class="card-img"><span class="ph">Foto producto 3:4</span></div>
+          <a href="#producto" style="font-size: 13px">Pañuelo de bolsillo</a>
+          <span style="font-size: 13px">$[PRECIO]</span>
+        </div>
+      
+        <div class="card">
+          <div class="card-img"><span class="ph">Foto producto 3:4</span></div>
+          <a href="#producto" style="font-size: 13px">Cinturón de piel</a>
+          <span style="font-size: 13px">$[PRECIO]</span>
+        </div>
+      
+        <div class="card">
+          <div class="card-img"><span class="ph">Foto producto 3:4</span></div>
+          <a href="#producto" style="font-size: 13px">Zapato Oxford negro</a>
+          <span style="font-size: 13px">$[PRECIO]</span>
+        </div>
+      
+    </div>
+  </section>
+
+  <footer style="padding: 32px; border-top: 1px solid #DDDDDD; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #6B6B6B">
+    <span>Footer idéntico al de la Home (ver artboard 01)</span><span>© 2026 [RAZÓN SOCIAL]</span>
+  </footer>
+</div>
+</section>
+<!-- ================= 04 Menú ================= -->
+<section class="page" id="menu" aria-label="04 Menú">
+<div style="width: 1440px; height: 900px; position: relative; background: #2E3436; overflow: hidden">
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.45)"></div>
+
+  <aside aria-label="Menú principal" style="position: absolute; top: 0; left: 0; bottom: 0; width: 440px; background: #FFFFFF; display: flex; flex-direction: column">
+    <div style="height: 72px; padding: 0 20px 0 28px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #DDDDDD">
+      <span style="font-size: 18px; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase">Dan John</span>
+      <a href="#home" aria-label="Cerrar menú" style="width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+
+    <div style="padding: 16px 28px 0; display: flex; gap: 22px; border-bottom: 1px solid #DDDDDD">
+      <button class="tab tab-on">Ropa</button><button class="tab">Accesorios</button><button class="tab">Zapatos</button><button class="tab">Concept</button>
+    </div>
+
+    <nav style="flex: 1; overflow-y: auto; padding: 16px 28px; display: flex; flex-direction: column">
+      <a class="row" href="#coleccion" style="font-weight: 600">Nueva colección</a>
+      <a class="row" href="#coleccion">Trajes</a>
+      <a class="row" href="#coleccion">Sacos</a>
+      <a class="row" href="#coleccion">Camisas</a>
+      <a class="row" href="#coleccion">Pantalones</a>
+      <a class="row" href="#coleccion">Tejidos</a>
+      <a class="row" href="#coleccion">Chalecos</a>
+      <a class="row" href="#coleccion">Chaquetas y abrigos</a>
+      <a class="row" href="#coleccion">Polos y camisetas</a>
+      <a class="row" href="#coleccion">Volume</a>
+    </nav>
+
+    <div style="padding: 20px 28px 28px; border-top: 1px solid #DDDDDD; display: flex; flex-direction: column; gap: 4px">
+      <a class="row" href="#" style="font-size: 13px">Nuestra tienda en Panamá</a>
+      <a class="row" href="#" style="font-size: 13px">Tarjeta de regalo</a>
+      <a class="row" href="#" style="font-size: 13px">Mi cuenta</a>
+      <span style="margin-top: 8px; font-size: 12px; color: #6B6B6B">Panamá · Español / English</span>
+    </div>
+  </aside>
+
+  <div style="position: absolute; right: 48px; bottom: 40px; max-width: 420px; color: #FFFFFF; font-size: 13px; line-height: 1.6">
+    Comportamiento: el menú se desliza desde la izquierda (300 ms, ease-out), con overlay negro 45%. Tabs superiores cambian la lista. En móvil ocupa el 100% del ancho.
+  </div>
+</div>
+</section>
+<!-- ================= 05 Guía de estilo ================= -->
+<section class="page" id="guia" aria-label="05 Guía de estilo">
+<div style="width: 1440px; height: 2000px; box-sizing: border-box; padding: 72px 80px; background: #FFFFFF; display: flex; flex-direction: column; gap: 64px">
+
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #1C1C1C; padding-bottom: 24px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 28px; font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase">Dan John</span>
+      <span style="font-size: 15px; color: #6B6B6B">Panamá website — design tokens and build notes (based on danjohn.com, Nov 2026)</span>
+    </div>
+    <span class="mono">v1 · layout reference</span>
+  </div>
+
+  <!-- COLORS -->
+  <section>
+    <h2 class="h">Color</h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px">
+      <div class="sw"><div class="chip" style="background: #1C1C1C"></div><span style="font-size: 13px; font-weight: 600">Ink</span><span class="mono">#1C1C1C · text, buttons</span></div>
+      <div class="sw"><div class="chip" style="background: #000000"></div><span style="font-size: 13px; font-weight: 600">Black</span><span class="mono">#000000 · bars, strips</span></div>
+      <div class="sw"><div class="chip" style="background: #FFFFFF"></div><span style="font-size: 13px; font-weight: 600">White</span><span class="mono">#FFFFFF · page</span></div>
+      <div class="sw"><div class="chip" style="background: #F5F4F2"></div><span style="font-size: 13px; font-weight: 600">Off-white</span><span class="mono">#F5F4F2 · soft sections</span></div>
+      <div class="sw"><div class="chip" style="background: #EFEEEC"></div><span style="font-size: 13px; font-weight: 600">Image bg</span><span class="mono">#EFEEEC · product photos</span></div>
+      <div class="sw"><div class="chip" style="background: #DDDDDD"></div><span style="font-size: 13px; font-weight: 600">Line</span><span class="mono">#DDDDDD · borders</span></div>
+      <div class="sw"><div class="chip" style="background: #A3946D"></div><span style="font-size: 13px; font-weight: 600">Gold accent</span><span class="mono">#A3946D · rare highlights</span></div>
+    </div>
+    <p class="note" style="margin-top: 16px; color: #3A3A3A">Secondary text: <b>#6B6B6B</b> (passes 4.5:1 on white). The live site uses #9A9999, which is too light for body text — keep it only for disabled states.</p>
+  </section>
+
+  <!-- TYPE -->
+  <section style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 64px">
+    <div>
+      <h2 class="h">Typography — Inter (live site: Inter + Inter Display)</h2>
+      <div style="display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">Display / 96</span><span style="font-size: 72px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase">Nuevos</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">H1 page / 64</span><span style="font-size: 48px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase">Trajes</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">H2 section / 28</span><span style="font-size: 28px; letter-spacing: 0.02em">Los imprescindibles</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">Product title / 24</span><span style="font-size: 24px">Traje slim azul marino</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">Body / 14–15</span><span style="font-size: 15px; line-height: 1.6">Sastrería italiana para el día a día.</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">Card / 13</span><span style="font-size: 13px">Camisa Oxford blanca · $[PRECIO]</span></div>
+        <div style="display: flex; align-items: baseline; gap: 24px"><span class="mono" style="width: 140px; flex: none">Label / 11–12</span><span style="font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Descubrir · Ver todo</span></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px">
+      <h2 class="h">Type rules</h2>
+      <p class="note">• Big headlines: <b>weight 400, UPPERCASE, letter-spacing 0.06–0.08em</b>, line-height 0.95–1.</p>
+      <p class="note">• Section titles: sentence case, 28px, weight 400.</p>
+      <p class="note">• Buttons and labels: UPPERCASE, 12px, weight 600, <b>letter-spacing 0.18em</b>.</p>
+      <p class="note">• Body text 14px, color Ink. No bold in running text.</p>
+      <p class="note">• Wordmark: use the official Dan John SVG logo from the brand (the text here is a stand-in).</p>
+    </div>
+  </section>
+
+  <!-- COMPONENTS -->
+  <section style="display: grid; grid-template-columns: 1fr 1fr 300px; gap: 48px; align-items: start">
+    <div>
+      <h2 class="h">Buttons — square corners (radius 0)</h2>
+      <div style="display: flex; flex-direction: column; gap: 14px; align-items: flex-start">
+        <button style="min-height: 52px; padding: 0 40px; background: #1C1C1C; color: #FFFFFF; border: 0; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Añadir al carrito</button>
+        <button style="min-height: 48px; padding: 0 32px; background: #FFFFFF; color: #1C1C1C; border: 1px solid #1C1C1C; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Cargar más</button>
+        <div style="background: #2E3436; padding: 20px; align-self: stretch"><button style="min-height: 44px; padding: 0 28px; background: transparent; color: #FFFFFF; border: 1px solid #FFFFFF; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase">Descubrir</button></div>
+        <a href="#" style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid #1C1C1C; padding-bottom: 3px">Ver todo</a>
+      </div>
+    </div>
+    <div>
+      <h2 class="h">Size selector + inputs</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 360px">
+        <button style="height: 44px; border: 1px solid #DDDDDD; background: #FFFFFF; font: inherit; font-size: 13px">46</button>
+        <button style="height: 44px; border: 1px solid #1C1C1C; background: #1C1C1C; color: #FFFFFF; font: inherit; font-size: 13px">48</button>
+        <button style="height: 44px; border: 1px solid #DDDDDD; background: #FFFFFF; font: inherit; font-size: 13px">50</button>
+        <button disabled style="height: 44px; border: 1px solid #DDDDDD; background: #FFFFFF; color: #9A9999; text-decoration: line-through; font: inherit; font-size: 13px">52</button>
+      </div>
+      <div style="margin-top: 28px; max-width: 360px; display: flex; flex-direction: column; gap: 6px">
+        <label for="sg-email" style="font-size: 12px; color: #6B6B6B">Correo electrónico</label>
+        <input id="sg-email" type="email" placeholder="nombre@correo.com" style="border: 0; border-bottom: 1px solid #1C1C1C; padding: 12px 0; font: inherit; font-size: 14px; outline: none">
+      </div>
+    </div>
+    <div>
+      <h2 class="h">Product card</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="position: relative; aspect-ratio: 3/4; background: #EFEEEC; display: flex; align-items: center; justify-content: center">
+          <span style="font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #6B6B6B">3:4 photo, no padding</span>
+          <span style="position: absolute; top: 10px; left: 10px; background: #FFFFFF; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 8px">Nuevo</span>
+        </div>
+        <span style="font-size: 13px">Saco cruzado azul marino</span>
+        <span style="font-size: 13px">$[PRECIO] <s style="color: #6B6B6B; margin-left: 6px">$[ANTES]</s></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILD NOTES -->
+  <section style="background: #F5F4F2; padding: 40px 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="h" style="margin-bottom: 8px">Layout and behavior</h2>
+      <p class="note">• <b>Edge-to-edge</b> layout: side padding 32px desktop / 16px mobile; carousels bleed to the right edge.</p>
+      <p class="note">• Gutters: <b>2px</b> in product grids, 8px in carousels and editorial tiles. Section spacing 56–80px.</p>
+      <p class="note">• Header: 72–80px. <b>Transparent over the home hero</b> (white icons), solid white with a bottom border on every other page and once you scroll. Left: Menu; center: logo; right: search, favorites, account, cart.</p>
+      <p class="note">• Navigation = <b>slide-out drawer</b> from the left (artboard 04), not a top mega-menu.</p>
+      <p class="note">• Announcement bar: black, 36px, scrolling uppercase messages.</p>
+      <p class="note">• Grid: 4 columns ≥1024px, 3 at 768px, 2 on mobile. PDP: 2-column photo grid + sticky buy box; on mobile the photos become a swipe carousel.</p>
+      <p class="note">• Motion: subtle only — 300ms fades, image zoom 1.03 on hover, second photo on card hover.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="h" style="margin-bottom: 8px">Prompt notes for Claude Code</h2>
+      <p class="note">• <b>Custom build, connected to our ERP</b> (products, prices, stock, orders). No Shopify. Recommended: Next.js + TypeScript + Tailwind.</p>
+      <p class="note">• Define the tokens above as CSS variables / Tailwind theme: colors, Inter, 0 radius, 0.18em button tracking.</p>
+      <p class="note">• Pages: Home, Collection, Product, Cart drawer, Search overlay, Store page, Contact, legal pages.</p>
+      <p class="note">• Language: Spanish by default, English toggle. Currency: USD.</p>
+      <p class="note">• Panamá extras: WhatsApp button and order flow, Yappy / local card gateway [CONFIRM], in-store pickup.</p>
+      <p class="note">• Replace every [BRACKET] with real data and every grey block with official Dan John campaign and product photos (ask the brand for an asset pack).</p>
+    </div>
+  </section>
+</div>
+</section>
+<script>
+function show(){var id=(location.hash||'#home').slice(1);if(!document.getElementById(id))id='home';
+document.querySelectorAll('.page').forEach(function(p){p.classList.toggle('on',p.id===id)});
+document.querySelectorAll('.ref-tabs a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+id)});window.scrollTo(0,0);}
+window.addEventListener('hashchange',show);show();
+</script>
+</body>
+</html>
