@@ -17,7 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   EXCLUDED_KEYWORDS, EXCLUDED_STYLE_PREFIXES, ALLOWED_CATEGORIES, MAX_DROP_FRACTION,
-  MAX_PAGES, ONLINE_STOCK_BUFFER, REQUEST_GAP_MS, SYNCS_PER_DAY, resolveAllowedBodegas,
+  MAX_PAGES, ONLINE_STOCK_BUFFER, REQUEST_GAP_MS, STYLE_ALIASES, SYNCS_PER_DAY, resolveAllowedBodegas,
 } from '../src/config/sync';
 import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { dedupe, mapVariant, type MapRules } from '../src/lib/interfuerza/mapping';
@@ -130,6 +130,7 @@ async function main(): Promise<void> {
     excludedStylePrefixes: EXCLUDED_STYLE_PREFIXES,
     allowedBodegas,
     buffer: ONLINE_STOCK_BUFFER,
+    styleAliases: STYLE_ALIASES,
   };
 
   const seenAt = new Date().toISOString();

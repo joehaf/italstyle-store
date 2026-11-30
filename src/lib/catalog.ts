@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { STORE } from '@/config/store';
+import { FABRIC_ALIASES, STYLE_ALIASES } from '@/config/sync';
 import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
 import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
@@ -124,6 +125,8 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       ? (p.status === 'published' || p.status === 'draft')
       : p.status === 'published' && images.length > 0;
     if (!visible || price <= 0 || variants.length === 0) continue;
+    // Merged into another style code (STYLE_ALIASES): the merged product is shown instead.
+    if (STYLE_ALIASES[p.style_code.trim().toUpperCase()]) continue;
 
     const sizes: SizeOption[] = variants.map(v => ({
       size: v.size,
@@ -222,7 +225,8 @@ export function suitKey(styleCode: string, colorLabel: string, category: string)
   if (!m) return null;
   const role = ROLE_BY_LETTER[m[2]];
   if (!ROLE_CATEGORIES[role].includes(category)) return null;
-  return { key: `${m[1]}|${m[3]}|${colorLabel.toUpperCase()}`, role };
+  const fabric = FABRIC_ALIASES[m[3]] ?? m[3];
+  return { key: `${m[1]}|${fabric}|${colorLabel.toUpperCase()}`, role };
 }
 
 export function inCollection(def: CollectionDef, p: { category: string; suitRole: SuitRole | null }): boolean {

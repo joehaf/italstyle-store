@@ -59,13 +59,15 @@ export default async function ProductPage({ params }: Props) {
           </Suspense>
           {p.suitRole && p.suit.length > 0 && <div className="mt-6"><SuitParts parts={p.suit} role={p.suitRole} /></div>}
           <div className="mt-6">
-            <details className="acc" open>
-              <summary>Descripción <span className="acc-sign" aria-hidden="true" /></summary>
-              <p className="acc-body whitespace-pre-line">
-                {p.description ?? `${p.name}, de la colección ${STORE.brand}. Sastrería italiana para el día a día.`}
-                {p.fit && !(p.description ?? '').toLowerCase().includes(p.fit.toLowerCase()) && <><br />{p.fit}.</>}
-              </p>
-            </details>
+            {(p.description || p.fit) && (
+              <details className="acc" open>
+                <summary>Descripción <span className="acc-sign" aria-hidden="true" /></summary>
+                <p className="acc-body whitespace-pre-line">
+                  {p.description}
+                  {p.fit && !(p.description ?? '').toLowerCase().includes(p.fit.toLowerCase()) && <>{p.description && <br />}{p.fit}.</>}
+                </p>
+              </details>
+            )}
             <details className="acc">
               <summary>Composición y cuidado <span className="acc-sign" aria-hidden="true" /></summary>
               <p className="acc-body">

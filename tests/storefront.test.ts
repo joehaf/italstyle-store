@@ -102,3 +102,20 @@ test('modular jacket + trousers of the same line/fabric/colour are one suit, sho
   assert.deepEqual(list('zapatos'), ['shoes']);
   assert.equal(collectionView(c, 'sacos'), null, 'old slug is a redirect, not a collection');
 });
+
+test('merged codes: alias products hidden; R300 trousers pair with the R330 jacket', () => {
+  const p = (id: string, style: string, category: string) => ({
+    id, style_code: style, color: 'Blu', category, slug: id, name_es: null, description_es: null,
+    composition: null, care: null, fit: null, status: 'draft', featured: false,
+  });
+  const v = (product_id: string) => ({ product_id, size: '50', size_sort: 500, price: 189.99, stock_online: 2, stock_by_bodega: {}, ifx_created_at: null });
+  const c = buildCatalog({
+    preview: true,
+    products: [p('jacket', 'CONG86-R330', 'Modular Jacket'), p('old-jacket', 'CONG80-R300', 'Modular Jacket'),
+      p('pants-flat', 'CONP02-R300', 'Modular Pants'), p('pants-pinces', 'CONP12-R300', 'Modular Pants')],
+    variants: [v('jacket'), v('old-jacket'), v('pants-flat'), v('pants-pinces')],
+    images: [],
+  }, 'supabase');
+  assert.deepEqual(c.products.map(x => x.slug).sort(), ['jacket', 'pants-flat', 'pants-pinces'], 'CONG80-R300 is merged into CONG86-R330');
+  assert.deepEqual(c.products.find(x => x.slug === 'jacket')!.suit.map(s => s.slug).sort(), ['pants-flat', 'pants-pinces']);
+});

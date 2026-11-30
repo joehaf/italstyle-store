@@ -194,6 +194,15 @@ function agree(info: ColorInfo, gender: Gender, plural: boolean): string {
   }
 }
 
+/** Spanish colour agreeing with a noun: colorPhrase('Bianco','f') → 'blanca'; 'Blu-Bordeaux' → 'azul-burdeos'. */
+export function colorPhrase(rawColor: string, gender: Gender, plural = false): string {
+  const raw = rawColor.trim();
+  const info = colorInfo(raw);
+  if (info) return agree(info, gender, plural);
+  if (raw.includes('-')) return raw.split('-').map(part => colorPhrase(part, gender, plural)).join('-');
+  return raw.toLowerCase();
+}
+
 /** "Camisa blanca", "Medias azules", "Traje azul marino". */
 export function displayName(category: string, rawColor: string): string {
   const cat = CATEGORY_ES[category];

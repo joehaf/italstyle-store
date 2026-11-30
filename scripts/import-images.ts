@@ -19,8 +19,9 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MAX_PAGES, REQUEST_GAP_MS } from '../src/config/sync';
+import { MAX_PAGES, REQUEST_GAP_MS, canonicalStyle } from '../src/config/sync';
 import { describe } from '../src/lib/images/describe';
+import { spanishName, type TitleEntry } from '../src/lib/images/names';
 import { buildIndex, matchProducts, sizedImageUrl, TIER_ORDER, type IfxVariantInfo, type ShopifyProduct, type Tier } from '../src/lib/images/match';
 import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { coreOf, titleCase } from '../src/lib/interfuerza/mapping';
@@ -54,11 +55,12 @@ async function main() {
   const variants: IfxVariantInfo[] = [];
   for (const item of walk.items) {
     const c = coreOf(item);
-    const style = String(c.Marca ?? '').trim();
-    if (!style) continue;
+    const rawStyle = String(c.Marca ?? '').trim();
+    if (!rawStyle) continue;
+    const style = canonicalStyle(rawStyle);
     const color = titleCase(String(c.Category_L2 ?? '').trim());
     variants.push({
-      productKey: `${style}|${color}`, styleCode: style, color: String(c.Category_L2 ?? ''),
+      productKey: `${style}|${color}`, styleCode: rawStyle, color: String(c.Category_L2 ?? ''),
       size: String(c.Category_L3 ?? ''), itemNumber: String(c.Item_Number ?? ''), upc: String(c.UPC_Code ?? ''),
     });
   }
@@ -67,8 +69,8 @@ async function main() {
 
   // 2. Store products, stock and existing photos
   const db = createDb(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
-  type P = { id: string; style_code: string; color: string; category: string; slug: string; description_es: string | null; composition: string | null; fit: string | null };
-  const products = await selectAll<P>(db, 'products', 'id, style_code, color, category, slug, description_es, composition, fit');
+  type P = { id: string; style_code: string; color: string; category: string; slug: string; name_es: string | null; description_es: string | null; composition: string | null; fit: string | null };
+  const products = await selectAll<P>(db, 'products', 'id, style_code, color, category, slug, name_es, description_es, composition, fit');
   const stock = await selectAll<{ product_id: string; stock_online: number }>(db, 'variants', 'id, product_id, stock_online');
   const withImages = new Set((await selectAll<{ product_id: string }>(db, 'product_images', 'id, product_id')).map(r => r.product_id));
   const inStock = new Set(stock.filter(v => v.stock_online > 0).map(v => v.product_id));
@@ -103,15 +105,23 @@ async function main() {
 
   // Descriptions: build Spanish texts for matched products with empty fields
   const dict = JSON.parse(readFileSync('data/translations-es.json', 'utf8')) as Record<string, string>;
+  const titles = JSON.parse(readFileSync('data/titles-es.json', 'utf8')) as Record<string, TitleEntry>;
+  const missingTitles = new Map<string, string>();
   const updates: Array<{ id: string; patch: Record<string, string> }> = [];
   const missing = new Map<string, number>();
   if (doTexts) {
     for (const p of products) {
       const m = matches.get(`${p.style_code}|${p.color}`);
-      if (!m || !m.product.body) continue;
+      if (!m) continue;
+      const patch: Record<string, string> = {};
+      if (!p.name_es && m.product.title) {
+        const n = spanishName(m.product.title, p.color, titles);
+        if (n.name) patch.name_es = n.name;
+        else missingTitles.set(n.template, m.product.title);
+      }
+      if (!m.product.body) { if (Object.keys(patch).length) updates.push({ id: p.id, patch }); continue; }
       const t = describe(m.product.body, dict);
       for (const l of t.missing) missing.set(l, (missing.get(l) ?? 0) + 1);
-      const patch: Record<string, string> = {};
       if (!p.description_es && t.description) patch.description_es = t.description;
       if (!p.composition && t.composition) patch.composition = t.composition;
       if (!p.fit && t.fit) patch.fit = t.fit;
@@ -119,7 +129,11 @@ async function main() {
     }
     const n = (k: string) => updates.filter(u => k in u.patch).length;
     console.log(`\n── Descriptions ─────────────────────────────────────────────`);
-    console.log(`  To fill: description ${n('description_es')}, composition ${n('composition')}, fit ${n('fit')} (empty fields only)`);
+    console.log(`  To fill: name ${n('name_es')}, description ${n('description_es')}, composition ${n('composition')}, fit ${n('fit')} (empty fields only)`);
+    console.log(`  Title templates still to translate: ${missingTitles.size}`);
+    console.log('<<<MISSING_TITLES');
+    console.log(JSON.stringify(Object.fromEntries([...missingTitles.entries()].sort())));
+    console.log('MISSING_TITLES>>>');
     console.log(`  Italian lines still to translate: ${missing.size}`);
     console.log('<<<MISSING_LINES');
     console.log(JSON.stringify([...missing.keys()].sort()));

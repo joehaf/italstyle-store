@@ -27,3 +27,29 @@ test('"vestibilità slim" in a sentence also sets fit', () => {
   const t = describe('Camicia a righe, vestibilità slim, collo francese.', { 'Camicia a righe, vestibilità slim, collo francese.': 'Camisa a rayas, corte slim, cuello francés.' });
   assert.equal(t.fit, 'Slim fit');
 });
+
+import { spanishName, titleTemplate } from '../src/lib/images/names';
+import { STYLE_ALIASES, canonicalStyle } from '../src/config/sync';
+
+test('title templates: colour at the end (any gender/plural, before slim/Volume/DNJ) becomes {c}', () => {
+  assert.equal(titleTemplate('Giacca stretch armaturata blu'), 'Giacca stretch armaturata {c}');
+  assert.equal(titleTemplate('Camicia piquet bianca slim'), 'Camicia piquet {c} slim');
+  assert.equal(titleTemplate('Overshirt misto lino bianca "Volume"'), 'Overshirt misto lino {c} "Volume"');
+  assert.equal(titleTemplate('Pantaloni gessati grigi'), 'Pantaloni gessati {c}');
+  assert.equal(titleTemplate('Scarpe derby suede testa di moro'), 'Scarpe derby suede {c}');
+  assert.equal(titleTemplate('Maglia girocollo treccia celeste DNJ'), 'Maglia girocollo treccia {c} DNJ');
+});
+
+test('Spanish name uses the product colour with the right agreement', () => {
+  const dict = { 'Camicia piquet {c} slim': { es: 'Camisa piqué {c} slim', g: 'f' as const }, 'Pantaloni gessati {c}': { es: 'Pantalón a rayas diplomáticas {c}', g: 'm' as const } };
+  assert.equal(spanishName('Camicia piquet bianca slim', 'Bianco', dict).name, 'Camisa piqué blanca slim');
+  assert.equal(spanishName('Pantaloni gessati grigi', 'Grigio', dict).name, 'Pantalón a rayas diplomáticas gris');
+  assert.equal(spanishName('Giacca nuova blu', 'Blu', dict).name, null);
+});
+
+test('style aliases merge codes into one product', () => {
+  assert.equal(canonicalStyle('CONG80-R300'), 'CONG86-R330');
+  assert.equal(canonicalStyle('conp12-r330'), 'CONP12-R300');
+  assert.equal(canonicalStyle('XUTG26-5035'), 'XUTG26-5035');
+  assert.ok(Object.values(STYLE_ALIASES).every(v => !STYLE_ALIASES[v]), 'no chains');
+});

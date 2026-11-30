@@ -60,6 +60,28 @@ export const EXCLUDED_KEYWORDS: readonly string[] = [
  */
 export const EXCLUDED_STYLE_PREFIXES: readonly string[] = [];
 
+/**
+ * Style codes sold as ONE product: same garment under a different code or
+ * fabric run. Key = code to merge, value = the code it merges into. Stock is
+ * added together per colour and size; photos/descriptions come from any of them.
+ */
+export const STYLE_ALIASES: Readonly<Record<string, string>> = {
+  'CONG80-R330': 'CONG86-R330',
+  'CONG80-R300': 'CONG86-R330',
+  'CONP02-R330': 'CONP02-R300',
+  'CONP12-R330': 'CONP12-R300',
+};
+
+/** Fabric codes treated as the same cloth when pairing suit jackets and trousers. */
+export const FABRIC_ALIASES: Readonly<Record<string, string>> = {
+  R300: 'R330',
+};
+
+export function canonicalStyle(code: string, aliases: Readonly<Record<string, string>> = STYLE_ALIASES): string {
+  const c = code.trim().toUpperCase();
+  return aliases[c] ?? code.trim();
+}
+
 /** Abort without writing if a sync sees this much less than the last good run. */
 export const MAX_DROP_FRACTION = 0.2;
 

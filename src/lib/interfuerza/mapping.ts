@@ -15,6 +15,8 @@ export interface MapRules {
   /** null = every bodega counts toward stock_online. */
   allowedBodegas: readonly string[] | null;
   buffer: number;
+  /** Merge these style codes into another (config STYLE_ALIASES). */
+  styleAliases?: Readonly<Record<string, string>>;
 }
 
 /** Same as the dashboard: capitalise each '-'-separated part ("BLU-NAVY" → "Blu-Navy"). */
@@ -104,7 +106,8 @@ export function mapVariant(item: IfxProduct, rules: MapRules): MapResult {
   const core = coreOf(item);
   const rawCategory = String(core.Category_L1 ?? '').trim();
   const category = normalizeCategory(rawCategory);
-  const styleCode = String(core.Marca ?? '').trim();
+  const rawStyle = String(core.Marca ?? '').trim();
+  const styleCode = rules.styleAliases?.[rawStyle.toUpperCase()] ?? rawStyle;
   const name = String(core.Nombre ?? '').trim();
   // InStock is a SIBLING of Producto on the item, never inside it.
   const entries = Array.isArray(item.InStock) ? item.InStock : [];
