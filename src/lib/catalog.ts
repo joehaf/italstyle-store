@@ -211,7 +211,7 @@ const ROLE_CATEGORIES: Record<SuitRole, string[]> = {
   vest: ['Modular Vest', 'Modular Waistcoat', 'Vest'],
 };
 /** Modular pieces that move to Trajes when paired (and only then). */
-const MODULAR = ['Modular Jacket', 'Modular Pants'];
+const MODULAR = ['Modular Jacket', 'Modular Pants', 'Modular Vest', 'Modular Waistcoat'];
 
 /**
  * Dan John codes: line (3 letters) + garment letter + number - fabric.
@@ -301,7 +301,7 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
   if (!def) return null;
   if (slug === 'trajes') {
     const products = items.filter(p => inCollection(def, p)).map(p => ({
-      ...p, chip: p.category === 'Suit' ? 'suit' : p.suitRole ?? (ROLE_CATEGORIES.vest.includes(p.category) ? 'vest' : 'suit'),
+      ...p, chip: p.category === 'Suit' ? 'suit' : p.suitRole ?? 'suit',
     }));
     const chips = SUIT_CHIPS.filter(([k]) => products.some(p => p.chip === k));
     return { slug, title: def.title, crumb: { label: 'Ropa', href: '/coleccion/ropa' }, products, categories: chips.length > 1 ? chips : [] };

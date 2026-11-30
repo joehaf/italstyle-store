@@ -66,11 +66,12 @@ const suitRows = (): CatalogRows => {
       p('pants-alone', 'CONP44-R999', 'Modular Pants'),                     // no jacket → Pantalones
       p('blazer', 'XUTG26-5035', 'Blazer', 'Royal'), p('trousers', 'XUTP02-5035', 'Trousers', 'Royal'),
       p('tux', 'CONA14-R300', 'Suit', 'Nero'), p('polo', 'XUOS22-2031', 'Polo'), p('shoes', 'XUTK33-0006', 'Shoes'),
+      p('tee', 'XUTI03-2014', 'T-Shirt'), p('swim', 'XUTH02-6227', 'Swimwear'), p('gilet', 'COND02-R330', 'Vest', 'Nero'),
     ],
     variants: [
       v('jacket', '48'), v('jacket', '50'), v('pants', '46'), v('pants', '48', 0), v('vest', '48'),
       v('jacket-grey', '50'), v('pants-alone', '48'), v('blazer', '50'), v('trousers', '48'),
-      v('tux', '50'), v('polo', '50'), v('shoes', '42'),
+      v('tux', '50'), v('polo', '50'), v('shoes', '42'), v('tee', '50'), v('swim', '50'), v('gilet', '50'),
     ],
     images: [],
   };
@@ -94,7 +95,10 @@ test('modular jacket + trousers of the same line/fabric/colour are one suit, sho
   const list = (slug: string) => collectionView(c, slug)!.products.map(p => p.slug).sort();
   assert.deepEqual(list('blazers'), ['blazer', 'jacket-grey'], 'paired Blazer-category jacket also stays in Blazers; paired modular does not');
   assert.deepEqual(list('pantalones'), ['pants-alone', 'trousers']);
-  assert.deepEqual(list('t-shirts'), ['polo']);
+  assert.deepEqual(list('t-shirts'), ['tee']);
+  assert.deepEqual(list('polos'), ['polo']);
+  assert.deepEqual(list('swimwear'), ['swim']);
+  assert.deepEqual(list('gilets'), ['gilet'], 'unpaired classic gilet; the paired modular waistcoat stays in Trajes');
   assert.deepEqual(list('zapatos'), ['shoes']);
   assert.equal(collectionView(c, 'sacos'), null, 'old slug is a redirect, not a collection');
 });

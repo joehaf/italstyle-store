@@ -8,7 +8,7 @@ import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } fr
 
 export const revalidate = 300;
 
-const TILE_ORDER = ['trajes', 'blazers', 'camisas', 'knitwear', 'pantalones', 'zapatos', 't-shirts', 'outerwear'];
+const TILE_ORDER = ['trajes', 'blazers', 'camisas', 'knitwear', 'pantalones', 'zapatos', 'polos', 't-shirts', 'outerwear'];
 
 export default async function Home() {
   const catalog = await getCatalog();
