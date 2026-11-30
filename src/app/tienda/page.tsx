@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { StorePhoto } from '@/components/StorePhoto';
 import { STORE, storeAddress, whatsappUrl } from '@/config/store';
 
 export const metadata: Metadata = { title: 'Nuestra tienda' };
@@ -6,7 +7,7 @@ export const metadata: Metadata = { title: 'Nuestra tienda' };
 export default function StorePage() {
   return (
     <section className="grid bg-off md:grid-cols-2">
-      <div className="flex min-h-[360px] items-center justify-center bg-[#D9D7D3] md:min-h-[640px]"><span className="ph">Foto interior de tienda</span></div>
+      <StorePhoto className="aspect-[4/5] md:aspect-auto md:min-h-[640px]" />
       <div className="flex flex-col justify-center gap-5 px-6 py-16 md:px-12">
         <span className="eyebrow">Tienda</span>
         <h1 className="display m-0 text-[clamp(32px,4vw,48px)] leading-[1.05]">{STORE.brand} Panamá</h1>

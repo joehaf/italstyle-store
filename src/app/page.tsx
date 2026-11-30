@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Carousel } from '@/components/Carousel';
 import { HeroVideo } from '@/components/HeroVideo';
 import { Newsletter } from '@/components/Newsletter';
+import { StorePhoto } from '@/components/StorePhoto';
 import { SetupNotice } from '@/components/SetupNotice';
 import { ProductCard } from '@/components/ProductCard';
 import { HOME_IMAGES, tileImage } from '@/config/home';
@@ -111,10 +112,10 @@ export default async function Home() {
 
       {/* STORE LOCATOR */}
       <section className="grid bg-off md:grid-cols-2">
-        <div className="flex min-h-[360px] items-center justify-center bg-[#D9D7D3] md:min-h-[520px]"><span className="ph">Foto interior de tienda</span></div>
+        <StorePhoto className="aspect-[4/5] md:aspect-auto md:min-h-[560px]" />
         <div className="flex flex-col justify-center gap-5 px-6 py-16 md:px-12">
-          <span className="eyebrow">Tiendas</span>
-          <h2 className="display m-0 text-[clamp(32px,4vw,48px)] leading-[1.05]">Encuentra tu tienda</h2>
+          <span className="eyebrow">Nuestra tienda</span>
+          <h2 className="display m-0 text-[clamp(32px,4vw,48px)] leading-[1.05]">Visítanos</h2>
           <p className="m-0 max-w-[440px] text-[15px] leading-relaxed">
             {storeAddress()}{STORE.store.hours && <> Horario: {STORE.store.hours}.</>}
           </p>
