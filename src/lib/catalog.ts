@@ -281,7 +281,8 @@ export function toCard(p: FullProduct): CardProduct {
   return card;
 }
 
-const listable = (c: Catalog) => c.products.filter(p => p.inStock);
+/** Lists show in-stock colours with a photo; photo-less colours stay reachable from the product page's swatches. */
+const listable = (c: Catalog) => c.products.filter(p => p.inStock && !!p.image);
 const newest = (a: FullProduct, b: FullProduct) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
 
 export interface CollectionView {

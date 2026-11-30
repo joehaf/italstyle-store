@@ -36,11 +36,11 @@ test('live: only published products with a photo and a price; hidden never', () 
   assert.deepEqual(c.products.map(p => p.slug), ['pub-photo']);
 });
 
-test('preview: drafts and photo-less products show; hidden and price 0 never; sold out only by URL', () => {
+test('preview: drafts and photo-less products have pages; lists show only in-stock colours with a photo', () => {
   const c = buildCatalog(rows(true), 'supabase');
   assert.deepEqual(c.products.map(p => p.slug).sort(), ['draft', 'pub-nophoto', 'pub-photo', 'soldout']);
   const listed = collectionView(c, 'camisas')!.products.map(p => p.slug).sort();
-  assert.deepEqual(listed, ['draft', 'pub-nophoto', 'pub-photo'], 'sold-out pages exist but are not listed');
+  assert.deepEqual(listed, ['pub-photo'], 'sold-out and photo-less pages exist but are not listed');
   const draft = c.products.find(p => p.slug === 'draft')!;
   assert.equal(draft.name, 'Camisa blanca');
   assert.deepEqual(draft.swatches.map(s => s.label).sort(), ['Blanco', 'Celeste', 'Rosa'], 'colours of the same style');
@@ -73,7 +73,8 @@ const suitRows = (): CatalogRows => {
       v('jacket-grey', '50'), v('pants-alone', '48'), v('blazer', '50'), v('trousers', '48'),
       v('tux', '50'), v('polo', '50'), v('shoes', '42'), v('tee', '50'), v('swim', '50'), v('gilet', '50'),
     ],
-    images: [],
+    images: ['jacket', 'pants', 'vest', 'jacket-grey', 'pants-alone', 'blazer', 'trousers', 'tux', 'polo', 'shoes', 'tee', 'swim', 'gilet']
+      .map(id => ({ product_id: id, url: `https://x/${id}.jpg`, position: 0, alt_es: null })),
   };
 };
 

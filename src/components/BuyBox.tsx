@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { CardProduct } from '@/lib/catalog-types';
+import { promoFor, promoMoney } from '@/config/promos';
 import { STORE, freeShippingText, money, whatsappUrl } from '@/config/store';
 import { ExchangeIcon, PinIcon, TruckIcon, WhatsAppIcon } from './icons';
 import { FavButton } from './FavButton';
@@ -12,6 +13,7 @@ import { useStore } from './providers';
 export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; href: string } | null }) {
   const params = useSearchParams();
   const { addToCart, setCartOpen } = useStore();
+  const promo = promoFor(p.category);
   const pre = params.get('talla');
   const only = p.sizes.length === 1 && p.sizes[0].inStock ? p.sizes[0].size : null;
   const [size, setSize] = useState<string | null>(p.sizes.find(s => s.size === pre && s.inStock)?.size ?? only);
@@ -24,7 +26,7 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
 
   const add = () => {
     if (!size) { setNudge(true); return; }
-    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode, image: p.image });
+    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode, image: p.image, category: p.category });
     setCartOpen(true);
   };
   const waText = p.inStock
@@ -45,6 +47,11 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
         </div>
         <span className="text-xs text-muted">Ref. {p.styleCode}</span>
         <span className="text-lg">{money(p.price)}</span>
+        {promo && (
+          <Link href={`/coleccion/${promo.collection}`} className="self-start text-[13px] font-semibold text-sale">
+            {promo.label} · Llévate {promo.qty} camisas por {promoMoney(promo.price)}
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-col gap-3">

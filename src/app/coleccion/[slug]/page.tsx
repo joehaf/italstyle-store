@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CollectionView } from '@/components/CollectionView';
 import { SetupNotice } from '@/components/SetupNotice';
+import { collectionPromo } from '@/config/promos';
 import { collectionView, getCatalog, setupStatus, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
@@ -23,7 +24,7 @@ export default async function CollectionPage({ params }: Props) {
   return (
     <>
       <SetupNotice message={setupStatus(catalog)} />
-      <CollectionView title={view.title} crumb={view.crumb} products={view.products.map(toCard)} categories={view.categories} />
+      <CollectionView title={view.title} crumb={view.crumb} products={view.products.map(toCard)} categories={view.categories} promo={collectionPromo(view.slug)?.label} />
     </>
   );
 }

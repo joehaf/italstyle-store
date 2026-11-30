@@ -7,7 +7,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-export interface CartItem { slug: string; name: string; size: string; price: number; styleCode: string; image?: string | null; qty: number }
+export interface CartItem { slug: string; name: string; size: string; price: number; styleCode: string; image?: string | null; category?: string; qty: number }
 export interface FavItem { slug: string; name: string; price: number; image: string | null }
 
 interface Store {
@@ -63,7 +63,7 @@ export function Providers({ children }: { children: ReactNode }) {
     addToCart: item => setCart(prev => {
       const i = prev.findIndex(x => x.slug === item.slug && x.size === item.size);
       if (i < 0) return [...prev, { ...item, qty: 1 }];
-      return prev.map((x, j) => (j === i ? { ...x, image: item.image ?? x.image, qty: Math.min(x.qty + 1, 9) } : x));
+      return prev.map((x, j) => (j === i ? { ...x, image: item.image ?? x.image, category: item.category ?? x.category, qty: Math.min(x.qty + 1, 9) } : x));
     }),
     setQty: (slug, size, qty) => setCart(prev =>
       qty <= 0 ? prev.filter(x => !(x.slug === slug && x.size === size))

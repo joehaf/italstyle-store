@@ -68,5 +68,8 @@ export function buildDemoRows(): CatalogRows {
       }
     });
   });
-  return { products, variants, images: [], preview: true };
+  // Grey stand-in photo: lists only show products that have one.
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 4'><rect width='3' height='4' fill='%23E7E5E1'/></svg>";
+  const images = products.map(p => ({ product_id: p.id, url: `data:image/svg+xml,${svg}`, position: 0, alt_es: null }));
+  return { products, variants, images, preview: true };
 }

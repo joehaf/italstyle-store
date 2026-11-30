@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
+import { SHIRT_PROMO, applyShirtPromo } from '@/config/promos';
 import { money, whatsappUrl } from '@/config/store';
 
 /**
@@ -16,22 +17,29 @@ export function CartDrawer() {
   const close = () => setCartOpen(false);
 
   // Lines saved before the cart stored a photo (or added before the product had one): look them up.
-  const [found, setFound] = useState<Record<string, string | null>>({});
-  const missing = [...new Set(cart.filter(i => !i.image && !(i.slug in found)).map(i => i.slug))].join(',');
+  type Found = { image: string | null; category: string | null };
+  const [found, setFound] = useState<Record<string, Found>>({});
+  const missing = [...new Set(cart.filter(i => (!i.image || !i.category) && !(i.slug in found)).map(i => i.slug))].join(',');
   useEffect(() => {
     if (!cartOpen || !missing) return;
     let live = true;
     fetch(`/carrito/imagenes?s=${encodeURIComponent(missing)}`)
       .then(r => (r.ok ? r.json() : {}))
-      .then((m: Record<string, string | null>) => { if (live) setFound(f => ({ ...f, ...m })); })
+      .then((m: Record<string, Found>) => { if (live) setFound(f => ({ ...f, ...m })); })
       .catch(() => {});
     return () => { live = false; };
   }, [cartOpen, missing]);
-  const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const imageOf = (i: (typeof cart)[number]) => i.image ?? found[i.slug]?.image ?? null;
+
+  // 3 x $119 on shirts
+  const promo = applyShirtPromo(cart.map(i => ({ category: i.category ?? found[i.slug]?.category, price: i.price, qty: i.qty })));
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const total = subtotal - promo.discount;
 
   const message = () => {
     const lines = cart.map(i => `• ${i.qty} × ${i.name} (Ref. ${i.styleCode}), talla ${i.size}: ${money(i.price * i.qty)}`);
-    return ['Hola, quiero hacer este pedido:', ...lines, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');
+    const promoLine = promo.discount > 0 ? [`Promoción ${SHIRT_PROMO.label} en camisas: −${money(promo.discount)}`] : [];
+    return ['Hola, quiero hacer este pedido:', ...lines, ...promoLine, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');
   };
 
   return (
@@ -60,8 +68,8 @@ export function CartDrawer() {
               {cart.map(i => (
                 <li key={`${i.slug}|${i.size}`} className="flex gap-4 border-b border-line py-5">
                   <Link href={`/producto/${i.slug}`} onClick={close} className="relative flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden bg-photo">
-                    {(i.image ?? found[i.slug])
-                      ? <img src={(i.image ?? found[i.slug])!} alt={i.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                    {imageOf(i)
+                      ? <img src={imageOf(i)!} alt={i.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                       : <span className="ph">Foto</span>}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 text-[13px]">
@@ -81,6 +89,17 @@ export function CartDrawer() {
               ))}
             </ul>
             <div className="flex flex-col gap-3 border-t border-line px-7 pb-7 pt-5">
+              {promo.hint && (
+                <p className="m-0 bg-off px-3 py-2.5 text-[13px] font-semibold text-sale">{promo.hint}</p>
+              )}
+              {promo.discount > 0 && (
+                <>
+                  <div className="flex justify-between text-[13px] text-muted"><span>Subtotal</span><span>{money(subtotal)}</span></div>
+                  <div className="flex justify-between text-[13px] font-semibold text-sale">
+                    <span>Promoción {SHIRT_PROMO.label}{promo.sets > 1 ? ` (×${promo.sets})` : ''}</span><span>−{money(promo.discount)}</span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between text-sm"><span>Total</span><span>{money(total)}</span></div>
               <a href={whatsappUrl(message())} target="_blank" rel="noopener" className="btn btn-dark btn-lg gap-2">
                 <WhatsAppIcon /> Enviar pedido por WhatsApp

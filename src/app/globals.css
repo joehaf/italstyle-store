@@ -10,6 +10,7 @@
   --color-photo-2: #E7E5E1;
   --color-line: #DDDDDD;         /* borders */
   --color-gold: #A3946D;         /* rare highlights */
+  --color-sale: #D7261E;         /* promotions (3 x $119) */
   --color-muted: #6B6B6B;        /* secondary text, 4.5:1 on white */
   --color-disabled: #9A9999;     /* disabled states only */
   --color-body: #3A3A3A;

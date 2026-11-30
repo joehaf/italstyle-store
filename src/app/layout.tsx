@@ -8,6 +8,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
 import { Providers } from '@/components/providers';
+import { collectionPromo } from '@/config/promos';
 import { STORE } from '@/config/store';
 import { activeCollections, getCatalog } from '@/lib/catalog';
 import { COLLECTIONS, GROUPS } from '@/lib/naming';
@@ -36,7 +37,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     label: g.label,
     links: [
       ...(g.key === 'ropa' ? [{ href: '/coleccion/nuevos', label: 'Nueva colección', strong: true }] : []),
-      ...active.filter(c => c.group === g.key).map(c => ({ href: `/coleccion/${c.slug}`, label: c.title })),
+      ...active.filter(c => c.group === g.key).map(c => ({ href: `/coleccion/${c.slug}`, label: c.title, promo: collectionPromo(c.slug)?.label })),
       { href: `/coleccion/${g.key}`, label: `Ver todo ${g.label.toLowerCase()}` },
     ],
   }));

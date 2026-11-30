@@ -12,8 +12,9 @@ const SORTS: Array<[Sort, string]> = [['destacados', 'Destacados'], ['novedades'
 const PRICES: Array<[string, number, number]> = [['Hasta $50', 0, 50], ['$50 – $100', 50, 100], ['$100 – $200', 100, 200], ['Más de $200', 200, Infinity]];
 const PAGE = 24;
 
-export function CollectionView({ title, crumb, products, categories }: {
+export function CollectionView({ title, crumb, products, categories, promo }: {
   title: string;
+  promo?: string | null;
   crumb: { label: string; href: string } | null;
   products: CardProduct[];
   categories: Array<[string, string]>;
@@ -61,9 +62,11 @@ export function CollectionView({ title, crumb, products, categories }: {
           <Link href="/">Inicio</Link><span>/</span>
           {crumb && <><Link href={crumb.href}>{crumb.label}</Link><span>/</span></>}
           <span className="text-ink">{title}</span>
+          {promo && <span className="font-semibold text-sale">{promo}</span>}
         </nav>
         <div className="flex flex-wrap items-baseline gap-4">
           <h1 className="display m-0 text-[clamp(36px,5vw,64px)] leading-none">{title}</h1>
+          {promo && <span className="text-[clamp(18px,2.2vw,26px)] font-semibold text-sale">{promo}</span>}
           <span className="text-[13px] text-muted">{list.length} {list.length === 1 ? 'producto' : 'productos'}</span>
         </div>
         {categories.length > 0 && (
