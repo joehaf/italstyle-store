@@ -1,5 +1,5 @@
-# Attach Dan John photos (data/danjohn-shopify.json) to store products.
-# Manual only: Actions → "Import Dan John photos" → Run workflow.
+# Attach Dan John photos and Spanish descriptions (data/danjohn-shopify.json)
+# to store products. Manual only: Actions → "Import Dan John photos" → Run workflow.
 name: Import Dan John photos
 
 on:
@@ -7,6 +7,14 @@ on:
     inputs:
       dry_run:
         description: 'Dry run: report matches only, write nothing'
+        type: boolean
+        default: true
+      photos:
+        description: 'Add photos to products without photos'
+        type: boolean
+        default: true
+      texts:
+        description: 'Fill empty Spanish descriptions / composition / fit'
         type: boolean
         default: true
       max_images:
@@ -41,10 +49,12 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
           MAX_IMAGES: ${{ github.event.inputs.max_images || '6' }}
-        run: npx tsx scripts/import-images.ts $DRY_RUN "--max-images=$MAX_IMAGES"
+          NO_PHOTOS: ${{ github.event.inputs.photos == 'false' && '--no-photos' || '' }}
+          NO_TEXTS: ${{ github.event.inputs.texts == 'false' && '--no-texts' || '' }}
+        run: npx tsx scripts/import-images.ts $DRY_RUN $NO_PHOTOS $NO_TEXTS "--max-images=$MAX_IMAGES"
       - name: Upload match report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: photo-match-report
           path: tmp/photo-match-*.json

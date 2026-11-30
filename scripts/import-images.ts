@@ -1,9 +1,16 @@
 /**
- * Attach Dan John product photos (data/danjohn-shopify.json, from their
- * Shopify export) to store products, matched via InterFuerza.
+ * Attach Dan John product photos AND Spanish descriptions (from their Shopify
+ * export, data/danjohn-shopify.json) to store products, matched via InterFuerza.
  *
- *   npx tsx scripts/import-images.ts --dry-run   # report only, writes nothing
- *   npx tsx scripts/import-images.ts             # add photos
+ *   npx tsx scripts/import-images.ts --dry-run    # report only, writes nothing
+ *   npx tsx scripts/import-images.ts              # photos + descriptions
+ *   npx tsx scripts/import-images.ts --no-photos  # descriptions only
+ *   npx tsx scripts/import-images.ts --no-texts   # photos only
+ *
+ * Descriptions: only EMPTY description_es / composition / fit are filled, so
+ * anything you've written yourself is never replaced. Italian sentences are
+ * translated via data/translations-es.json; a product whose text has an
+ * untranslated line gets composition/fit only, and the line is reported.
  *
  * Reads InterFuerza `products` once (inventory only, through Fixie) for
  * barcodes and item numbers. Only products with NO photos get photos: photos
@@ -13,6 +20,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MAX_PAGES, REQUEST_GAP_MS } from '../src/config/sync';
+import { describe } from '../src/lib/images/describe';
 import { buildIndex, matchProducts, sizedImageUrl, TIER_ORDER, type IfxVariantInfo, type ShopifyProduct, type Tier } from '../src/lib/images/match';
 import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { coreOf, titleCase } from '../src/lib/interfuerza/mapping';
@@ -22,6 +30,8 @@ import { createDb, selectAll } from '../src/lib/sync/db';
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const noProxy = args.includes('--no-proxy');
+const doPhotos = !args.includes('--no-photos');
+const doTexts = !args.includes('--no-texts');
 const maxArg = args.find(a => a.startsWith('--max-images='));
 const MAX_IMAGES = maxArg ? Math.max(1, Number(maxArg.split('=')[1]) || 6) : 6;
 
@@ -57,7 +67,8 @@ async function main() {
 
   // 2. Store products, stock and existing photos
   const db = createDb(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
-  const products = await selectAll<{ id: string; style_code: string; color: string; category: string; slug: string }>(db, 'products', 'id, style_code, color, category, slug');
+  type P = { id: string; style_code: string; color: string; category: string; slug: string; description_es: string | null; composition: string | null; fit: string | null };
+  const products = await selectAll<P>(db, 'products', 'id, style_code, color, category, slug, description_es, composition, fit');
   const stock = await selectAll<{ product_id: string; stock_online: number }>(db, 'variants', 'id, product_id, stock_online');
   const withImages = new Set((await selectAll<{ product_id: string }>(db, 'product_images', 'id, product_id')).map(r => r.product_id));
   const inStock = new Set(stock.filter(v => v.stock_online > 0).map(v => v.product_id));
@@ -90,7 +101,43 @@ async function main() {
   writeFileSync(file, JSON.stringify({ summary: { products: report.length, inStock: stocked.length, matched: tierCount(report), matchedInStock: tierCount(stocked) }, rows: report }, null, 2));
   console.log(`\n  Full list: ${file}`);
 
+  // Descriptions: build Spanish texts for matched products with empty fields
+  const dict = JSON.parse(readFileSync('data/translations-es.json', 'utf8')) as Record<string, string>;
+  const updates: Array<{ id: string; patch: Record<string, string> }> = [];
+  const missing = new Map<string, number>();
+  if (doTexts) {
+    for (const p of products) {
+      const m = matches.get(`${p.style_code}|${p.color}`);
+      if (!m || !m.product.body) continue;
+      const t = describe(m.product.body, dict);
+      for (const l of t.missing) missing.set(l, (missing.get(l) ?? 0) + 1);
+      const patch: Record<string, string> = {};
+      if (!p.description_es && t.description) patch.description_es = t.description;
+      if (!p.composition && t.composition) patch.composition = t.composition;
+      if (!p.fit && t.fit) patch.fit = t.fit;
+      if (Object.keys(patch).length) updates.push({ id: p.id, patch });
+    }
+    const n = (k: string) => updates.filter(u => k in u.patch).length;
+    console.log(`\n── Descriptions ─────────────────────────────────────────────`);
+    console.log(`  To fill: description ${n('description_es')}, composition ${n('composition')}, fit ${n('fit')} (empty fields only)`);
+    console.log(`  Italian lines still to translate: ${missing.size}`);
+    console.log('<<<MISSING_LINES');
+    console.log(JSON.stringify([...missing.keys()].sort()));
+    console.log('MISSING_LINES>>>');
+  }
+
   if (dryRun) { log('DRY RUN: nothing written.'); return; }
+
+  if (doTexts) {
+    for (let i = 0; i < updates.length; i += 10) {
+      await Promise.all(updates.slice(i, i + 10).map(async u => {
+        const { error } = await db.from('products').update(u.patch).eq('id', u.id);
+        if (error) throw new Error(`update product ${u.id}: ${error.message}`);
+      }));
+    }
+    log(`Filled texts on ${updates.length} products.`);
+  }
+  if (!doPhotos) return;
 
   // 3. Insert photos for matched products that have none
   const rows: Array<Record<string, unknown>> = [];

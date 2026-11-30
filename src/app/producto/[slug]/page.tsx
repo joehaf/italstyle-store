@@ -59,9 +59,9 @@ export default async function ProductPage({ params }: Props) {
           <div className="mt-6">
             <details className="acc" open>
               <summary>Descripción <span className="acc-sign" aria-hidden="true" /></summary>
-              <p className="acc-body">
+              <p className="acc-body whitespace-pre-line">
                 {p.description ?? `${p.name}, de la colección ${STORE.brand}. Sastrería italiana para el día a día.`}
-                {p.fit && <><br />Fit: {p.fit}.</>}
+                {p.fit && !(p.description ?? '').toLowerCase().includes(p.fit.toLowerCase()) && <><br />{p.fit}.</>}
               </p>
             </details>
             <details className="acc">
