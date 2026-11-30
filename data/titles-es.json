@@ -1,1 +1,1448 @@
-{}
+{
+ "3-pack boxer multi fantasia": {
+  "es": "Pack de 3 bóxers estampados",
+  "g": "m",
+  "pl": true
+ },
+ "3-pack boxer {c}": {
+  "es": "Pack de 3 bóxers {c}",
+  "g": "m",
+  "pl": true
+ },
+ "3-pack calza lunga fantasia {c}": {
+  "es": "Pack de 3 medias largas estampadas {c}",
+  "g": "f",
+  "pl": true
+ },
+ "3-pack calzini multi fantasia {c}": {
+  "es": "Pack de 3 medias estampadas {c}",
+  "g": "f",
+  "pl": true
+ },
+ "4-pack calzini fantasmini {c}": {
+  "es": "Pack de 4 medias invisibles {c}",
+  "g": "f",
+  "pl": true
+ },
+ "Abito smoking rever a lancia {c}": {
+  "es": "Esmoquin con solapa de pico {c}",
+  "g": "m"
+ },
+ "Abito smoking rever sciallato {c}": {
+  "es": "Esmoquin con solapa chal {c}",
+  "g": "m"
+ },
+ "Bandana disegno astratto {c}": {
+  "es": "Bandana con diseño abstracto {c}",
+  "g": "f"
+ },
+ "Bandana motivo geometrico {c}": {
+  "es": "Bandana con motivo geométrico {c}",
+  "g": "f"
+ },
+ "Beauty in ecopelle saffiano {c}": {
+  "es": "Neceser de piel sintética saffiano {c}",
+  "g": "m"
+ },
+ "Bermuda armaturato {c}": {
+  "es": "Bermuda texturizada {c}",
+  "g": "f"
+ },
+ "Bermuda con pinces {c}": {
+  "es": "Bermuda con pinzas {c}",
+  "g": "f"
+ },
+ "Bermuda gabardina {c}": {
+  "es": "Bermuda de gabardina {c}",
+  "g": "f"
+ },
+ "Bermuda melange misto lino {c}": {
+  "es": "Bermuda jaspeada de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Bermuda misto lino con pinces {c}": {
+  "es": "Bermuda de mezcla de lino con pinzas {c}",
+  "g": "f"
+ },
+ "Blazer in maglia misto lino {c} DNJ": {
+  "es": "Blazer de punto de mezcla de lino {c} DNJ",
+  "g": "m"
+ },
+ "Bomber ecosuede {c}": {
+  "es": "Bomber de gamuza sintética {c}",
+  "g": "m"
+ },
+ "Bomber full zip in ecosuede {c}": {
+  "es": "Bomber con cremallera de gamuza sintética {c}",
+  "g": "m"
+ },
+ "Bomber in ecosuede traforato {c}": {
+  "es": "Bomber de gamuza sintética perforada {c}",
+  "g": "m"
+ },
+ "Bomber in velluto a coste {c}": {
+  "es": "Bomber de pana {c}",
+  "g": "m"
+ },
+ "Bomber misto lino {c}": {
+  "es": "Bomber de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Bomber tecnico {c}": {
+  "es": "Bomber técnico {c}",
+  "g": "m"
+ },
+ "Bomber tela stretch {c}": {
+  "es": "Bomber de tela elástica {c}",
+  "g": "m"
+ },
+ "Borsello ecopelle saffiano {c}": {
+  "es": "Bandolera de piel sintética saffiano {c}",
+  "g": "f"
+ },
+ "Borsello tessuto tecnico {c}": {
+  "es": "Bandolera de tejido técnico {c}",
+  "g": "f"
+ },
+ "Borsone 48h {c}": {
+  "es": "Bolso de viaje 48h {c}",
+  "g": "m"
+ },
+ "Borsone ecopelle {c}": {
+  "es": "Bolso de viaje de piel sintética {c}",
+  "g": "m"
+ },
+ "Borsone tessuto tecnico {c}": {
+  "es": "Bolso de viaje de tejido técnico {c}",
+  "g": "m"
+ },
+ "Bracciale perle grandi {c}": {
+  "es": "Pulsera de cuentas grandes {c}",
+  "g": "f"
+ },
+ "Bracciale perle piccole": {
+  "es": "Pulsera de cuentas pequeñas {c}",
+  "g": "f"
+ },
+ "Bracciale perle piccole {c}": {
+  "es": "Pulsera de cuentas pequeñas {c}",
+  "g": "f"
+ },
+ "Bracciale {c}": {
+  "es": "Pulsera {c}",
+  "g": "f"
+ },
+ "Bretelle chevron {c}": {
+  "es": "Tirantes de espiga {c}",
+  "g": "m",
+  "pl": true
+ },
+ "Bretelle micropois {c}": {
+  "es": "Tirantes de micro lunares {c}",
+  "g": "m",
+  "pl": true
+ },
+ "Calzini cotone mercerizzato {c}": {
+  "es": "Medias de algodón mercerizado {c}",
+  "g": "f",
+  "pl": true
+ },
+ "Camicia \"la Picoco\" operata {c} slim": {
+  "es": "Camisa labrada “La Picoco” {c} slim",
+  "g": "f"
+ },
+ "Camicia Herringbone {c} slim": {
+  "es": "Camisa en espiga {c} slim",
+  "g": "f"
+ },
+ "Camicia a righe fine {c}": {
+  "es": "Camisa de rayas finas {c}",
+  "g": "f"
+ },
+ "Camicia a righe medie {c} slim": {
+  "es": "Camisa de rayas medianas {c} slim",
+  "g": "f"
+ },
+ "Camicia a righe operata {c}": {
+  "es": "Camisa de rayas labrada {c}",
+  "g": "f"
+ },
+ "Camicia a righe operata {c} slim": {
+  "es": "Camisa de rayas labrada {c} slim",
+  "g": "f"
+ },
+ "Camicia a righe slim {c}": {
+  "es": "Camisa de rayas slim {c}",
+  "g": "f"
+ },
+ "Camicia a righe {c}": {
+  "es": "Camisa de rayas {c}",
+  "g": "f"
+ },
+ "Camicia a righe {c} slim": {
+  "es": "Camisa de rayas {c} slim",
+  "g": "f"
+ },
+ "Camicia coreana a righe misto lino {c}": {
+  "es": "Camisa cuello mao de rayas de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia coreana misto lino {c}": {
+  "es": "Camisa cuello mao de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia da smoking collo rialzato slim": {
+  "es": "Camisa de esmoquin con cuello pajarita {c} slim",
+  "g": "f"
+ },
+ "Camicia denim chiaro fiammato slim": {
+  "es": "Camisa denim claro flameado slim",
+  "g": "f"
+ },
+ "Camicia denim lavaggio chiaro": {
+  "es": "Camisa denim lavado claro",
+  "g": "f"
+ },
+ "Camicia denim leisure": {
+  "es": "Camisa denim casual {c}",
+  "g": "f"
+ },
+ "Camicia effetto flanella {c}": {
+  "es": "Camisa efecto franela {c}",
+  "g": "f"
+ },
+ "Camicia fantasia punta spillo {c} slim": {
+  "es": "Camisa punta de alfiler {c} slim",
+  "g": "f"
+ },
+ "Camicia gabardina effetto {c} slim": {
+  "es": "Camisa de gabardina efecto denim {c} slim",
+  "g": "f"
+ },
+ "Camicia in maglia maniche corte {c}": {
+  "es": "Camisa de punto de manga corta {c}",
+  "g": "f"
+ },
+ "Camicia in maglia {c}": {
+  "es": "Camisa de punto {c}",
+  "g": "f"
+ },
+ "Camicia jersey {c}": {
+  "es": "Camisa de jersey {c}",
+  "g": "f"
+ },
+ "Camicia melange {c}": {
+  "es": "Camisa jaspeada {c}",
+  "g": "f"
+ },
+ "Camicia micro righe {c}": {
+  "es": "Camisa de microrrayas {c}",
+  "g": "f"
+ },
+ "Camicia millerighe leisure {c}": {
+  "es": "Camisa de micropana casual {c}",
+  "g": "f"
+ },
+ "Camicia misto lino Herringbone {c}": {
+  "es": "Camisa en espiga de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia misto lino a righe slim {c}": {
+  "es": "Camisa de rayas de mezcla de lino slim {c}",
+  "g": "f"
+ },
+ "Camicia misto lino a righe {c}": {
+  "es": "Camisa de rayas de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia misto lino a righe {c} slim": {
+  "es": "Camisa de rayas de mezcla de lino {c} slim",
+  "g": "f"
+ },
+ "Camicia misto lino chester {c} \"Volume\"": {
+  "es": "Camisa chester de mezcla de lino {c} “Volume”",
+  "g": "f"
+ },
+ "Camicia misto lino hawaiana {c}": {
+  "es": "Camisa hawaiana de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia misto lino hawaiana {c} \"Volume\"": {
+  "es": "Camisa hawaiana de mezcla de lino {c} “Volume”",
+  "g": "f"
+ },
+ "Camicia misto lino micro fantasia {c}": {
+  "es": "Camisa de mezcla de lino con microdiseño {c}",
+  "g": "f"
+ },
+ "Camicia misto lino relaxed {c}": {
+  "es": "Camisa relaxed de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia misto lino righe {c} slim": {
+  "es": "Camisa de rayas de mezcla de lino {c} slim",
+  "g": "f"
+ },
+ "Camicia misto lino {c}": {
+  "es": "Camisa de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Camicia oxford a righe leisure {c}": {
+  "es": "Camisa oxford de rayas casual {c}",
+  "g": "f"
+ },
+ "Camicia oxford button down {c}": {
+  "es": "Camisa oxford button down {c}",
+  "g": "f"
+ },
+ "Camicia oxford leisure {c}": {
+  "es": "Camisa oxford casual {c}",
+  "g": "f"
+ },
+ "Camicia oxford {c}": {
+  "es": "Camisa oxford {c}",
+  "g": "f"
+ },
+ "Camicia oxford {c} slim": {
+  "es": "Camisa oxford {c} slim",
+  "g": "f"
+ },
+ "Camicia pied de poule {c}": {
+  "es": "Camisa pata de gallo {c}",
+  "g": "f"
+ },
+ "Camicia piquet polso gemelli {c} slim": {
+  "es": "Camisa piqué con puño para gemelos {c} slim",
+  "g": "f"
+ },
+ "Camicia piquet {c}": {
+  "es": "Camisa piqué {c}",
+  "g": "f"
+ },
+ "Camicia piquet {c} slim": {
+  "es": "Camisa piqué {c} slim",
+  "g": "f"
+ },
+ "Camicia riga sottile strutturata": {
+  "es": "Camisa de raya fina texturizada {c}",
+  "g": "f"
+ },
+ "Camicia stampa fiore {c} slim": {
+  "es": "Camisa estampado de flores {c} slim",
+  "g": "f"
+ },
+ "Camicia stampa geometrica {c} slim": {
+  "es": "Camisa estampado geométrico {c} slim",
+  "g": "f"
+ },
+ "Camicia stretch unita {c} slim": {
+  "es": "Camisa lisa elástica {c} slim",
+  "g": "f"
+ },
+ "Camicia unita twill {c} slim": {
+  "es": "Camisa lisa de sarga {c} slim",
+  "g": "f"
+ },
+ "Camicia {c}": {
+  "es": "Camisa {c}",
+  "g": "f"
+ },
+ "Camicia {c} slim": {
+  "es": "Camisa {c} slim",
+  "g": "f"
+ },
+ "Cappello con visiera e ricamo {c}": {
+  "es": "Gorra con visera y bordado {c}",
+  "g": "f"
+ },
+ "Cappello visiera con logo {c}": {
+  "es": "Gorra con visera y logo {c}",
+  "g": "f"
+ },
+ "Cintura bimateriale {c}": {
+  "es": "Cinturón bimaterial {c}",
+  "g": "m"
+ },
+ "Cintura classica double face blu/bordeaux": {
+  "es": "Cinturón clásico reversible azul/burdeos",
+  "g": "m"
+ },
+ "Cintura classica double face nero/marrone": {
+  "es": "Cinturón clásico reversible negro/marrón",
+  "g": "m"
+ },
+ "Cintura classica {c}": {
+  "es": "Cinturón clásico {c}",
+  "g": "m"
+ },
+ "Cintura ecopelle con puntale {c}": {
+  "es": "Cinturón de piel sintética con puntera {c}",
+  "g": "m"
+ },
+ "Cintura ecosuede {c}": {
+  "es": "Cinturón de gamuza sintética {c}",
+  "g": "m"
+ },
+ "Cintura elastica intrecciata {c}": {
+  "es": "Cinturón elástico trenzado {c}",
+  "g": "m"
+ },
+ "Cintura in ecopelle saffiano {c}": {
+  "es": "Cinturón de piel sintética saffiano {c}",
+  "g": "m"
+ },
+ "Cintura sportiva elastica intrecciata {c}": {
+  "es": "Cinturón casual elástico trenzado {c}",
+  "g": "m"
+ },
+ "Cintura sportiva elastica intreccio bicolore bianco/blu": {
+  "es": "Cinturón casual elástico trenzado blanco/azul",
+  "g": "m"
+ },
+ "Cintura sportiva elastica intreccio bicolore blu/marrone": {
+  "es": "Cinturón casual elástico trenzado azul/marrón",
+  "g": "m"
+ },
+ "Cintura sportiva scamosciata {c}": {
+  "es": "Cinturón casual efecto gamuza {c}",
+  "g": "m"
+ },
+ "Cintura sportiva {c}": {
+  "es": "Cinturón casual {c}",
+  "g": "m"
+ },
+ "Cintura stampa cocco {c}": {
+  "es": "Cinturón estampado cocodrilo {c}",
+  "g": "m"
+ },
+ "Costume da bagno a righe seersucker {c}": {
+  "es": "Traje de baño a rayas seersucker {c}",
+  "g": "m"
+ },
+ "Costume da bagno a righe {c}": {
+  "es": "Traje de baño a rayas {c}",
+  "g": "m"
+ },
+ "Costume da bagno motivo astratto {c}": {
+  "es": "Traje de baño con motivo abstracto {c}",
+  "g": "m"
+ },
+ "Costume da bagno stampa astratta {c}": {
+  "es": "Traje de baño estampado abstracto {c}",
+  "g": "m"
+ },
+ "Costume da bagno stampa cashmere {c}": {
+  "es": "Traje de baño estampado cachemira {c}",
+  "g": "m"
+ },
+ "Costume da bagno stampa cerchi {c}": {
+  "es": "Traje de baño estampado de círculos {c}",
+  "g": "m"
+ },
+ "Costume da bagno stampa fiori {c}": {
+  "es": "Traje de baño estampado de flores {c}",
+  "g": "m"
+ },
+ "Costume da bagno stampa geometrica {c}": {
+  "es": "Traje de baño estampado geométrico {c}",
+  "g": "m"
+ },
+ "Costume da bagno {c} DNJ": {
+  "es": "Traje de baño {c} DNJ",
+  "g": "m"
+ },
+ "Cravatta armaturata {c}": {
+  "es": "Corbata texturizada {c}",
+  "g": "f"
+ },
+ "Cravatta cotone disegno cashmere {c}": {
+  "es": "Corbata de algodón con diseño cachemira {c}",
+  "g": "f"
+ },
+ "Cravatta cotone micro fantasia {c}": {
+  "es": "Corbata de algodón con microdiseño {c}",
+  "g": "f"
+ },
+ "Cravatta cotone micro rombi {c}": {
+  "es": "Corbata de algodón con micro rombos {c}",
+  "g": "f"
+ },
+ "Cravatta diamantino {c}": {
+  "es": "Corbata punto diamante {c}",
+  "g": "f"
+ },
+ "Cravatta disegno cashmere {c}": {
+  "es": "Corbata con diseño cachemira {c}",
+  "g": "f"
+ },
+ "Cravatta disegno cerchio {c}": {
+  "es": "Corbata con diseño de círculos {c}",
+  "g": "f"
+ },
+ "Cravatta disegno geometrico {c}": {
+  "es": "Corbata con diseño geométrico {c}",
+  "g": "f"
+ },
+ "Cravatta disegno microfiore {c}": {
+  "es": "Corbata con microflores {c}",
+  "g": "f"
+ },
+ "Cravatta disegno ovale {c}": {
+  "es": "Corbata con diseño de óvalos {c}",
+  "g": "f"
+ },
+ "Cravatta disegno sfera {c}": {
+  "es": "Corbata con diseño de esferas {c}",
+  "g": "f"
+ },
+ "Cravatta fantasia cerchio {c}": {
+  "es": "Corbata con círculos {c}",
+  "g": "f"
+ },
+ "Cravatta fantasia fiore {c}": {
+  "es": "Corbata con flores {c}",
+  "g": "f"
+ },
+ "Cravatta fantasia {c}": {
+  "es": "Corbata estampada {c}",
+  "g": "f"
+ },
+ "Cravatta herringbone stampa cerchio {c}": {
+  "es": "Corbata en espiga con círculos {c}",
+  "g": "f"
+ },
+ "Cravatta jacquard disegno cashmere {c}": {
+  "es": "Corbata jacquard cachemira {c}",
+  "g": "f"
+ },
+ "Cravatta jacquard fantasia {c}": {
+  "es": "Corbata jacquard estampada {c}",
+  "g": "f"
+ },
+ "Cravatta jacquard micro fantasia {c}": {
+  "es": "Corbata jacquard con microdiseño {c}",
+  "g": "f"
+ },
+ "Cravatta jacquard micro fiore {c}": {
+  "es": "Corbata jacquard con microflores {c}",
+  "g": "f"
+ },
+ "Cravatta jacquard regimental {c}": {
+  "es": "Corbata jacquard regimental {c}",
+  "g": "f"
+ },
+ "Cravatta micro fantasia {c}": {
+  "es": "Corbata con microdiseño {c}",
+  "g": "f"
+ },
+ "Cravatta micro point {c}": {
+  "es": "Corbata micro point {c}",
+  "g": "f"
+ },
+ "Cravatta micro rombi {c}": {
+  "es": "Corbata con micro rombos {c}",
+  "g": "f"
+ },
+ "Cravatta microfantasia {c}": {
+  "es": "Corbata con microdiseño {c}",
+  "g": "f"
+ },
+ "Cravatta misto lino {c}": {
+  "es": "Corbata de mezcla de lino {c}",
+  "g": "f"
+ },
+ "Cravatta punta spillo {c}": {
+  "es": "Corbata punta de alfiler {c}",
+  "g": "f"
+ },
+ "Cravatta sallia {c}": {
+  "es": "Corbata de sarga {c}",
+  "g": "f"
+ },
+ "Felpa manica raglan {c}": {
+  "es": "Sudadera manga raglán {c}",
+  "g": "f"
+ },
+ "Gemelli nodo {c}": {
+  "es": "Gemelos de nudo {c}",
+  "g": "m",
+  "pl": true
+ },
+ "Giacca Galles regular {c}": {
+  "es": "Saco príncipe de Gales regular {c}",
+  "g": "m"
+ },
+ "Giacca Galles {c}": {
+  "es": "Saco príncipe de Gales {c}",
+  "g": "m"
+ },
+ "Giacca Herringbone \"Contemporary\" {c}": {
+  "es": "Saco en espiga “Contemporary” {c}",
+  "g": "m"
+ },
+ "Giacca Herringbone jersey {c}": {
+  "es": "Saco de jersey en espiga {c}",
+  "g": "m"
+ },
+ "Giacca Herringbone {c}": {
+  "es": "Saco en espiga {c}",
+  "g": "m"
+ },
+ "Giacca Principe di Galles {c} slim": {
+  "es": "Saco príncipe de Gales {c} slim",
+  "g": "m"
+ },
+ "Giacca armaturata tinto capo {c} slim": {
+  "es": "Saco texturizado teñido en prenda {c} slim",
+  "g": "m"
+ },
+ "Giacca armaturata {c}": {
+  "es": "Saco texturizado {c}",
+  "g": "m"
+ },
+ "Giacca armaturata {c} slim": {
+  "es": "Saco texturizado {c} slim",
+  "g": "m"
+ },
+ "Giacca classica regular {c}": {
+  "es": "Saco clásico regular {c}",
+  "g": "m"
+ },
+ "Giacca classica royal (Copy)": {
+  "es": "Saco clásico {c}",
+  "g": "m"
+ },
+ "Giacca classica {c}": {
+  "es": "Saco clásico {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto armaturata {c}": {
+  "es": "Saco cruzado texturizado {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto blu (Copy)": {
+  "es": "Saco cruzado {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto classica {c}": {
+  "es": "Saco cruzado clásico {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto effetto {c}": {
+  "es": "Saco cruzado efecto denim {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto gessata {c}": {
+  "es": "Saco cruzado a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto relaxed {c}": {
+  "es": "Saco cruzado relaxed {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto saia {c}": {
+  "es": "Saco cruzado de sarga {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto tela melange {c}": {
+  "es": "Saco cruzado de tela jaspeada {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto tela {c}": {
+  "es": "Saco cruzado de tela {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto twill indigo {c}": {
+  "es": "Saco cruzado de sarga índigo {c}",
+  "g": "m"
+ },
+ "Giacca doppiopetto {c}": {
+  "es": "Saco cruzado {c}",
+  "g": "m"
+ },
+ "Giacca effetto flanella {c}": {
+  "es": "Saco efecto franela {c}",
+  "g": "m"
+ },
+ "Giacca effetto {c}": {
+  "es": "Saco efecto denim {c}",
+  "g": "m"
+ },
+ "Giacca fantasia jersey {c}": {
+  "es": "Saco de jersey con diseño {c}",
+  "g": "m"
+ },
+ "Giacca finestrata {c}": {
+  "es": "Saco a cuadros ventana {c}",
+  "g": "m"
+ },
+ "Giacca galles {c}": {
+  "es": "Saco príncipe de Gales {c}",
+  "g": "m"
+ },
+ "Giacca gessata regular {c}": {
+  "es": "Saco a rayas diplomáticas regular {c}",
+  "g": "m"
+ },
+ "Giacca gessata {c}": {
+  "es": "Saco a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Giacca in cotone stretch {c}": {
+  "es": "Saco de algodón elástico {c}",
+  "g": "m"
+ },
+ "Giacca in grisaglia regular {c}": {
+  "es": "Saco de grisalla regular {c}",
+  "g": "m"
+ },
+ "Giacca in grisaglia {c}": {
+  "es": "Saco de grisalla {c}",
+  "g": "m"
+ },
+ "Giacca in jersey gessata {c}": {
+  "es": "Saco de jersey a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Giacca in jersey stretch {c}": {
+  "es": "Saco de jersey elástico {c}",
+  "g": "m"
+ },
+ "Giacca in maglia costa inglese {c}": {
+  "es": "Saco de punto inglés {c}",
+  "g": "m"
+ },
+ "Giacca jersey Herringbone {c}": {
+  "es": "Saco de jersey en espiga {c}",
+  "g": "m"
+ },
+ "Giacca jersey gessata {c}": {
+  "es": "Saco de jersey a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Giacca jersey operata {c}": {
+  "es": "Saco de jersey labrado {c}",
+  "g": "m"
+ },
+ "Giacca jersey tecnico {c} slim": {
+  "es": "Saco de jersey técnico {c} slim",
+  "g": "m"
+ },
+ "Giacca mano cardata \"Contemporary\" {c}": {
+  "es": "Saco de tacto cardado “Contemporary” {c}",
+  "g": "m"
+ },
+ "Giacca melange {c}": {
+  "es": "Saco jaspeado {c}",
+  "g": "m"
+ },
+ "Giacca misto lino Herringbone {c}": {
+  "es": "Saco en espiga de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Giacca misto lino armaturata {c}": {
+  "es": "Saco texturizado de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Giacca misto lino fiammata {c}": {
+  "es": "Saco flameado de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Giacca misto lino gessata {c}": {
+  "es": "Saco a rayas diplomáticas de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Giacca misto lino overcheck {c}": {
+  "es": "Saco overcheck de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Giacca misto lino {c}": {
+  "es": "Saco de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Giacca occhio di pernice regular {c}": {
+  "es": "Saco ojo de perdiz regular {c}",
+  "g": "m"
+ },
+ "Giacca occhio di pernice {c}": {
+  "es": "Saco ojo de perdiz {c}",
+  "g": "m"
+ },
+ "Giacca overcheck {c}": {
+  "es": "Saco overcheck {c}",
+  "g": "m"
+ },
+ "Giacca pied de poule {c}": {
+  "es": "Saco pata de gallo {c}",
+  "g": "m"
+ },
+ "Giacca principe di galles {c}": {
+  "es": "Saco príncipe de Gales {c}",
+  "g": "m"
+ },
+ "Giacca stretch armaturata {c}": {
+  "es": "Saco elástico texturizado {c}",
+  "g": "m"
+ },
+ "Giacca tecnica stretch \"Contemporary\" {c}": {
+  "es": "Saco técnico elástico “Contemporary” {c}",
+  "g": "m"
+ },
+ "Giacca tela armaturata {c}": {
+  "es": "Saco de tela texturizada {c}",
+  "g": "m"
+ },
+ "Giacca tela fiammata {c}": {
+  "es": "Saco de tela flameada {c}",
+  "g": "m"
+ },
+ "Giacca tela melange {c}": {
+  "es": "Saco de tela jaspeada {c}",
+  "g": "m"
+ },
+ "Giacca trama punto a spillo {c} slim": {
+  "es": "Saco punta de alfiler {c} slim",
+  "g": "m"
+ },
+ "Gilet Herringbone {c}": {
+  "es": "Gilet en espiga {c}",
+  "g": "m"
+ },
+ "Gilet classico blu (Copy)": {
+  "es": "Gilet clásico {c}",
+  "g": "m"
+ },
+ "Gilet classico {c}": {
+  "es": "Gilet clásico {c}",
+  "g": "m"
+ },
+ "Gilet effetto {c}": {
+  "es": "Gilet efecto denim {c}",
+  "g": "m"
+ },
+ "Gilet overcheck {c}": {
+  "es": "Gilet overcheck {c}",
+  "g": "m"
+ },
+ "Giubbotto corto Herringbone {c}": {
+  "es": "Chaqueta corta en espiga {c}",
+  "g": "f"
+ },
+ "Giubbotto corto collo camicia {c}": {
+  "es": "Chaqueta corta con cuello camisero {c}",
+  "g": "f"
+ },
+ "Giubbotto corto {c}": {
+  "es": "Chaqueta corta {c}",
+  "g": "f"
+ },
+ "Giubbotto misto lino {c} \"Volume\"": {
+  "es": "Chaqueta de mezcla de lino {c} “Volume”",
+  "g": "f"
+ },
+ "Maglia dolcevita basic {c}": {
+  "es": "Suéter cuello alto básico {c}",
+  "g": "m"
+ },
+ "Maglia girocollo armaturata melange {c}": {
+  "es": "Suéter cuello redondo texturizado jaspeado {c}",
+  "g": "m"
+ },
+ "Maglia girocollo armaturata {c}": {
+  "es": "Suéter cuello redondo texturizado {c}",
+  "g": "m"
+ },
+ "Maglia girocollo basic in cotone {c}": {
+  "es": "Suéter cuello redondo básico de algodón {c}",
+  "g": "m"
+ },
+ "Maglia girocollo basic {c}": {
+  "es": "Suéter cuello redondo básico {c}",
+  "g": "m"
+ },
+ "Maglia girocollo chicco di riso {c}": {
+  "es": "Suéter cuello redondo punto arroz {c}",
+  "g": "m"
+ },
+ "Maglia girocollo chicco riso {c}": {
+  "es": "Suéter cuello redondo punto arroz {c}",
+  "g": "m"
+ },
+ "Maglia girocollo costa piatta {c}": {
+  "es": "Suéter cuello redondo canalé plano {c}",
+  "g": "m"
+ },
+ "Maglia girocollo costina vanisè {c}": {
+  "es": "Suéter cuello redondo canalé vanisé {c}",
+  "g": "m"
+ },
+ "Maglia girocollo effetto melange {c}": {
+  "es": "Suéter cuello redondo jaspeado {c}",
+  "g": "m"
+ },
+ "Maglia girocollo manica corta in cotone {c}": {
+  "es": "Suéter cuello redondo manga corta de algodón {c}",
+  "g": "m"
+ },
+ "Maglia girocollo misto lino {c}": {
+  "es": "Suéter cuello redondo de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Maglia misto lino armaturata {c}": {
+  "es": "Suéter texturizado de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Maglia misto lino chester {c}": {
+  "es": "Suéter chester de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Maglia misto lino girocollo {c}": {
+  "es": "Suéter cuello redondo de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Mocassino college {c}": {
+  "es": "Mocasín college {c}",
+  "g": "m"
+ },
+ "Mocassino con nappine {c}": {
+  "es": "Mocasín con borlas {c}",
+  "g": "m"
+ },
+ "Mocassino scamosciato bocca di leone {c}": {
+  "es": "Mocasín de gamuza con antifaz {c}",
+  "g": "m"
+ },
+ "Mocassino scamosciato {c}": {
+  "es": "Mocasín de gamuza {c}",
+  "g": "m"
+ },
+ "OCCHIALI DA SOLE TURTLE": {
+  "es": "Gafas de sol carey",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali blu mod. \"Portofino\"": {
+  "es": "Gafas de sol azules modelo “Portofino”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali ghiaccio mod. \"Porto Cervo\"": {
+  "es": "Gafas de sol hielo modelo “Porto Cervo”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali gialli mod. \"Capri\"": {
+  "es": "Gafas de sol amarillas modelo “Capri”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali grigi mod. \"Ravello\"": {
+  "es": "Gafas de sol grises modelo “Ravello”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali miele mod. \"Noto\"": {
+  "es": "Gafas de sol miel modelo “Noto”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali miele mod. \"Portofino\"": {
+  "es": "Gafas de sol miel modelo “Portofino”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali neri mod. \"Taormina\"": {
+  "es": "Gafas de sol negras modelo “Taormina”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali tartarugati mod. \"Panarea\"": {
+  "es": "Gafas de sol carey modelo “Panarea”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali tartarugati mod. \"Positano\"": {
+  "es": "Gafas de sol carey modelo “Positano”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali tartarugati mod. \"Sorrento\"": {
+  "es": "Gafas de sol carey modelo “Sorrento”",
+  "g": "f",
+  "pl": true
+ },
+ "Occhiali verdi mod. \"Salina\"": {
+  "es": "Gafas de sol verdes modelo “Salina”",
+  "g": "f",
+  "pl": true
+ },
+ "Overshirt in cotone {c}": {
+  "es": "Sobrecamisa de algodón {c}",
+  "g": "f"
+ },
+ "Overshirt jersey {c}": {
+  "es": "Sobrecamisa de jersey {c}",
+  "g": "f"
+ },
+ "Overshirt misto lino {c} \"Volume\"": {
+  "es": "Sobrecamisa de mezcla de lino {c} “Volume”",
+  "g": "f"
+ },
+ "Pantalaccio in jersey gessato {c}": {
+  "es": "Pantalón con cordón de jersey a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Pantalaccio melange {c}": {
+  "es": "Pantalón con cordón jaspeado {c}",
+  "g": "m"
+ },
+ "Pantalaccio misto lino {c}": {
+  "es": "Pantalón con cordón de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Pantalaccio tela melange {c}": {
+  "es": "Pantalón con cordón de tela jaspeada {c}",
+  "g": "m"
+ },
+ "Pantalaccio tela paracadute {c}": {
+  "es": "Pantalón con cordón de tela paracaídas {c}",
+  "g": "m"
+ },
+ "Pantaloni 5 tasche gabardina {c}": {
+  "es": "Pantalón 5 bolsillos de gabardina {c}",
+  "g": "m"
+ },
+ "Pantaloni 5 tasche {c}": {
+  "es": "Pantalón 5 bolsillos {c}",
+  "g": "m"
+ },
+ "Pantaloni Galles regular {c}": {
+  "es": "Pantalón príncipe de Gales regular {c}",
+  "g": "m"
+ },
+ "Pantaloni Galles {c}": {
+  "es": "Pantalón príncipe de Gales {c}",
+  "g": "m"
+ },
+ "Pantaloni Herringbone \"Contemporary\" {c}": {
+  "es": "Pantalón en espiga “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni Herringbone in cotone CMIA {c}": {
+  "es": "Pantalón en espiga de algodón CmiA {c}",
+  "g": "m"
+ },
+ "Pantaloni Herringbone {c}": {
+  "es": "Pantalón en espiga {c}",
+  "g": "m"
+ },
+ "Pantaloni Principe di Galles {c} slim": {
+  "es": "Pantalón príncipe de Gales {c} slim",
+  "g": "m"
+ },
+ "Pantaloni armaturati {c}": {
+  "es": "Pantalón texturizado {c}",
+  "g": "m"
+ },
+ "Pantaloni armaturati {c} slim": {
+  "es": "Pantalón texturizado {c} slim",
+  "g": "m"
+ },
+ "Pantaloni cavalry straight fit \"Contemporary\" {c}": {
+  "es": "Pantalón cavalry straight fit “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni cavalry {c}": {
+  "es": "Pantalón cavalry {c}",
+  "g": "m"
+ },
+ "Pantaloni chino armaturato {c}": {
+  "es": "Pantalón chino texturizado {c}",
+  "g": "m"
+ },
+ "Pantaloni chino gesso": {
+  "es": "Pantalón chino {c}",
+  "g": "m"
+ },
+ "Pantaloni chino light {c}": {
+  "es": "Pantalón chino ligero {c}",
+  "g": "m"
+ },
+ "Pantaloni chino {c}": {
+  "es": "Pantalón chino {c}",
+  "g": "m"
+ },
+ "Pantaloni classici con pinces {c}": {
+  "es": "Pantalón clásico con pinzas {c}",
+  "g": "m"
+ },
+ "Pantaloni classici {c}": {
+  "es": "Pantalón clásico {c}",
+  "g": "m"
+ },
+ "Pantaloni denim chino {c}": {
+  "es": "Pantalón chino denim {c}",
+  "g": "m"
+ },
+ "Pantaloni doppia pinces \"Contemporary\" {c}": {
+  "es": "Pantalón de doble pinza “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni doppia pinces straight \"Contemporary\" {c}": {
+  "es": "Pantalón recto de doble pinza “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni doppia pinces {c}": {
+  "es": "Pantalón de doble pinza {c}",
+  "g": "m"
+ },
+ "Pantaloni effetto flanella {c}": {
+  "es": "Pantalón efecto franela {c}",
+  "g": "m"
+ },
+ "Pantaloni effetto {c}": {
+  "es": "Pantalón efecto denim {c}",
+  "g": "m"
+ },
+ "Pantaloni finestrati {c}": {
+  "es": "Pantalón a cuadros ventana {c}",
+  "g": "m"
+ },
+ "Pantaloni galles {c}": {
+  "es": "Pantalón príncipe de Gales {c}",
+  "g": "m"
+ },
+ "Pantaloni gessati regular {c}": {
+  "es": "Pantalón a rayas diplomáticas regular {c}",
+  "g": "m"
+ },
+ "Pantaloni gessati {c}": {
+  "es": "Pantalón a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Pantaloni in grisaglia regular {c}": {
+  "es": "Pantalón de grisalla regular {c}",
+  "g": "m"
+ },
+ "Pantaloni in grisaglia {c}": {
+  "es": "Pantalón de grisalla {c}",
+  "g": "m"
+ },
+ "Pantaloni in jersey stretch {c}": {
+  "es": "Pantalón de jersey elástico {c}",
+  "g": "m"
+ },
+ "Pantaloni jersey \"Contemporary\" {c}": {
+  "es": "Pantalón de jersey “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni jersey gessati {c}": {
+  "es": "Pantalón de jersey a rayas diplomáticas {c}",
+  "g": "m"
+ },
+ "Pantaloni jersey stretch {c}": {
+  "es": "Pantalón de jersey elástico {c}",
+  "g": "m"
+ },
+ "Pantaloni jersey tecnico {c} slim": {
+  "es": "Pantalón de jersey técnico {c} slim",
+  "g": "m"
+ },
+ "Pantaloni jersey {c} DNJ": {
+  "es": "Pantalón de jersey {c} DNJ",
+  "g": "m"
+ },
+ "Pantaloni mano cardata \"Contemporary\" {c}": {
+  "es": "Pantalón de tacto cardado “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni melange {c}": {
+  "es": "Pantalón jaspeado {c}",
+  "g": "m"
+ },
+ "Pantaloni misto lino Herringbone {c}": {
+  "es": "Pantalón en espiga de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Pantaloni misto lino fiammati {c}": {
+  "es": "Pantalón flameado de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Pantaloni misto lino gessati {c}": {
+  "es": "Pantalón a rayas diplomáticas de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Pantaloni misto lino {c}": {
+  "es": "Pantalón de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Pantaloni misto lino {c} \"Volume\"": {
+  "es": "Pantalón de mezcla de lino {c} “Volume”",
+  "g": "m"
+ },
+ "Pantaloni occhio di pernice regular {c}": {
+  "es": "Pantalón ojo de perdiz regular {c}",
+  "g": "m"
+ },
+ "Pantaloni occhio di pernice {c}": {
+  "es": "Pantalón ojo de perdiz {c}",
+  "g": "m"
+ },
+ "Pantaloni overcheck {c}": {
+  "es": "Pantalón overcheck {c}",
+  "g": "m"
+ },
+ "Pantaloni pied de poule {c}": {
+  "es": "Pantalón pata de gallo {c}",
+  "g": "m"
+ },
+ "Pantaloni principe di galles {c}": {
+  "es": "Pantalón príncipe de Gales {c}",
+  "g": "m"
+ },
+ "Pantaloni saia {c}": {
+  "es": "Pantalón de sarga {c}",
+  "g": "m"
+ },
+ "Pantaloni straight fit in tela {c}": {
+  "es": "Pantalón straight fit de tela {c}",
+  "g": "m"
+ },
+ "Pantaloni straight {c}": {
+  "es": "Pantalón recto {c}",
+  "g": "m"
+ },
+ "Pantaloni tecnici stretch \"Contemporary\" {c}": {
+  "es": "Pantalón técnico elástico “Contemporary” {c}",
+  "g": "m"
+ },
+ "Pantaloni tela armaturati {c}": {
+  "es": "Pantalón de tela texturizada {c}",
+  "g": "m"
+ },
+ "Pantaloni tela fiammata {c}": {
+  "es": "Pantalón de tela flameada {c}",
+  "g": "m"
+ },
+ "Pantaloni tela melange {c}": {
+  "es": "Pantalón de tela jaspeada {c}",
+  "g": "m"
+ },
+ "Pantaloni trama punto a spillo {c} slim": {
+  "es": "Pantalón punta de alfiler {c} slim",
+  "g": "m"
+ },
+ "Pantaloni {c}": {
+  "es": "Pantalón {c}",
+  "g": "m"
+ },
+ "Papillon satin {c}": {
+  "es": "Corbatín de satén {c}",
+  "g": "m"
+ },
+ "Pashmina disegno cashmere {c}": {
+  "es": "Pashmina con diseño cachemira {c}",
+  "g": "f"
+ },
+ "Pashmina macro fantasia {c}": {
+  "es": "Pashmina estampado grande {c}",
+  "g": "f"
+ },
+ "Pochette bianca con bordino a contrasto {c}": {
+  "es": "Pañuelo de bolsillo blanco con ribete {c}",
+  "g": "m"
+ },
+ "Pochette disegno cashmere {c}": {
+  "es": "Pañuelo de bolsillo cachemira {c}",
+  "g": "m"
+ },
+ "Pochette disegno cerchi {c}": {
+  "es": "Pañuelo de bolsillo con círculos {c}",
+  "g": "m"
+ },
+ "Pochette disegno geometrico {c}": {
+  "es": "Pañuelo de bolsillo geométrico {c}",
+  "g": "m"
+ },
+ "Pochette disegno rombi {c}": {
+  "es": "Pañuelo de bolsillo con rombos {c}",
+  "g": "m"
+ },
+ "Pochette fantasia cashmere {c}": {
+  "es": "Pañuelo de bolsillo cachemira {c}",
+  "g": "m"
+ },
+ "Pochette fantasia geometrica {c}": {
+  "es": "Pañuelo de bolsillo geométrico {c}",
+  "g": "m"
+ },
+ "Pochette melange {c}": {
+  "es": "Pañuelo de bolsillo jaspeado {c}",
+  "g": "m"
+ },
+ "Pochette micro fantasia {c}": {
+  "es": "Pañuelo de bolsillo con microdiseño {c}",
+  "g": "m"
+ },
+ "Pochette profili a contrasto {c}": {
+  "es": "Pañuelo de bolsillo con ribetes en contraste {c}",
+  "g": "m"
+ },
+ "Polo in jersey effetto micro riga {c}": {
+  "es": "Polo de jersey con microrraya {c}",
+  "g": "m"
+ },
+ "Polo in maglia armaturata {c}": {
+  "es": "Polo de punto texturizado {c}",
+  "g": "m"
+ },
+ "Polo in maglia armaturata {c} \"Volume\"": {
+  "es": "Polo de punto texturizado {c} “Volume”",
+  "g": "m"
+ },
+ "Polo in maglia basic in cotone {c}": {
+  "es": "Polo de punto básico de algodón {c}",
+  "g": "m"
+ },
+ "Polo in maglia collo aperto armaturata {c}": {
+  "es": "Polo de punto texturizado cuello abierto {c}",
+  "g": "m"
+ },
+ "Polo in maglia collo aperto costa piatta {c}": {
+  "es": "Polo de punto canalé cuello abierto {c}",
+  "g": "m"
+ },
+ "Polo in maglia collo aperto {c}": {
+  "es": "Polo de punto cuello abierto {c}",
+  "g": "m"
+ },
+ "Polo in maglia con bottoni {c}": {
+  "es": "Polo de punto con botones {c}",
+  "g": "m"
+ },
+ "Polo in maglia costa piatta melange {c}": {
+  "es": "Polo de punto canalé jaspeado {c}",
+  "g": "m"
+ },
+ "Polo in maglia costa piatta {c}": {
+  "es": "Polo de punto canalé plano {c}",
+  "g": "m"
+ },
+ "Polo in maglia doppia costina {c}": {
+  "es": "Polo de punto doble canalé {c}",
+  "g": "m"
+ },
+ "Polo in maglia misto lino {c}": {
+  "es": "Polo de punto de mezcla de lino {c}",
+  "g": "m"
+ },
+ "Polo in maglia punto dadino {c}": {
+  "es": "Polo de punto dado {c}",
+  "g": "m"
+ },
+ "Polo in maglia punto pannocchia {c}": {
+  "es": "Polo de punto mazorca {c}",
+  "g": "m"
+ },
+ "Polo in maglia {c}": {
+  "es": "Polo de punto {c}",
+  "g": "m"
+ },
+ "Polo jersey armaturata {c}": {
+  "es": "Polo de jersey texturizado {c}",
+  "g": "m"
+ },
+ "Polo misto lino collo aperto {c}": {
+  "es": "Polo de mezcla de lino cuello abierto {c}",
+  "g": "m"
+ },
+ "Polo piquet stretch con collo camicia {c}": {
+  "es": "Polo piqué elástico con cuello camisero {c}",
+  "g": "m"
+ },
+ "Portafoglio in saffiano {c}": {
+  "es": "Billetera saffiano {c}",
+  "g": "f"
+ },
+ "Scarpa classica derby {c}": {
+  "es": "Zapato derby clásico {c}",
+  "g": "m"
+ },
+ "Sneakers in ecopelle {c}": {
+  "es": "Sneakers de piel sintética {c}",
+  "g": "m",
+  "pl": true
+ },
+ "T-shirt armaturata {c}": {
+  "es": "Camiseta texturizada {c}",
+  "g": "f"
+ },
+ "T-shirt basic in cotone jersey {c}": {
+  "es": "Camiseta básica de jersey de algodón {c}",
+  "g": "f"
+ },
+ "T-shirt basic in cotone leggero {c}": {
+  "es": "Camiseta básica de algodón ligero {c}",
+  "g": "f"
+ },
+ "T-shirt basic in cotone {c}": {
+  "es": "Camiseta básica de algodón {c}",
+  "g": "f"
+ },
+ "T-shirt basic {c}": {
+  "es": "Camiseta básica {c}",
+  "g": "f"
+ },
+ "T-shirt in cotone interlock {c}": {
+  "es": "Camiseta de algodón interlock {c}",
+  "g": "f"
+ },
+ "T-shirt in cotone leggero {c} DNJ": {
+  "es": "Camiseta de algodón ligero {c} DNJ",
+  "g": "f"
+ },
+ "T-shirt in maglia armaturata {c}": {
+  "es": "Camiseta de punto texturizado {c}",
+  "g": "f"
+ },
+ "T-shirt in maglia armaturata {c} DNJ": {
+  "es": "Camiseta de punto texturizado {c} DNJ",
+  "g": "f"
+ },
+ "T-shirt in maglia basic in cotone {c}": {
+  "es": "Camiseta de punto básica de algodón {c}",
+  "g": "f"
+ },
+ "T-shirt in maglia {c}": {
+  "es": "Camiseta de punto {c}",
+  "g": "f"
+ },
+ "T-shirt jersey raglan {c}": {
+  "es": "Camiseta raglán de jersey {c}",
+  "g": "f"
+ },
+ "T-shirt misto lino {c} \"Volume\"": {
+  "es": "Camiseta de mezcla de lino {c} “Volume”",
+  "g": "f"
+ },
+ "T-shirt piquet armaturata {c}": {
+  "es": "Camiseta de piqué texturizado {c}",
+  "g": "f"
+ },
+ "T-shirt piquet {c}": {
+  "es": "Camiseta de piqué {c}",
+  "g": "f"
+ },
+ "Trench corto {c}": {
+  "es": "Trench corto {c}",
+  "g": "m"
+ },
+ "Trench leggero tecnico {c}": {
+  "es": "Trench ligero técnico {c}",
+  "g": "m"
+ },
+ "Zaino ecopelle {c}": {
+  "es": "Mochila de piel sintética {c}",
+  "g": "f"
+ }
+}
