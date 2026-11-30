@@ -1,9 +1,11 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { Carousel } from '@/components/Carousel';
 import { HeroVideo } from '@/components/HeroVideo';
 import { Newsletter } from '@/components/Newsletter';
 import { SetupNotice } from '@/components/SetupNotice';
 import { ProductCard } from '@/components/ProductCard';
+import { HOME_IMAGES, tileImage } from '@/config/home';
 import { STORE, freeShippingText, storeAddress } from '@/config/store';
 import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } from '@/lib/catalog';
 
@@ -66,8 +68,8 @@ export default async function Home() {
 
       {/* EDITORIAL 2-UP */}
       <section className="grid gap-2 p-2 md:grid-cols-2">
-        <Editorial href="/coleccion/blazers" bg="#3A3936" eyebrow="Nuevas proporciones" title="Blazers" cta="Descubre el fit" />
-        <Editorial href="/coleccion/trajes" bg="#4A4A47" eyebrow="Sastrería para la ciudad" title="Back to office" cta="Ver la colección" />
+        <Editorial href="/coleccion/blazers" bg="#3A3936" image={HOME_IMAGES.editorialBlazers} eyebrow="Nuevas proporciones" title="Blazers" cta="Descubre el fit" />
+        <Editorial href="/coleccion/pantalones" bg="#4A4A47" image={HOME_IMAGES.editorialOffice} eyebrow="Sastrería para la ciudad" title="Back to office" cta="Ver la colección" />
       </section>
 
       {tiles.length > 0 && (
@@ -76,7 +78,11 @@ export default async function Home() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {tiles.map(c => (
               <Link key={c.slug} href={`/coleccion/${c.slug}`} className="flex flex-col gap-3">
-                <div className="flex aspect-[4/5] items-center justify-center bg-photo"><span className="ph">Foto 4:5</span></div>
+                <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-photo">
+                  {tileImage(c.slug)
+                    ? <img src={tileImage(c.slug)!} alt={c.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]" />
+                    : <span className="ph">Foto 4:5</span>}
+                </div>
                 <span className="text-center text-xs font-semibold uppercase tracking-[0.16em]">{c.title}</span>
               </Link>
             ))}
@@ -132,13 +138,17 @@ function SeeAll({ href }: { href: string }) {
   );
 }
 
-function Editorial({ href, bg, eyebrow, title, cta }: { href: string; bg: string; eyebrow: string; title: string; cta: string }) {
+function Editorial({ href, bg, image, eyebrow, title, cta }: { href: string; bg: string; image?: string; eyebrow: string; title: string; cta: string }) {
   return (
-    <Link href={href} className="relative flex h-[560px] flex-col justify-end p-8 text-white md:h-[760px] md:p-10" style={{ background: bg }}>
-      <span className="ph-dark absolute inset-x-0 top-1/2 text-center">Foto editorial vertical 4:5</span>
-      <span className="text-xs font-semibold uppercase tracking-[0.2em]">{eyebrow}</span>
-      <span className="display mt-3 text-[clamp(40px,5vw,72px)] leading-none">{title}</span>
-      <span className="link-u mt-6 self-start">{cta}</span>
+    <Link href={href} className="group relative flex h-[560px] flex-col justify-end overflow-hidden p-8 text-white md:h-[760px] md:p-10" style={{ background: bg }}>
+      {image
+        ? <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]" />
+        : <span className="ph-dark absolute inset-x-0 top-1/2 text-center">Foto editorial vertical 4:5</span>}
+      {/* light studio photos: darken the bottom so the white text reads */}
+      {image && <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />}
+      <span className="relative text-xs font-semibold uppercase tracking-[0.2em]">{eyebrow}</span>
+      <span className="display relative mt-3 text-[clamp(40px,5vw,72px)] leading-none">{title}</span>
+      <span className="link-u relative mt-6 self-start">{cta}</span>
     </Link>
   );
 }
