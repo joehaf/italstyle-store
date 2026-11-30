@@ -44,6 +44,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, url: link.url, order: order.id });
   } catch (e) {
     console.error('[checkout]', e);
-    return fail(['No pudimos iniciar el pago. Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.'], 502);
+    // Short code for support (no secrets): DB = saving the order, PF-<n> = PagueloFácil's answer.
+    const msg = String(e instanceof Error ? e.message : e);
+    const code = msg.startsWith('insert order') ? 'DB' : (/PagueloFácil link: (\S+)/.exec(msg)?.[1] ?? 'X').replace(/^/, 'PF-');
+    return NextResponse.json({
+      ok: false, code,
+      errors: [`No pudimos iniciar el pago (código ${code}). Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.`],
+    }, { status: 502 });
   }
 }
