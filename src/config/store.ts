@@ -16,6 +16,11 @@ export const STORE = {
   whatsapp: '50768839262',
   /** Free shipping from this amount (USD). null hides the promise everywhere. */
   freeShippingFrom: 150 as number | null,
+  /**
+   * Home delivery cost (USD) for card orders below freeShippingFrom.
+   * null = below that amount, card orders are pickup-only (WhatsApp still works).
+   */
+  shippingFee: null as number | null,
   store: {
     name: 'Multiplaza Pacific',
     unit: 'Segundo piso, al lado de Crocs',

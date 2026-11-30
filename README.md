@@ -68,10 +68,40 @@ the slide-out menu and cart drawer.
    - `SUPABASE_URL`: same project URL as the sync
    - `SUPABASE_ANON_KEY`: Supabase → Project Settings → API Keys →
      **Publishable key** (`sb_publishable_...`) or legacy **`anon`** key
-   - optional `SITE_URL`, e.g. `https://danjohn.com.pa` (sitemap/robots)
+   - optional `SITE_URL`, e.g. `https://danjohn.com.pa` (sitemap/robots and
+     the address PagueloFácil returns customers to)
 3. Redeploy. Pages refresh their data every 5 minutes.
 
 The InterFuerza token and Fixie URL are **not** needed in Vercel.
+
+### Card payments (PagueloFácil)
+
+Customers pay on PagueloFácil's own secure page ("Enlace de Pago"); card
+numbers never reach this site. The "Pagar con tarjeta" button appears only
+when everything below is set.
+
+1. Run `supabase/migrations/0003_orders.sql` in the Supabase SQL editor
+   (creates the `orders` table, invisible to the public key).
+2. Vercel → Environment Variables (server-only, never `NEXT_PUBLIC_`):
+   - `PAGUELOFACIL_CCLW`: web code (CCLW) from PagueloFácil
+   - `PAGUELOFACIL_ACCESS_TOKEN`: API access token (used to verify payments)
+   - `PAGUELOFACIL_ENV`: `sandbox` while testing, `production` to charge real cards
+     (sandbox and production have **different** CCLW/token)
+   - `SUPABASE_SERVICE_ROLE_KEY`: same secret key as in GitHub; the website uses
+     it only to write orders
+3. Redeploy.
+4. Ask customerservice@paguelofacil.com to set the webhook URL to
+   `https://<your-domain>/api/pagos/paguelofacil` (backup confirmation if a
+   customer closes the browser before returning to the site).
+
+How an order works: `/checkout` → the server recalculates prices, stock and the
+3 x $119 discount from the catalog, saves the order (`DJ-1001`, `pending`) and
+asks PagueloFácil for a one-time payment link → the customer pays →
+PagueloFácil sends them to `/pedido/<id>` → the site looks the payment up in
+PagueloFácil's API and marks the order `paid` only if it is an approved charge
+of exactly that amount for that order. Paid orders: Supabase → Table editor →
+`orders` (or PagueloFácil's dashboard). Stock is not reserved; enter the sale in
+InterFuerza as usual.
 
 ### Run the website locally
 

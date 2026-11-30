@@ -12,7 +12,7 @@ import { money, whatsappUrl } from '@/config/store';
  * Cart drawer from the right. No payment gateway yet: "Enviar pedido" opens
  * WhatsApp with the order written out; staff confirm stock and payment there.
  */
-export function CartDrawer() {
+export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean }) {
   const { cartOpen, setCartOpen, cart, setQty } = useStore();
   const close = () => setCartOpen(false);
 
@@ -101,11 +101,16 @@ export function CartDrawer() {
                 </>
               )}
               <div className="flex justify-between text-sm"><span>Total</span><span>{money(total)}</span></div>
-              <a href={whatsappUrl(message())} target="_blank" rel="noopener" className="btn btn-dark btn-lg gap-2">
-                <WhatsAppIcon /> Enviar pedido por WhatsApp
+              {cardPayments && (
+                <Link href="/checkout" onClick={close} className="btn btn-dark btn-lg">Pagar con tarjeta</Link>
+              )}
+              <a href={whatsappUrl(message())} target="_blank" rel="noopener" className={`btn ${cardPayments ? 'btn-outline' : 'btn-dark'} btn-lg gap-2`}>
+                <WhatsAppIcon /> {cardPayments ? 'Pedir por WhatsApp' : 'Enviar pedido por WhatsApp'}
               </a>
               <p className="text-xs leading-relaxed text-muted">
-                Te confirmamos disponibilidad, entrega o retiro en tienda y forma de pago por WhatsApp.
+                {cardPayments
+                  ? 'Paga con tarjeta de forma segura con PagueloFácil, o envíanos tu pedido por WhatsApp y te confirmamos disponibilidad y forma de pago.'
+                  : 'Te confirmamos disponibilidad, entrega o retiro en tienda y forma de pago por WhatsApp.'}
               </p>
             </div>
           </>

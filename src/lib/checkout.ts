@@ -1,0 +1,80 @@
+/**
+ * Checkout maths, shared by the server (the only place prices count) and
+ * tests. Prices, stock and the 3 x $119 discount come from the catalog,
+ * never from what the browser sends.
+ */
+import { applyShirtPromo } from '@/config/promos';
+import { STORE } from '@/config/store';
+import type { Catalog } from './catalog-types';
+
+export interface CheckoutLine { slug: string; size: string; qty: number }
+export interface OrderItem { slug: string; name: string; styleCode: string; size: string; qty: number; price: number; category: string }
+export type Delivery = 'pickup' | 'shipping';
+
+export interface CustomerInput { name: string; email: string; phone: string; delivery: Delivery; address?: string; notes?: string }
+
+export interface PricedCart {
+  items: OrderItem[];
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+  errors: string[];
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Shipping cost for an order total (after discount); null = shipping not offered for it. */
+export function shippingFor(totalAfterDiscount: number, delivery: Delivery): number | null {
+  if (delivery === 'pickup') return 0;
+  const free = STORE.freeShippingFrom;
+  if (free != null && totalAfterDiscount >= free) return 0;
+  return STORE.shippingFee;
+}
+
+export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Delivery): PricedCart {
+  const errors: string[] = [];
+  const items: OrderItem[] = [];
+  for (const l of lines.slice(0, 30)) {
+    const qty = Math.min(9, Math.max(0, Math.floor(Number(l.qty) || 0)));
+    if (!qty) continue;
+    const p = catalog.products.find(x => x.slug === l.slug);
+    const size = p?.sizes.find(s => s.size === l.size);
+    if (!p || !size) { errors.push(`Un artículo de tu carrito ya no está disponible (${l.slug}, talla ${l.size}).`); continue; }
+    if (!size.inStock) { errors.push(`${p.name}, talla ${l.size}, se agotó.`); continue; }
+    items.push({ slug: p.slug, name: p.name, styleCode: p.styleCode, size: l.size, qty, price: p.price, category: p.category });
+  }
+  if (!items.length && !errors.length) errors.push('Tu carrito está vacío.');
+  const subtotal = r2(items.reduce((s, i) => s + i.price * i.qty, 0));
+  const { discount } = applyShirtPromo(items);
+  const afterDiscount = r2(subtotal - discount);
+  const ship = shippingFor(afterDiscount, delivery);
+  if (ship == null) {
+    errors.push(`El envío a domicilio está disponible en compras desde $${STORE.freeShippingFrom}. Elige retiro en tienda o escríbenos por WhatsApp.`);
+  }
+  const shipping = ship ?? 0;
+  const total = r2(afterDiscount + shipping);
+  if (items.length && total < 1) errors.push('El monto mínimo para pagar con tarjeta es $1.00.');
+  return { items, subtotal, discount, shipping, total, errors };
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Trimmed, length-limited customer data, or the list of problems. */
+export function validateCustomer(raw: Partial<Record<keyof CustomerInput, unknown>>): { value: CustomerInput | null; errors: string[] } {
+  const s = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
+  const value: CustomerInput = {
+    name: s(raw.name, 120),
+    email: s(raw.email, 160).toLowerCase(),
+    phone: s(raw.phone, 40),
+    delivery: raw.delivery === 'shipping' ? 'shipping' : 'pickup',
+    address: s(raw.address, 400) || undefined,
+    notes: s(raw.notes, 500) || undefined,
+  };
+  const errors: string[] = [];
+  if (value.name.length < 3) errors.push('Escribe tu nombre completo.');
+  if (!EMAIL.test(value.email)) errors.push('Revisa tu correo electrónico.');
+  if (value.phone.replace(/\D/g, '').length < 7) errors.push('Revisa tu número de teléfono.');
+  if (value.delivery === 'shipping' && (value.address ?? '').length < 8) errors.push('Escribe la dirección de entrega.');
+  return { value: errors.length ? null : value, errors };
+}

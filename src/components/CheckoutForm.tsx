@@ -1,0 +1,163 @@
+'use client';
+/* eslint-disable @next/next/no-img-element */
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { SHIRT_PROMO } from '@/config/promos';
+import { money } from '@/config/store';
+import type { PricedCart } from '@/lib/checkout';
+import { useStore } from './providers';
+
+type Delivery = 'pickup' | 'shipping';
+
+/**
+ * Customer details + order summary. Amounts shown come from the server
+ * (/api/checkout quote), the same calculation the order will be charged with.
+ * "Pagar" sends the customer to PagueloFácil's secure page.
+ */
+export function CheckoutForm({ pickup, freeShippingFrom, shippingFee }: {
+  pickup: string; freeShippingFrom: number | null; shippingFee: number | null;
+}) {
+  const { cart } = useStore();
+  const [delivery, setDelivery] = useState<Delivery>('pickup');
+  const [quote, setQuote] = useState<PricedCart | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  // The saved cart loads right after the first render; don't flash "empty" meanwhile.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLoaded(true), 0); return () => clearTimeout(t); }, []);
+  const lines = useMemo(() => cart.map(i => ({ slug: i.slug, size: i.size, qty: i.qty })), [cart]);
+  const key = JSON.stringify(lines) + delivery;
+
+  useEffect(() => {
+    if (!lines.length) { setQuote(null); return; }
+    let live = true;
+    fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quote: true, lines, delivery }) })
+      .then(r => r.json())
+      .then(j => { if (live) setQuote(j.ok ? j.quote : null); })
+      .catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrors([]);
+    setBusy(true);
+    const f = new FormData(e.currentTarget);
+    const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'notes'].map(k => [k, String(f.get(k) ?? '')]));
+    try {
+      const r = await fetch('/api/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer: { ...customer, delivery }, lines, website: String(f.get('website') ?? '') }),
+      });
+      const j = await r.json();
+      if (j.ok && j.url) { window.location.href = j.url; return; }
+      setErrors(j.errors ?? ['No pudimos iniciar el pago.']);
+    } catch {
+      setErrors(['No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.']);
+    }
+    setBusy(false);
+  };
+
+  if (!loaded) return <div className="min-h-[300px]" />;
+  if (!cart.length) {
+    return (
+      <div className="flex flex-col items-start gap-6">
+        <p className="m-0 text-[15px]">Tu carrito está vacío.</p>
+        <Link href="/coleccion/nuevos" className="btn btn-dark">Ver nuevos ingresos</Link>
+      </div>
+    );
+  }
+
+  const shippingNote = freeShippingFrom == null ? null
+    : shippingFee == null ? `Envío gratis en compras desde $${freeShippingFrom}.`
+    : `${money(shippingFee)} · gratis desde $${freeShippingFrom}.`;
+  const blocking = quote?.errors ?? [];
+
+  return (
+    <form onSubmit={submit} className="grid gap-10 md:grid-cols-[1fr_400px] md:gap-14">
+      <div className="flex flex-col gap-8">
+        <fieldset className="m-0 flex flex-col gap-5 border-0 p-0">
+          <legend className="label mb-5">Tus datos</legend>
+          <Field name="name" label="Nombre y apellido" autoComplete="name" />
+          <Field name="email" label="Correo electrónico" type="email" autoComplete="email" />
+          <Field name="phone" label="Teléfono / WhatsApp" type="tel" autoComplete="tel" />
+          {/* honeypot: hidden from people, bots fill it */}
+          <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+        </fieldset>
+
+        <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
+          <legend className="label mb-5">Entrega</legend>
+          <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Retiro en tienda · Gratis" text={pickup} />
+          <Choice checked={delivery === 'shipping'} onChange={() => setDelivery('shipping')} title="Envío a domicilio" text={shippingNote ?? 'Te contactamos para coordinar la entrega.'} />
+          {delivery === 'shipping' && (
+            <div className="pt-2"><Field name="address" label="Dirección completa (ciudad, barrio, calle, casa/apto)" autoComplete="street-address" /></div>
+          )}
+        </fieldset>
+
+        <Field name="notes" label="Notas del pedido (opcional)" required={false} />
+      </div>
+
+      <aside className="flex h-fit flex-col gap-5 bg-off p-6 md:sticky md:top-24">
+        <span className="label">Tu pedido</span>
+        <ul className="m-0 flex list-none flex-col gap-4 p-0">
+          {cart.map(i => (
+            <li key={`${i.slug}|${i.size}`} className="flex gap-3 text-[13px]">
+              <div className="relative aspect-[3/4] w-14 shrink-0 overflow-hidden bg-photo">
+                {i.image && <img src={i.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="leading-snug">{i.name}</span>
+                <span className="text-muted">Talla {i.size} · {i.qty} ud.</span>
+              </div>
+              <span>{money(i.price * i.qty)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
+          <Row label="Subtotal" value={quote ? money(quote.subtotal) : '…'} />
+          {!!quote?.discount && <Row label={`Promoción ${SHIRT_PROMO.label}`} value={`−${money(quote.discount)}`} sale />}
+          <Row label="Envío" value={!quote ? '…' : quote.shipping ? money(quote.shipping) : 'Gratis'} />
+          <div className="flex justify-between pt-2 text-base"><span>Total</span><span>{quote ? money(quote.total) : '…'}</span></div>
+        </div>
+        {[...blocking, ...errors].length > 0 && (
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px] font-semibold text-sale" role="alert">
+            {[...new Set([...blocking, ...errors])].map(e => <li key={e}>{e}</li>)}
+          </ul>
+        )}
+        <button type="submit" disabled={busy || !quote || blocking.length > 0} className="btn btn-dark btn-lg disabled:opacity-50">
+          {busy ? 'Abriendo pago seguro…' : `Pagar ${quote ? money(quote.total) : ''}`}
+        </button>
+        <p className="m-0 text-xs leading-relaxed text-muted">
+          Pagas en la página segura de PagueloFácil con tarjeta de crédito o débito (Visa, Mastercard). No guardamos los datos de tu tarjeta.
+        </p>
+      </aside>
+    </form>
+  );
+}
+
+function Field({ name, label, type = 'text', autoComplete, required = true }: { name: string; label: string; type?: string; autoComplete?: string; required?: boolean }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs text-muted">{label}</span>
+      <input name={name} type={type} required={required} autoComplete={autoComplete} className="input-line w-full" />
+    </label>
+  );
+}
+
+function Choice({ checked, onChange, title, text }: { checked: boolean; onChange: () => void; title: string; text: string }) {
+  return (
+    <label className={`flex cursor-pointer gap-3 border p-4 ${checked ? 'border-ink' : 'border-line'}`}>
+      <input type="radio" name="delivery" checked={checked} onChange={onChange} className="mt-1 accent-ink" />
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="text-[13px] text-muted">{text}</span>
+      </span>
+    </label>
+  );
+}
+
+function Row({ label, value, sale }: { label: string; value: string; sale?: boolean }) {
+  return <div className={`flex justify-between ${sale ? 'font-semibold text-sale' : 'text-muted'}`}><span>{label}</span><span>{value}</span></div>;
+}

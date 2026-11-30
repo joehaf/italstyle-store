@@ -11,6 +11,7 @@ import { Providers } from '@/components/providers';
 import { collectionPromo } from '@/config/promos';
 import { STORE } from '@/config/store';
 import { activeCollections, getCatalog } from '@/lib/catalog';
+import { cardPaymentsReady } from '@/lib/orders';
 import { COLLECTIONS, GROUPS } from '@/lib/naming';
 
 export const revalidate = 300;
@@ -50,7 +51,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <AnnouncementBar />
           <Header />
           <MenuDrawer groups={groups} />
-          <CartDrawer />
+          <CartDrawer cardPayments={cardPaymentsReady()} />
           <main id="main">{children}</main>
           <Footer />
         </Providers>
