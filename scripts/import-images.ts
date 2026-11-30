@@ -25,7 +25,8 @@ import { spanishName, type TitleEntry } from '../src/lib/images/names';
 import { buildIndex, matchProducts, sizedImageUrl, TIER_ORDER, type IfxVariantInfo, type ShopifyProduct, type Tier } from '../src/lib/images/match';
 import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { coreOf, titleCase } from '../src/lib/interfuerza/mapping';
-import { displayName } from '../src/lib/naming';
+import { manualImages } from '../src/config/manual-images';
+import { colorLabel, displayName } from '../src/lib/naming';
 import { createDb, selectAll } from '../src/lib/sync/db';
 
 const args = process.argv.slice(2);
@@ -157,6 +158,7 @@ async function main() {
   const rows: Array<Record<string, unknown>> = [];
   for (const p of products) {
     if (withImages.has(p.id)) continue;
+    if (manualImages(p.style_code, colorLabel(p.color))) continue;   // hand-picked photos (src/config/manual-images.ts)
     const m = matches.get(`${p.style_code}|${p.color}`);
     if (!m) continue;
     m.product.images.slice(0, MAX_IMAGES).forEach((url, i) => rows.push({

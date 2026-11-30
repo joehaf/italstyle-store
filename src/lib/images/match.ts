@@ -5,8 +5,10 @@
  *   sku      same SKU: Item_Number without the size = Shopify Variant SKU
  *   season   same model, fabric and colour, different season letter
  *            (XUTM54-1428-ARTBIANCO ↔ XUOM54-1428-ARTBIANCO)
- *   colour   same style code and colour, fabric unknown/different
+ *   colour   same style code and colour, fabric unknown/different; fabric
+ *            codes in FABRIC_ALIASES count as the same (CONG50-R300 ↔ CONG50-R330)
  */
+import { FABRIC_ALIASES } from '../../config/sync';
 
 export interface ShopifyProduct {
   handle: string; title: string; sku: string; barcodes: string[];
@@ -77,6 +79,16 @@ export function buildIndex(products: ShopifyProduct[]): ShopifyIndex {
   return idx;
 }
 
+/** 'CONG50-R300' → ['CONG50-R330'] (and back): same model in an aliased fabric code. */
+export function fabricAliasStyles(style: string, aliases: Record<string, string> = FABRIC_ALIASES): string[] {
+  const m = /^([A-Z0-9]+)-([A-Z0-9]+)$/.exec(style);
+  if (!m) return [];
+  const canon = aliases[m[2]] ?? m[2];
+  const group = new Set([canon, ...Object.keys(aliases).filter(k => aliases[k] === canon)]);
+  group.delete(m[2]);
+  return [...group].map(f => `${m[1]}-${f}`);
+}
+
 export function matchVariant(v: IfxVariantInfo, idx: ShopifyIndex): { tier: Tier; product: ShopifyProduct } | null {
   const upc = v.upc.trim().replace(/^'/, '');
   if (upc && idx.byBarcode.has(upc)) return { tier: 'barcode', product: idx.byBarcode.get(upc)! };
@@ -89,6 +101,10 @@ export function matchVariant(v: IfxVariantInfo, idx: ShopifyIndex): { tier: Tier
   }
   const byColour = idx.byColour.get(`${norm(v.styleCode)}|${colourCode(v.color)}`);
   if (byColour) return { tier: 'colour', product: byColour };
+  for (const alt of fabricAliasStyles(norm(v.styleCode))) {
+    const p = idx.byColour.get(`${alt}|${colourCode(v.color)}`);
+    if (p) return { tier: 'colour', product: p };
+  }
   return null;
 }
 

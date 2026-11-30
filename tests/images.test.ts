@@ -47,3 +47,10 @@ test('Shopify images are requested at 1200px', () => {
   assert.equal(sizedImageUrl('https://cdn.shopify.com/s/files/a.jpg?v=1'), 'https://cdn.shopify.com/s/files/a.jpg?v=1&width=1200');
   assert.equal(sizedImageUrl('https://example.com/a.jpg'), 'https://example.com/a.jpg');
 });
+
+test('fabric aliases: CONG50-R300 black finds Dan John\'s CONG50-R330 black jacket', () => {
+  const m = matchVariant(v('CONG50-R300', 'NERO', '50', 'CONG50-R300-JTENERO50'), idx);
+  assert.ok(m);
+  assert.match(m!.product.title, /doppiopetto nera/i);
+  assert.equal(matchVariant(v('CONG50-R300', 'ROSA', '50', 'CONG50-R300-JTEROSA50'), idx), null);
+});

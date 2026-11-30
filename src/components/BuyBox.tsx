@@ -24,7 +24,7 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
 
   const add = () => {
     if (!size) { setNudge(true); return; }
-    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode });
+    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode, image: p.image });
     setCartOpen(true);
   };
   const waText = p.inStock

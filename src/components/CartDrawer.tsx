@@ -1,5 +1,7 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
@@ -12,6 +14,19 @@ import { money, whatsappUrl } from '@/config/store';
 export function CartDrawer() {
   const { cartOpen, setCartOpen, cart, setQty } = useStore();
   const close = () => setCartOpen(false);
+
+  // Lines saved before the cart stored a photo (or added before the product had one): look them up.
+  const [found, setFound] = useState<Record<string, string | null>>({});
+  const missing = [...new Set(cart.filter(i => !i.image && !(i.slug in found)).map(i => i.slug))].join(',');
+  useEffect(() => {
+    if (!cartOpen || !missing) return;
+    let live = true;
+    fetch(`/carrito/imagenes?s=${encodeURIComponent(missing)}`)
+      .then(r => (r.ok ? r.json() : {}))
+      .then((m: Record<string, string | null>) => { if (live) setFound(f => ({ ...f, ...m })); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [cartOpen, missing]);
   const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
 
   const message = () => {
@@ -44,7 +59,11 @@ export function CartDrawer() {
             <ul className="flex-1 overflow-y-auto px-7">
               {cart.map(i => (
                 <li key={`${i.slug}|${i.size}`} className="flex gap-4 border-b border-line py-5">
-                  <div className="flex aspect-[3/4] w-20 shrink-0 items-center justify-center bg-photo"><span className="ph">Foto</span></div>
+                  <Link href={`/producto/${i.slug}`} onClick={close} className="relative flex aspect-[3/4] w-20 shrink-0 items-center justify-center overflow-hidden bg-photo">
+                    {(i.image ?? found[i.slug])
+                      ? <img src={(i.image ?? found[i.slug])!} alt={i.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      : <span className="ph">Foto</span>}
+                  </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 text-[13px]">
                     <Link href={`/producto/${i.slug}`} onClick={close} className="leading-snug">{i.name}</Link>
                     <span className="text-muted">Talla {i.size} · Ref. {i.styleCode}</span>

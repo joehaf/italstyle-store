@@ -53,3 +53,13 @@ test('style aliases merge codes into one product', () => {
   assert.equal(canonicalStyle('XUTG26-5035'), 'XUTG26-5035');
   assert.ok(Object.values(STYLE_ALIASES).every(v => !STYLE_ALIASES[v]), 'no chains');
 });
+
+test('CONG50 black gets the blue one\'s name with its own colour', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { spanishName } = await import('../src/lib/images/names');
+  const titles = JSON.parse(readFileSync(new URL('../data/titles-es.json', import.meta.url), 'utf8'));
+  const blue = spanishName('Giacca doppiopetto blu', 'Blu', titles).name;
+  const black = spanishName('Giacca doppiopetto nera', 'NERO', titles).name;
+  assert.ok(blue && black);
+  assert.equal(black!.replace(/negr\w+/i, 'X'), blue!.replace(/azul\w*/i, 'X'));
+});
