@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     const origin = process.env.SITE_URL?.replace(/\/$/, '') || req.nextUrl.origin;
     const link = await createPaymentLink(cfg, {
       amount: order.total,
-      description: `Dan John Panamá · Pedido ${orderLabel(order.number)}`,
+      description: `Dan John Panama - Pedido ${orderLabel(order.number)}`,   // plain ASCII for the gateway
       returnUrl: `${origin}/pedido/${order.id}`,
       orderId: order.id,
     });
