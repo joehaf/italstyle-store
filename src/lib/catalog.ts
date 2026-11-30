@@ -2,9 +2,9 @@ import 'server-only';
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { STORE } from '@/config/store';
-import type { Catalog, CardProduct, FullProduct, SizeOption } from './catalog-types';
+import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
-import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName } from './naming';
+import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
 
 // ─── Raw rows ───────────────────────────────────────────────────────────────
 
@@ -131,7 +131,6 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       atStore: Object.entries(v.stock_by_bodega ?? {}).some(([b, n]) => fold(b) === storeBodega && n > 0),
     }));
     const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
-    const coll = collectionOfCategory(p.category);
     built.push({
       slug: p.slug,
       name: p.name_es?.trim() || displayName(p.category, p.color),
@@ -154,9 +153,37 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       composition: p.composition,
       care: p.care,
       fit: p.fit,
-      collectionSlug: coll?.slug ?? null,
-      collectionTitle: coll?.title ?? null,
+      collectionSlug: null,
+      collectionTitle: null,
+      suitRole: null,
+      suit: [],
     });
+  }
+
+  // Suits: modular jacket + trousers (+ waistcoat) of the same line, fabric and colour.
+  const suits = new Map<string, FullProduct[]>();
+  for (const p of built) {
+    const k = p.inStock ? suitKey(p.styleCode, p.colorLabel, p.category) : null;
+    if (!k) continue;
+    const list = suits.get(k.key) ?? [];
+    list.push(p);
+    suits.set(k.key, list);
+  }
+  for (const members of suits.values()) {
+    const roles = new Set(members.map(m => suitKey(m.styleCode, m.colorLabel, m.category)!.role));
+    if (!roles.has('jacket') || !roles.has('pants')) continue;
+    for (const m of members) {
+      m.suitRole = suitKey(m.styleCode, m.colorLabel, m.category)!.role;
+      m.suit = members.filter(o => o !== m).map(o => ({
+        slug: o.slug, name: o.name, price: o.price, image: o.image, styleCode: o.styleCode, sizes: o.sizes,
+        role: suitKey(o.styleCode, o.colorLabel, o.category)!.role,
+      })).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+    }
+  }
+  for (const p of built) {
+    const coll = primaryCollection(p);
+    p.collectionSlug = coll?.slug ?? null;
+    p.collectionTitle = coll?.title ?? null;
   }
 
   // Colour swatches: same style code, colours that are visible and in stock (plus self).
@@ -173,6 +200,43 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
   }
   return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing };
 }
+
+// ─── Suits & collections ────────────────────────────────────────────────────
+
+const ROLE_ORDER: SuitRole[] = ['jacket', 'pants', 'vest'];
+const ROLE_BY_LETTER: Record<string, SuitRole> = { G: 'jacket', P: 'pants', D: 'vest' };
+const ROLE_CATEGORIES: Record<SuitRole, string[]> = {
+  jacket: ['Modular Jacket', 'Blazer'],
+  pants: ['Modular Pants', 'Trousers'],
+  vest: ['Modular Vest', 'Modular Waistcoat', 'Vest'],
+};
+/** Modular pieces that move to Trajes when paired (and only then). */
+const MODULAR = ['Modular Jacket', 'Modular Pants'];
+
+/**
+ * Dan John codes: line (3 letters) + garment letter + number - fabric.
+ * XUTG26-5035 (jacket) and XUTP02-5035 (trousers) in the same colour are one suit.
+ */
+export function suitKey(styleCode: string, colorLabel: string, category: string): { key: string; role: SuitRole } | null {
+  const m = /^([A-Z]{3})([GPD])[A-Z0-9]*-([A-Z0-9]+)$/.exec(styleCode.trim().toUpperCase());
+  if (!m) return null;
+  const role = ROLE_BY_LETTER[m[2]];
+  if (!ROLE_CATEGORIES[role].includes(category)) return null;
+  return { key: `${m[1]}|${m[3]}|${colorLabel.toUpperCase()}`, role };
+}
+
+export function inCollection(def: CollectionDef, p: { category: string; suitRole: SuitRole | null }): boolean {
+  if (def.slug === 'trajes') return def.categories.includes(p.category) || p.suitRole !== null;
+  if (MODULAR.includes(p.category) && p.suitRole) return false;
+  return def.categories.includes(p.category);
+}
+
+function primaryCollection(p: { category: string; suitRole: SuitRole | null }): CollectionDef | undefined {
+  if (p.suitRole) return COLLECTIONS.find(c => c.slug === 'trajes');
+  return COLLECTIONS.find(c => inCollection(c, p)) ?? collectionOfCategory(p.category);
+}
+
+const SUIT_CHIPS: Array<[string, string]> = [['suit', 'Trajes completos'], ['jacket', 'Sacos'], ['pants', 'Pantalones'], ['vest', 'Chalecos']];
 
 // ─── Setup diagnosis ────────────────────────────────────────────────────────
 
@@ -204,7 +268,7 @@ export function setupStatus(c: Catalog): string | null {
 
 /** Strip editorial fields for cards (smaller client payload). */
 export function toCard(p: FullProduct): CardProduct {
-  const { images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, ...card } = p;
+  const { images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, suit: _suit, ...card } = p;
   return card;
 }
 
@@ -230,12 +294,19 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
     return { slug, title: 'Nuevos ingresos', crumb: null, products: fresh.length ? fresh : items.slice().sort(newest).slice(0, 48), categories: [] };
   }
   if (slug === 'ropa' || slug === 'accesorios') {
-    const cats = COLLECTIONS.filter(k => k.group === slug).flatMap(k => k.categories);
-    return { slug, title: GROUP_TITLES[slug], crumb: null, products: items.filter(p => cats.includes(p.category)), categories: [] };
+    const defs = COLLECTIONS.filter(k => k.group === slug);
+    return { slug, title: GROUP_TITLES[slug], crumb: null, products: items.filter(p => defs.some(d => inCollection(d, p))), categories: [] };
   }
   const def = COLLECTIONS.find(k => k.slug === slug);
   if (!def) return null;
-  const products = items.filter(p => def.categories.includes(p.category));
+  if (slug === 'trajes') {
+    const products = items.filter(p => inCollection(def, p)).map(p => ({
+      ...p, chip: p.category === 'Suit' ? 'suit' : p.suitRole ?? (ROLE_CATEGORIES.vest.includes(p.category) ? 'vest' : 'suit'),
+    }));
+    const chips = SUIT_CHIPS.filter(([k]) => products.some(p => p.chip === k));
+    return { slug, title: def.title, crumb: { label: 'Ropa', href: '/coleccion/ropa' }, products, categories: chips.length > 1 ? chips : [] };
+  }
+  const products = items.filter(p => inCollection(def, p));
   const present = def.categories.filter(cat => products.some(p => p.category === cat));
   return {
     slug,
@@ -249,7 +320,7 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
 /** Collections that have at least one product in stock, for menus and tiles. */
 export function activeCollections(c: Catalog) {
   const items = listable(c);
-  return COLLECTIONS.filter(k => items.some(p => k.categories.includes(p.category)));
+  return COLLECTIONS.filter(k => items.some(p => inCollection(k, p)));
 }
 
 export function getProduct(c: Catalog, slug: string): FullProduct | null {
@@ -291,7 +362,8 @@ const LOOK: Record<string, string[]> = {
 export function completeTheLook(c: Catalog, p: FullProduct, n = 8): FullProduct[] {
   const group = p.category === 'Shoes' ? 'zapatos' : collectionOfCategory(p.category)?.group ?? 'ropa';
   const wanted = LOOK[group].filter(cat => cat !== p.category);
-  const pool = listable(c).filter(o => o.styleCode !== p.styleCode && wanted.includes(o.category));
+  const partners = new Set(p.suit.map(s => s.slug));
+  const pool = listable(c).filter(o => o.styleCode !== p.styleCode && !partners.has(o.slug) && wanted.includes(o.category));
   pool.sort((a, b) => wanted.indexOf(a.category) - wanted.indexOf(b.category) || b.units - a.units);
   return roundRobin(pool, n);
 }

@@ -47,3 +47,54 @@ test('preview: drafts and photo-less products show; hidden and price 0 never; so
   assert.equal(draft.sizes[0].atStore, true);
   assert.deepEqual(searchProducts(c, 'camisa CELESTE').map(p => p.slug), ['pub-photo']);
 });
+
+// ─── Suits and the 8 clothing categories ────────────────────────────────────
+const suitRows = (): CatalogRows => {
+  const p = (id: string, style: string, category: string, color = 'Blu') => ({
+    id, style_code: style, color, category, slug: id, name_es: null, description_es: null,
+    composition: null, care: null, fit: null, status: 'draft', featured: false,
+  });
+  const v = (product_id: string, size: string, stock = 1) => ({
+    product_id, size, size_sort: Number(size) * 10, price: 189.99, stock_online: stock, stock_by_bodega: {}, ifx_created_at: null,
+  });
+  return {
+    preview: true,
+    products: [
+      p('jacket', 'CONG80-R008', 'Modular Jacket'), p('pants', 'CONP12-R008', 'Modular Pants'),
+      p('vest', 'COND02-R008', 'Modular Vest'),
+      p('jacket-grey', 'CONG80-R008', 'Modular Jacket', 'Grigio'),           // no grey trousers → Blazers
+      p('pants-alone', 'CONP44-R999', 'Modular Pants'),                     // no jacket → Pantalones
+      p('blazer', 'XUTG26-5035', 'Blazer', 'Royal'), p('trousers', 'XUTP02-5035', 'Trousers', 'Royal'),
+      p('tux', 'CONA14-R300', 'Suit', 'Nero'), p('polo', 'XUOS22-2031', 'Polo'), p('shoes', 'XUTK33-0006', 'Shoes'),
+    ],
+    variants: [
+      v('jacket', '48'), v('jacket', '50'), v('pants', '46'), v('pants', '48', 0), v('vest', '48'),
+      v('jacket-grey', '50'), v('pants-alone', '48'), v('blazer', '50'), v('trousers', '48'),
+      v('tux', '50'), v('polo', '50'), v('shoes', '42'),
+    ],
+    images: [],
+  };
+};
+
+test('modular jacket + trousers of the same line/fabric/colour are one suit, shown in Trajes', () => {
+  const c = buildCatalog(suitRows(), 'supabase');
+  const by = (s: string) => c.products.find(p => p.slug === s)!;
+  assert.equal(by('jacket').suitRole, 'jacket');
+  assert.deepEqual(by('jacket').suit.map(s => [s.slug, s.role]), [['pants', 'pants'], ['vest', 'vest']]);
+  assert.deepEqual(by('pants').suit.map(s => s.slug), ['jacket', 'vest']);
+  assert.deepEqual(by('pants').suit[0].sizes.map(s => [s.size, s.inStock]), [['48', true], ['50', true]], 'partner keeps its own sizes');
+  assert.equal(by('jacket-grey').suitRole, null, 'no matching grey trousers');
+  assert.equal(by('jacket').collectionSlug, 'trajes');
+
+  const trajes = collectionView(c, 'trajes')!;
+  assert.deepEqual(trajes.products.map(p => p.slug).sort(), ['blazer', 'jacket', 'pants', 'trousers', 'tux', 'vest']);
+  assert.deepEqual(trajes.categories.map(([k]) => k), ['suit', 'jacket', 'pants', 'vest']);
+  assert.equal(trajes.products.find(p => p.slug === 'tux')!.chip, 'suit');
+
+  const list = (slug: string) => collectionView(c, slug)!.products.map(p => p.slug).sort();
+  assert.deepEqual(list('blazers'), ['blazer', 'jacket-grey'], 'paired Blazer-category jacket also stays in Blazers; paired modular does not');
+  assert.deepEqual(list('pantalones'), ['pants-alone', 'trousers']);
+  assert.deepEqual(list('t-shirts'), ['polo']);
+  assert.deepEqual(list('zapatos'), ['shoes']);
+  assert.equal(collectionView(c, 'sacos'), null, 'old slug is a redirect, not a collection');
+});

@@ -27,7 +27,7 @@ export function CollectionView({ title, crumb, products, categories }: {
   const [shown, setShown] = useState(PAGE);
   const [panel, setPanel] = useState(false);
 
-  const base = useMemo(() => (cat ? products.filter(p => p.category === cat) : products), [products, cat]);
+  const base = useMemo(() => (cat ? products.filter(p => (p.chip ?? p.category) === cat) : products), [products, cat]);
   const allSizes = useMemo(() => [...new Set(base.flatMap(p => p.sizes.filter(s => s.inStock).map(s => s.size)))]
     .sort((a, b) => sizeSort(a) - sizeSort(b) || a.localeCompare(b)), [base]);
   const allColors = useMemo(() => {

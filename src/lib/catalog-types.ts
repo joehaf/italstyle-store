@@ -14,6 +14,19 @@ export interface Swatch {
   current: boolean;
 }
 
+export type SuitRole = 'jacket' | 'pants' | 'vest';
+
+/** A matching piece of the same suit (same line, fabric and colour), with its own sizes. */
+export interface SuitPart {
+  slug: string;
+  name: string;
+  price: number;
+  image: string | null;
+  role: SuitRole;
+  styleCode: string;
+  sizes: SizeOption[];
+}
+
 export interface CardProduct {
   slug: string;
   name: string;
@@ -33,6 +46,10 @@ export interface CardProduct {
   featured: boolean;
   /** Online units across sizes; used for "Destacados" ordering. */
   units: number;
+  /** Set when this piece belongs to a suit whose matching piece(s) are in stock. */
+  suitRole: SuitRole | null;
+  /** Sub-category chip key on a collection page (defaults to category). */
+  chip?: string;
 }
 
 export interface FullProduct extends CardProduct {
@@ -43,6 +60,8 @@ export interface FullProduct extends CardProduct {
   fit: string | null;
   collectionSlug: string | null;
   collectionTitle: string | null;
+  /** The other pieces of the same suit (empty if none). */
+  suit: SuitPart[];
 }
 
 export interface Catalog {

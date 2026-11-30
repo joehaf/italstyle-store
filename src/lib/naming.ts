@@ -62,30 +62,41 @@ export interface CollectionDef {
   categories: string[];
 }
 
-/** The menu's lists, in order. A category belongs to exactly one collection. */
+/**
+ * The menu's lists, in order. Ropa = the 8 clothing categories; everything
+ * else is under Accesorios. Trajes also takes every modular jacket / trousers /
+ * waistcoat that has its matching partner in stock (see suitKey in catalog.ts);
+ * unpaired modular jackets fall back to Blazers, unpaired trousers to Pantalones.
+ */
 export const COLLECTIONS: CollectionDef[] = [
-  { slug: 'trajes', title: 'Trajes', group: 'ropa', categories: ['Suit', 'Modular Jacket', 'Modular Pants', 'Modular Vest', 'Modular Waistcoat'] },
-  { slug: 'sacos', title: 'Sacos', group: 'ropa', categories: ['Blazer'] },
+  { slug: 'trajes', title: 'Trajes', group: 'ropa', categories: ['Suit', 'Vest', 'Modular Vest', 'Modular Waistcoat'] },
+  { slug: 'blazers', title: 'Blazers', group: 'ropa', categories: ['Blazer', 'Modular Jacket'] },
   { slug: 'camisas', title: 'Camisas', group: 'ropa', categories: ['Shirt'] },
-  { slug: 'pantalones', title: 'Pantalones', group: 'ropa', categories: ['Trousers', 'Bermuda', 'Short'] },
-  { slug: 'tejidos', title: 'Tejidos', group: 'ropa', categories: ['Knitwear', 'Knitwear S/S', 'Sweatshirt'] },
-  { slug: 'chalecos', title: 'Chalecos', group: 'ropa', categories: ['Vest', 'Gilet'] },
-  { slug: 'chaquetas-y-abrigos', title: 'Chaquetas y abrigos', group: 'ropa', categories: ['Outerwear'] },
-  { slug: 'polos-y-camisetas', title: 'Polos y camisetas', group: 'ropa', categories: ['Polo', 'T-Shirt'] },
-  { slug: 'bano-y-ropa-interior', title: 'Baño y ropa interior', group: 'ropa', categories: ['Swimwear', 'Swimsuit', 'Underwear', 'Socks'] },
-  { slug: 'zapatos', title: 'Zapatos', group: 'accesorios', categories: ['Shoes'] },
+  { slug: 'knitwear', title: 'Knitwear', group: 'ropa', categories: ['Knitwear', 'Knitwear S/S', 'Sweatshirt'] },
+  { slug: 'pantalones', title: 'Pantalones', group: 'ropa', categories: ['Trousers', 'Bermuda', 'Short', 'Modular Pants'] },
+  { slug: 'outerwear', title: 'Outerwear', group: 'ropa', categories: ['Outerwear', 'Gilet'] },
+  { slug: 't-shirts', title: 'T-Shirts', group: 'ropa', categories: ['T-Shirt', 'Polo'] },
+  { slug: 'zapatos', title: 'Zapatos', group: 'ropa', categories: ['Shoes'] },
   { slug: 'corbatas-y-panuelos', title: 'Corbatas y pañuelos', group: 'accesorios', categories: ['Tie', 'Bow Tie', 'Pochette'] },
   { slug: 'cinturones-y-tirantes', title: 'Cinturones y tirantes', group: 'accesorios', categories: ['Belt', 'Braces', 'Suspenders'] },
   { slug: 'bolsos-y-billeteras', title: 'Bolsos y billeteras', group: 'accesorios', categories: ['Bag', 'Clutch Bag', 'Wallet'] },
   { slug: 'joyeria', title: 'Pulseras y gemelos', group: 'accesorios', categories: ['Bracelet', 'Cufflinks'] },
   { slug: 'gorras-y-bufandas', title: 'Gorras y bufandas', group: 'accesorios', categories: ['Hat', 'Scarf'] },
   { slug: 'gafas', title: 'Gafas', group: 'accesorios', categories: ['Sunglasses', 'Eyewear'] },
+  { slug: 'bano-y-ropa-interior', title: 'Baño y ropa interior', group: 'accesorios', categories: ['Swimwear', 'Swimsuit', 'Underwear', 'Socks'] },
 ];
+
+/** Old collection URLs → new ones (next.config redirects). */
+export const COLLECTION_REDIRECTS: Record<string, string> = {
+  'sacos': 'blazers', 'tejidos': 'knitwear', 'chalecos': 'trajes',
+  'chaquetas-y-abrigos': 'outerwear', 'polos-y-camisetas': 't-shirts',
+};
 
 /** Plural labels for the sub-category chips on a collection page. */
 export const CATEGORY_PLURAL_ES: Record<string, string> = {
   'Suit': 'Trajes completos', 'Modular Jacket': 'Sacos modulares', 'Modular Pants': 'Pantalones modulares',
   'Modular Vest': 'Chalecos modulares', 'Modular Waistcoat': 'Chalecos modulares',
+  'Blazer': 'Blazers', 'Shirt': 'Camisas', 'Outerwear': 'Chaquetas', 'Shoes': 'Zapatos',
   'Trousers': 'Pantalones', 'Bermuda': 'Bermudas', 'Short': 'Shorts',
   'Knitwear': 'Suéteres', 'Knitwear S/S': 'Manga corta', 'Sweatshirt': 'Sudaderas',
   'Vest': 'Chalecos', 'Gilet': 'Acolchados', 'Polo': 'Polos', 'T-Shirt': 'Camisetas',

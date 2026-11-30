@@ -8,7 +8,7 @@ import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } fr
 
 export const revalidate = 300;
 
-const TILE_ORDER = ['trajes', 'sacos', 'camisas', 'pantalones', 'tejidos', 'zapatos', 'polos-y-camisetas', 'chaquetas-y-abrigos'];
+const TILE_ORDER = ['trajes', 'blazers', 'camisas', 'knitwear', 'pantalones', 'zapatos', 't-shirts', 'outerwear'];
 
 export default async function Home() {
   const catalog = await getCatalog();
@@ -67,7 +67,7 @@ export default async function Home() {
 
       {/* EDITORIAL 2-UP */}
       <section className="grid gap-2 p-2 md:grid-cols-2">
-        <Editorial href="/coleccion/sacos" bg="#3A3936" eyebrow="Nuevas proporciones" title="Sacos" cta="Descubre el fit" />
+        <Editorial href="/coleccion/blazers" bg="#3A3936" eyebrow="Nuevas proporciones" title="Blazers" cta="Descubre el fit" />
         <Editorial href="/coleccion/trajes" bg="#4A4A47" eyebrow="Sastrería para la ciudad" title="Back to office" cta="Ver la colección" />
       </section>
 

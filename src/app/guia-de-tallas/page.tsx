@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = { title: 'Guía de tallas' };
 
 const TABLES: Array<{ title: string; note: string; head: string[]; rows: string[][] }> = [
-  { title: 'Trajes, sacos y pantalones', note: 'Talla italiana. El pantalón del traje lleva la misma talla que el saco.',
+  { title: 'Trajes, sacos y pantalones', note: 'Talla italiana. En los trajes modulares puedes elegir una talla para el saco y otra para el pantalón.',
     head: ['Italia', 'EE. UU. / UK', 'Pecho (cm)', 'Cintura (cm)'],
     rows: [['44', '34', '88', '76'], ['46', '36', '92', '80'], ['48', '38', '96', '84'], ['50', '40', '100', '88'], ['52', '42', '104', '92'], ['54', '44', '108', '96'], ['56', '46', '112', '100'], ['58', '48', '116', '104'], ['60', '50', '120', '108']] },
   { title: 'Camisas', note: 'Las camisas de vestir se miden por el cuello; las casuales van de S a XXX.',

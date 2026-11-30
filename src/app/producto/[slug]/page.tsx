@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { BuyBox } from '@/components/BuyBox';
 import { Carousel } from '@/components/Carousel';
 import { ProductCard } from '@/components/ProductCard';
+import { SuitParts } from '@/components/SuitParts';
 import { STORE } from '@/config/store';
 import { completeTheLook, getCatalog, getProduct, toCard } from '@/lib/catalog';
 
@@ -56,6 +57,7 @@ export default async function ProductPage({ params }: Props) {
           <Suspense fallback={null}>
             <BuyBox p={toCard(p)} crumb={crumb} />
           </Suspense>
+          {p.suitRole && p.suit.length > 0 && <div className="mt-6"><SuitParts parts={p.suit} role={p.suitRole} /></div>}
           <div className="mt-6">
             <details className="acc" open>
               <summary>Descripción <span className="acc-sign" aria-hidden="true" /></summary>
