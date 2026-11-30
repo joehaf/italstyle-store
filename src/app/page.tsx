@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Carousel } from '@/components/Carousel';
+import { HeroVideo } from '@/components/HeroVideo';
 import { Newsletter } from '@/components/Newsletter';
 import { SetupNotice } from '@/components/SetupNotice';
 import { ProductCard } from '@/components/ProductCard';
@@ -28,9 +29,7 @@ export default async function Home() {
     <>
       {/* HERO: sits under the transparent header */}
       <section className="relative -mt-[72px] flex h-[640px] flex-col bg-hero text-white md:-mt-20 md:h-[820px]">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="ph-dark px-6 text-center">Foto / video campaña a sangre completa · 2880×1640 · overlay negro 20%</span>
-        </div>
+        <HeroVideo />
         <div className="relative z-[1] mt-auto flex flex-wrap items-end justify-between gap-8 px-4 pb-14 md:px-10">
           <div className="flex max-w-[900px] flex-col gap-5">
             <span className="text-xs font-semibold uppercase tracking-[0.2em]">{STORE.season}</span>

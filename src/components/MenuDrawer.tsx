@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CloseIcon } from './icons';
 import { useStore } from './providers';
-import { STORE } from '@/config/store';
+import { Logo } from './Logo';
 
 export interface MenuGroup { key: string; label: string; links: Array<{ href: string; label: string; strong?: boolean }> }
 
@@ -29,7 +29,7 @@ export function MenuDrawer({ groups }: { groups: MenuGroup[] }) {
         inert={!menuOpen}
       >
         <div className="flex h-[72px] items-center justify-between border-b border-line pl-7 pr-5">
-          <span className="text-[18px] font-medium uppercase tracking-[var(--tracking-logo)]">{STORE.brand}</span>
+          <Logo className="h-[18px] w-auto" />
           <button className="icon-btn" aria-label="Cerrar menú" onClick={close}><CloseIcon /></button>
         </div>
 

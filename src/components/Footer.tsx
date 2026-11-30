@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { STORE, whatsappUrl } from '@/config/store';
+import { Logo } from './Logo';
 
 const col = 'flex flex-col';
 const head = 'eyebrow !text-ink mb-3';
@@ -40,7 +41,7 @@ export function Footer() {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-5 border-t border-line pt-6">
-        <span className="text-base font-medium uppercase tracking-[var(--tracking-logo)]">{STORE.brand}</span>
+        <Logo className="h-4 w-auto" />
         <div className="flex flex-wrap gap-1.5">
           {STORE.payments.map(p => (
             <span key={p} className="inline-flex h-[26px] w-10 items-center justify-center border border-line text-[8px] text-muted">{p}</span>

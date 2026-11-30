@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { BagIcon, HeartIcon, MenuIcon, SearchIcon } from './icons';
 import { useStore } from './providers';
 import { STORE } from '@/config/store';
+import { Logo } from './Logo';
 
 /**
  * Left: Menú · centre: wordmark · right: search, favourites, cart.
@@ -45,12 +46,8 @@ export function Header() {
         </button>
       </div>
 
-      <Link
-        href="/"
-        aria-label={`${STORE.brand} — inicio`}
-        className="whitespace-nowrap text-[17px] font-medium uppercase tracking-[var(--tracking-logo)] sm:text-[22px]"
-      >
-        {STORE.brand}
+      <Link href="/" aria-label={`${STORE.brand} — inicio`} className="flex items-center">
+        <Logo className="h-[17px] w-auto sm:h-[22px]" />
       </Link>
 
       <div className="flex items-center justify-end">
