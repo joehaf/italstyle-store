@@ -119,3 +119,22 @@ test('merged codes: alias products hidden; R300 trousers pair with the R330 jack
   assert.deepEqual(c.products.map(x => x.slug).sort(), ['jacket', 'pants-flat', 'pants-pinces'], 'CONG80-R300 is merged into CONG86-R330');
   assert.deepEqual(c.products.find(x => x.slug === 'jacket')!.suit.map(s => s.slug).sort(), ['pants-flat', 'pants-pinces']);
 });
+
+test('hand-added photos fill a product without imported photos (CONG50-R300 negro)', () => {
+  const p = (id: string, color: string) => ({
+    id, style_code: 'CONG50-R300', color, category: 'Modular Jacket', slug: id, name_es: null, description_es: null,
+    composition: null, care: null, fit: null, status: 'published', featured: false,
+  });
+  const v = (product_id: string) => ({
+    product_id, size: '50', size_sort: 500, price: 199, stock_online: 1, stock_by_bodega: { BodegaMultiplaza: 1 }, ifx_created_at: null,
+  });
+  const c = buildCatalog({
+    preview: false,
+    products: [p('negro', 'NERO'), p('blu', 'Blu')],
+    variants: [v('negro'), v('blu')],
+    images: [],
+  }, 'supabase');
+  assert.deepEqual(c.products.map(x => x.slug), ['negro']);
+  assert.equal(c.products[0].image, '/products/cong50-r300-negro/1.jpg');
+  assert.equal(c.products[0].images.length, 4);
+});

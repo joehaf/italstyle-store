@@ -5,6 +5,7 @@ import { STORE } from '@/config/store';
 import { FABRIC_ALIASES, STYLE_ALIASES } from '@/config/sync';
 import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
+import { manualImages } from '@/config/manual-images';
 import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
 
 // ─── Raw rows ───────────────────────────────────────────────────────────────
@@ -116,7 +117,11 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
   for (const p of rows.products) {
     const variants = (variantsBy.get(p.id) ?? []).slice()
       .sort((a, b) => (a.size_sort ?? 99_999) - (b.size_sort ?? 99_999) || a.size.localeCompare(b.size));
-    const images = (imagesBy.get(p.id) ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    let images = (imagesBy.get(p.id) ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    if (!images.length) {
+      const m = manualImages(p.style_code, colorLabel(p.color));
+      if (m) images = m.images.map((url, position) => ({ product_id: p.id, url, position, alt_es: m.alt }));
+    }
     const prices = variants.map(v => Number(v.price)).filter(n => Number.isFinite(n) && n > 0);
     const price = prices.length ? Math.min(...prices) : 0;
 
