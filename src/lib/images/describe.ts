@@ -64,10 +64,11 @@ export function describe(body: string, dict: Record<string, string>): ProductTex
     const ms = MODEL_SIZE.exec(line);
     if (ms) { modelSize = `El modelo mide ${ms[1]} cm y lleva la talla ${ms[2]}.`; continue; }
 
-    const fitIn = /\b(slim|regular|relaxed|comfort|volume|oversize)\s*fit\b/i.exec(line);
+    const fitIn = /\b(slim|regular|relaxed|comfort|volume|oversize)\s*fit\b/i.exec(line)
+      ?? /vestibilit[àa]\s+(?:regular\s+)?(slim|regular|relaxed)\b/i.exec(line);
     if (fitIn && !fit) fit = titleFit(fitIn[1]);
-    const es = dict[line];
-    if (es) free.push(es);
+    // An empty translation means "drop this line" (e.g. links to Dan John's own stores).
+    if (Object.prototype.hasOwnProperty.call(dict, line)) { if (dict[line]) free.push(dict[line]); }
     else missing.push(line);
   }
 

@@ -22,3 +22,8 @@ test('an untranslated sentence leaves the description empty and is reported', ()
   assert.equal(t.composition, 'Composición: 100% lino.');
   assert.deepEqual(t.missing, ['Camicia in lino.']);
 });
+
+test('"vestibilità slim" in a sentence also sets fit', () => {
+  const t = describe('Camicia a righe, vestibilità slim, collo francese.', { 'Camicia a righe, vestibilità slim, collo francese.': 'Camisa a rayas, corte slim, cuello francés.' });
+  assert.equal(t.fit, 'Slim fit');
+});
