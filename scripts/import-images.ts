@@ -1,0 +1,112 @@
+/**
+ * Attach Dan John product photos (data/danjohn-shopify.json, from their
+ * Shopify export) to store products, matched via InterFuerza.
+ *
+ *   npx tsx scripts/import-images.ts --dry-run   # report only, writes nothing
+ *   npx tsx scripts/import-images.ts             # add photos
+ *
+ * Reads InterFuerza `products` once (inventory only, through Fixie) for
+ * barcodes and item numbers. Only products with NO photos get photos: photos
+ * you've added or reordered yourself are never touched. Photos are served
+ * from Dan John's Shopify CDN at 1200px.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { MAX_PAGES, REQUEST_GAP_MS } from '../src/config/sync';
+import { buildIndex, matchProducts, sizedImageUrl, TIER_ORDER, type IfxVariantInfo, type ShopifyProduct, type Tier } from '../src/lib/images/match';
+import { InterFuerzaClient } from '../src/lib/interfuerza/client';
+import { coreOf, titleCase } from '../src/lib/interfuerza/mapping';
+import { displayName } from '../src/lib/naming';
+import { createDb, selectAll } from '../src/lib/sync/db';
+
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const noProxy = args.includes('--no-proxy');
+const maxArg = args.find(a => a.startsWith('--max-images='));
+const MAX_IMAGES = maxArg ? Math.max(1, Number(maxArg.split('=')[1]) || 6) : 6;
+
+const log = (m: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
+for (const f of ['.env.local', '.env']) { try { process.loadEnvFile(f); } catch { /* none */ } }
+function env(name: string): string {
+  const v = process.env[name]?.trim();
+  if (!v) { console.error(`Missing env var ${name}.`); process.exit(2); }
+  return v;
+}
+
+async function main() {
+  const shop = (JSON.parse(readFileSync('data/danjohn-shopify.json', 'utf8')) as { products: ShopifyProduct[] }).products;
+  const idx = buildIndex(shop);
+  log(`Dan John export: ${shop.length} products, ${idx.byBarcode.size} barcodes.`);
+
+  // 1. InterFuerza: barcode + item number per variant
+  const client = new InterFuerzaClient({ token: env('INTERFUERZA_TOKEN'), proxyUrl: noProxy ? undefined : env('FIXIE_URL'), gapMs: REQUEST_GAP_MS, log });
+  const walk = await client.walkAllPages(MAX_PAGES);
+  const variants: IfxVariantInfo[] = [];
+  for (const item of walk.items) {
+    const c = coreOf(item);
+    const style = String(c.Marca ?? '').trim();
+    if (!style) continue;
+    const color = titleCase(String(c.Category_L2 ?? '').trim());
+    variants.push({
+      productKey: `${style}|${color}`, styleCode: style, color: String(c.Category_L2 ?? ''),
+      size: String(c.Category_L3 ?? ''), itemNumber: String(c.Item_Number ?? ''), upc: String(c.UPC_Code ?? ''),
+    });
+  }
+  const matches = matchProducts(variants, idx);
+  log(`InterFuerza: ${walk.items.length} items → ${matches.size} style+colour combinations matched to Dan John photos.`);
+
+  // 2. Store products, stock and existing photos
+  const db = createDb(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'));
+  const products = await selectAll<{ id: string; style_code: string; color: string; category: string; slug: string }>(db, 'products', 'id, style_code, color, category, slug');
+  const stock = await selectAll<{ product_id: string; stock_online: number }>(db, 'variants', 'id, product_id, stock_online');
+  const withImages = new Set((await selectAll<{ product_id: string }>(db, 'product_images', 'id, product_id')).map(r => r.product_id));
+  const inStock = new Set(stock.filter(v => v.stock_online > 0).map(v => v.product_id));
+
+  type Row = { slug: string; style: string; color: string; category: string; inStock: boolean; tier: Tier | null; handle: string | null; images: number; hasImages: boolean };
+  const report: Row[] = products.map(p => {
+    const m = matches.get(`${p.style_code}|${p.color}`);
+    return {
+      slug: p.slug, style: p.style_code, color: p.color, category: p.category, inStock: inStock.has(p.id),
+      tier: m?.tier ?? null, handle: m?.product.handle ?? null, images: m ? Math.min(m.product.images.length, MAX_IMAGES) : 0,
+      hasImages: withImages.has(p.id),
+    };
+  });
+
+  const stocked = report.filter(r => r.inStock);
+  const tierCount = (rows: Row[]) => Object.fromEntries(TIER_ORDER.map(t => [t, rows.filter(r => r.tier === t).length]));
+  console.log('\n── Photo match ─────────────────────────────────────────────');
+  console.log(`  Store products:          ${report.length} (${stocked.length} in stock)`);
+  console.log(`  Matched, all:            ${report.filter(r => r.tier).length}  ${JSON.stringify(tierCount(report))}`);
+  console.log(`  Matched, in stock:       ${stocked.filter(r => r.tier).length} of ${stocked.length}  ${JSON.stringify(tierCount(stocked))}`);
+  console.log(`  Already have photos:     ${report.filter(r => r.hasImages).length} (left untouched)`);
+  const unmatchedByCat = new Map<string, number>();
+  for (const r of stocked.filter(r => !r.tier)) unmatchedByCat.set(r.category, (unmatchedByCat.get(r.category) ?? 0) + 1);
+  console.log(`  In stock, no photo match: ${[...unmatchedByCat.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(', ')}`);
+  console.log('\n  In-stock matches (first 40):');
+  for (const r of stocked.filter(r => r.tier).slice(0, 40)) console.log(`    ${r.style} | ${r.color} | ${r.tier} → ${r.handle} (${r.images} photos)`);
+
+  mkdirSync('tmp', { recursive: true });
+  const file = join('tmp', `photo-match-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+  writeFileSync(file, JSON.stringify({ summary: { products: report.length, inStock: stocked.length, matched: tierCount(report), matchedInStock: tierCount(stocked) }, rows: report }, null, 2));
+  console.log(`\n  Full list: ${file}`);
+
+  if (dryRun) { log('DRY RUN: nothing written.'); return; }
+
+  // 3. Insert photos for matched products that have none
+  const rows: Array<Record<string, unknown>> = [];
+  for (const p of products) {
+    if (withImages.has(p.id)) continue;
+    const m = matches.get(`${p.style_code}|${p.color}`);
+    if (!m) continue;
+    m.product.images.slice(0, MAX_IMAGES).forEach((url, i) => rows.push({
+      product_id: p.id, url: sizedImageUrl(url), position: i, alt_es: displayName(p.category, p.color),
+    }));
+  }
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await db.from('product_images').insert(rows.slice(i, i + 500));
+    if (error) throw new Error(`insert product_images: ${error.message}`);
+  }
+  log(`Added ${rows.length} photos to ${new Set(rows.map(r => r.product_id)).size} products.`);
+}
+
+main().catch(e => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

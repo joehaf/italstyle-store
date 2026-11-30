@@ -34,7 +34,7 @@ function chunks<T>(arr: T[], size = CHUNK): T[][] {
   return out;
 }
 
-async function selectAll<T>(db: SupabaseClient, table: string, columns: string): Promise<T[]> {
+export async function selectAll<T>(db: SupabaseClient, table: string, columns: string): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const rows = check(await db.from(table).select(columns).order('id').range(from, from + PAGE - 1), `select ${table}`) as T[];

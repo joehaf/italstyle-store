@@ -24,6 +24,8 @@ export interface IfxProductCore {
   Category_L2?: string;    // colour
   Category_L3?: string;    // size
   Nombre?: string;
+  Item_Number?: string;    // e.g. 'CONC11-1101-YIWBIANCO37' = Marca-fabric+colour+size
+  UPC_Code?: string;       // barcode, same scheme as Dan John's ('200770…')
   Type?: string;           // 'PRODUCTO' or a service type
   Status?: string;         // 'ACTIVO' …
   Precio?: string | number;

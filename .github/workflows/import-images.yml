@@ -1,0 +1,51 @@
+# Attach Dan John photos (data/danjohn-shopify.json) to store products.
+# Manual only: Actions → "Import Dan John photos" → Run workflow.
+name: Import Dan John photos
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: report matches only, write nothing'
+        type: boolean
+        default: true
+      max_images:
+        description: 'Max photos per product'
+        type: string
+        default: '6'
+
+# Shares InterFuerza's rate limit with the inventory sync: never at the same time.
+concurrency:
+  group: ifx-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Match and import photos
+        env:
+          INTERFUERZA_TOKEN: ${{ secrets.INTERFUERZA_TOKEN }}
+          FIXIE_URL: ${{ secrets.FIXIE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+          MAX_IMAGES: ${{ github.event.inputs.max_images || '6' }}
+        run: npx tsx scripts/import-images.ts $DRY_RUN "--max-images=$MAX_IMAGES"
+      - name: Upload match report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-match-report
+          path: tmp/photo-match-*.json
+          if-no-files-found: ignore
