@@ -20,6 +20,7 @@ export default function CheckoutPage() {
           pickup={storeAddress()}
           freeShippingFrom={STORE.freeShippingFrom}
           shippingFee={STORE.shippingFee}
+          shippingArea={STORE.shippingArea}
         />
       ) : (
         <p className="m-0 max-w-[560px] text-[15px] leading-relaxed">

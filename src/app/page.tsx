@@ -22,7 +22,7 @@ export default async function Home() {
   const ship = freeShippingText();
 
   const services: Array<[string, string]> = [
-    ship ? ['Envío gratis', ship.replace('Envío gratis desde', 'En compras desde')] : ['Envíos en Panamá', 'Ciudad de Panamá y el interior'],
+    ship ? ['Envío gratis', `${STORE.shippingArea}, desde $${STORE.freeShippingFrom}`] : ['Envíos a domicilio', STORE.shippingArea],
     ['Cambio de talla gratis', 'En tienda o a domicilio'],
     ['Pedidos por WhatsApp', 'Te asesoramos con la talla'],
     ['Asesoría en tienda', 'Reserva una cita con un estilista'],

@@ -15,8 +15,8 @@ type Delivery = 'pickup' | 'shipping';
  * (/api/checkout quote), the same calculation the order will be charged with.
  * "Pagar" sends the customer to PagueloFácil's secure page.
  */
-export function CheckoutForm({ pickup, freeShippingFrom, shippingFee }: {
-  pickup: string; freeShippingFrom: number | null; shippingFee: number | null;
+export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingArea }: {
+  pickup: string; freeShippingFrom: number | null; shippingFee: number | null; shippingArea: string;
 }) {
   const { cart } = useStore();
   const [delivery, setDelivery] = useState<Delivery>('pickup');
@@ -70,9 +70,10 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee }: {
     );
   }
 
-  const shippingNote = freeShippingFrom == null ? null
-    : shippingFee == null ? `Envío gratis en compras desde $${freeShippingFrom}.`
-    : `${money(shippingFee)} · gratis desde $${freeShippingFrom}.`;
+  const price = shippingFee == null ? null
+    : freeShippingFrom == null ? money(shippingFee)
+    : `${money(shippingFee)} · gratis desde $${freeShippingFrom}`;
+  const shippingNote = `${price ?? `Gratis desde $${freeShippingFrom}`}. Solo dentro de ${shippingArea}.`;
   const blocking = quote?.errors ?? [];
 
   return (
@@ -90,9 +91,9 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee }: {
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="label mb-5">Entrega</legend>
           <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Retiro en tienda · Gratis" text={pickup} />
-          <Choice checked={delivery === 'shipping'} onChange={() => setDelivery('shipping')} title="Envío a domicilio" text={shippingNote ?? 'Te contactamos para coordinar la entrega.'} />
+          <Choice checked={delivery === 'shipping'} onChange={() => setDelivery('shipping')} title={`Envío a domicilio · ${shippingArea}`} text={shippingNote} />
           {delivery === 'shipping' && (
-            <div className="pt-2"><Field name="address" label="Dirección completa (ciudad, barrio, calle, casa/apto)" autoComplete="street-address" /></div>
+            <div className="pt-2"><Field name="address" label={`Dirección en ${shippingArea} (barrio, calle, casa/apto)`} autoComplete="street-address" /></div>
           )}
         </fieldset>
 

@@ -17,10 +17,12 @@ export const STORE = {
   /** Free shipping from this amount (USD). null hides the promise everywhere. */
   freeShippingFrom: 150 as number | null,
   /**
-   * Home delivery cost (USD) for card orders below freeShippingFrom.
+   * Home delivery cost (USD) below freeShippingFrom.
    * null = below that amount, card orders are pickup-only (WhatsApp still works).
    */
-  shippingFee: null as number | null,
+  shippingFee: 5 as number | null,
+  /** Where home delivery is available. */
+  shippingArea: 'Ciudad de Panamá',
   store: {
     name: 'Multiplaza Pacific',
     unit: 'Segundo piso, al lado de Crocs',

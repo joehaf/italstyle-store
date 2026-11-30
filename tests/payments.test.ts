@@ -83,9 +83,11 @@ test('checkout prices come from the catalog; promo, stock and shipping rules app
 
   assert.match(priceCart(c, [{ slug: 'shirt', size: '41', qty: 1 }], 'pickup').errors[0], /se agotó/);
   assert.match(priceCart(c, [{ slug: 'nope', size: '40', qty: 1 }], 'pickup').errors[0], /ya no está disponible/);
-  // below free shipping with no shipping fee configured: pickup only
-  assert.match(priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'shipping').errors[0], /desde \$150/);
-  assert.deepEqual(priceCart(c, [{ slug: 'chino', size: '48', qty: 2 }], 'shipping').errors, [], 'free shipping from $150');
+  const ship = priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'shipping');
+  assert.deepEqual([ship.errors, ship.shipping, ship.total], [[], 5, 84.99], '$5 delivery below $150');
+  const free = priceCart(c, [{ slug: 'chino', size: '48', qty: 2 }], 'shipping');
+  assert.deepEqual([free.errors, free.shipping], [[], 0], 'free delivery from $150');
+  assert.equal(priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'pickup').shipping, 0);
 });
 
 test('customer details are validated', () => {

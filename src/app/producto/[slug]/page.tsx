@@ -79,7 +79,7 @@ export default async function ProductPage({ params }: Props) {
             <details className="acc border-b border-line">
               <summary>Envíos y cambios <span className="acc-sign" aria-hidden="true" /></summary>
               <p className="acc-body">
-                Entregas en Ciudad de Panamá, envíos al interior y retiro en tienda. Cambio de talla gratis en tienda o a domicilio.
+                Entregas a domicilio solo dentro de {STORE.shippingArea}{STORE.shippingFee != null && <> (${STORE.shippingFee}{STORE.freeShippingFrom != null && <>, gratis desde ${STORE.freeShippingFrom}</>})</>} y retiro en tienda gratis. Cambio de talla gratis en tienda o a domicilio.
                 {' '}Detalles en <a className="underline" href="/ayuda/envios">Envíos</a> y <a className="underline" href="/ayuda/cambios-y-devoluciones">Cambios</a>.
               </p>
             </details>

@@ -6,7 +6,10 @@ import { STORE, storeAddress, whatsappUrl } from '@/config/store';
 // (Ley 81 de 2019) need review by a Panamanian lawyer before launch (plan §8).
 const PAGES: Record<string, { title: string; body: string[] }> = {
   contacto: { title: 'Contacto', body: ['Escríbenos por WhatsApp o visítanos en tienda.', storeAddress() + (STORE.store.hours ? ` Horario: ${STORE.store.hours}.` : '')] },
-  envios: { title: 'Envíos', body: [`${STORE.freeShippingFrom ? `Envío gratis en compras desde $${STORE.freeShippingFrom}. ` : ''}Entregas en Ciudad de Panamá y envíos al interior por courier. Retiro en tienda sin costo.`, '[Tarifas y tiempos de entrega por zona: por confirmar.]'] },
+  envios: { title: 'Envíos', body: [
+    `Entregas a domicilio solo dentro de ${STORE.shippingArea}${STORE.shippingFee != null ? `: $${STORE.shippingFee}` : ''}${STORE.freeShippingFrom ? `, gratis en compras desde $${STORE.freeShippingFrom}` : ''}.`,
+    'Retiro en tienda sin costo. Para cualquier consulta sobre tu entrega, escríbenos por WhatsApp.',
+  ] },
   'cambios-y-devoluciones': { title: 'Cambios y devoluciones', body: ['Cambio de talla gratis en tienda o a domicilio.', '[Política completa de cambios y devoluciones según las normas de ACODECO: por confirmar.]'] },
   terminos: { title: 'Términos y condiciones', body: ['[Términos de venta: por redactar y revisar con un abogado.]'] },
   privacidad: { title: 'Privacidad', body: ['[Política de privacidad conforme a la Ley 81 de 2019 de protección de datos personales: por redactar y revisar con un abogado.]'] },
