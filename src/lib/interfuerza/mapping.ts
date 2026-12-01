@@ -151,6 +151,8 @@ export function mapVariant(item: IfxProduct, rules: MapRules): MapResult {
   const variant: MappedVariant = {
     ifxId,
     styleCode,
+    sourceStyle: rawStyle,
+    itemNumber: String(core.Item_Number ?? '').trim(),
     color: titleCase(String(core.Category_L2 ?? '').trim()),
     category,
     rawCategory,
@@ -199,16 +201,19 @@ export function dedupe(variants: MappedVariant[], buffer = 0): DedupeResult {
     else byId.set(v.ifxId, v);
   }
 
+  // Same code + colour + size under different ids = one item entered twice: merge.
+  // Different codes of a merged group (STYLE_ALIASES) stay separate rows, so each
+  // keeps its own stock and orders can say which code to take.
   const groups = new Map<string, MappedVariant[]>();
   for (const v of byId.values()) {
-    const key = variantKey(v);
+    const key = `${v.sourceStyle ?? v.styleCode}|${variantKey(v)}`;
     const g = groups.get(key);
     if (g) g.push(v); else groups.set(key, [v]);
   }
 
   const out: MappedVariant[] = [];
   const keyCollisions: DedupeResult['keyCollisions'] = [];
-  for (const [key, group] of groups) {
+  for (const group of groups.values()) {
     if (group.length === 1) { out.push(group[0]); continue; }
     const byIdOrder = [...group].sort((a, b) => compareIds(a.ifxId, b.ifxId));
     const newest = [...group].sort((a, b) => (b.updated > a.updated ? 1 : b.updated < a.updated ? -1 : compareIds(b.ifxId, a.ifxId)))[0];
@@ -224,7 +229,7 @@ export function dedupe(variants: MappedVariant[], buffer = 0): DedupeResult {
       stockAllowed,
       stockOnline: Math.max(0, stockAllowed - buffer),
     });
-    keyCollisions.push({ key, kept: byIdOrder[0].ifxId, merged: byIdOrder.slice(1).map(v => v.ifxId), stock: byIdOrder.map(v => v.stockTotal) });
+    keyCollisions.push({ key: variantKey(group[0]), kept: byIdOrder[0].ifxId, merged: byIdOrder.slice(1).map(v => v.ifxId), stock: byIdOrder.map(v => v.stockTotal) });
   }
   return { variants: out, repeatedIds, keyCollisions };
 }

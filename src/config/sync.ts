@@ -61,16 +61,30 @@ export const EXCLUDED_KEYWORDS: readonly string[] = [
 export const EXCLUDED_STYLE_PREFIXES: readonly string[] = [];
 
 /**
- * Style codes sold as ONE product: same garment under a different code or
- * fabric run. Key = code to merge, value = the code it merges into. Stock is
- * added together per colour and size; photos/descriptions come from any of them.
+ * Style codes sold as ONE product (same garment, different code or fabric run).
+ *   show       the code the website shows (its photos, name and description)
+ *   sellOrder  every code in the group, in the order stock is used: each size
+ *              of an order is taken from the first code that has it, so list
+ *              the OLDEST stock first. Orders record the code actually sold.
+ * Each code keeps its own stock per size; the website adds them up per size.
  */
-export const STYLE_ALIASES: Readonly<Record<string, string>> = {
-  'CONG80-R330': 'CONG86-R330',
-  'CONG80-R300': 'CONG86-R330',
-  'CONP02-R330': 'CONP02-R300',
-  'CONP12-R330': 'CONP12-R300',
-};
+export const MERGED_STYLES: ReadonlyArray<{ show: string; sellOrder: readonly string[] }> = [
+  { show: 'CONG86-R330', sellOrder: ['CONG80-R300', 'CONG80-R330', 'CONG86-R330'] },
+  { show: 'CONP02-R300', sellOrder: ['CONP02-R300', 'CONP02-R330'] },
+  { show: 'CONP12-R300', sellOrder: ['CONP12-R300', 'CONP12-R330'] },
+  { show: 'CONA14-R320', sellOrder: ['CONA14-R300', 'CONA14-R320'] },   // tuxedo
+];
+
+/** Code → the code it is shown under (derived from MERGED_STYLES). */
+export const STYLE_ALIASES: Readonly<Record<string, string>> = Object.fromEntries(
+  MERGED_STYLES.flatMap(g => g.sellOrder.filter(c => c !== g.show).map(c => [c, g.show])),
+);
+
+/** Order in which a shown code's stock is used; a code that isn't merged sells only itself. */
+export function sellOrderOf(show: string): readonly string[] {
+  const s = show.trim().toUpperCase();
+  return MERGED_STYLES.find(g => g.show.toUpperCase() === s)?.sellOrder ?? [show.trim()];
+}
 
 /** Fabric codes treated as the same cloth when pairing suit jackets and trousers. */
 export const FABRIC_ALIASES: Readonly<Record<string, string>> = {

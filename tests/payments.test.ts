@@ -67,7 +67,7 @@ const rows = (): CatalogRows => {
   return {
     preview: false,
     products: [p('shirt', 'Shirt'), p('chino', 'Trousers')],
-    variants: [v('shirt', '40', 54.99), v('shirt', '41', 54.99, 0), v('chino', '48', 79.99)],
+    variants: [v('shirt', '40', 54.99, 3), v('shirt', '41', 54.99, 0), v('chino', '48', 79.99)],
     images: [{ product_id: 'shirt', url: 'https://x/1.jpg', position: 0, alt_es: null }, { product_id: 'chino', url: 'https://x/2.jpg', position: 0, alt_es: null }],
   };
 };

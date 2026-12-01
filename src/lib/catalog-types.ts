@@ -5,7 +5,13 @@ export interface SizeOption {
   inStock: boolean;
   /** Units at the physical shop's bodega (for "Disponible en tienda"). */
   atStore: boolean;
+  /** Online units of this size, all codes together. */
+  units: number;
+  /** Stock per InterFuerza code, in sell order (merged products have several). */
+  refs: RefStock[];
 }
+
+import type { RefStock } from './allocate';
 
 export interface Swatch {
   slug: string;

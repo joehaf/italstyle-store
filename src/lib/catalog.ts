@@ -2,10 +2,11 @@ import 'server-only';
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { STORE } from '@/config/store';
-import { FABRIC_ALIASES, STYLE_ALIASES } from '@/config/sync';
+import { FABRIC_ALIASES, STYLE_ALIASES, sellOrderOf } from '@/config/sync';
 import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
 import { percentOff, salePrice } from './sale';
+import type { RefStock } from './allocate';
 import { manualImages } from '@/config/manual-images';
 import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
 
@@ -20,6 +21,8 @@ export interface ProductRow {
 export interface VariantRow {
   product_id: string; size: string; size_sort: number | null; price: number | string | null;
   stock_online: number; stock_by_bodega: Record<string, number> | null; ifx_created_at?: string | null;
+  /** InterFuerza code of this row (merged products have several); null before migration 0005. */
+  source_style?: string | null; item_number?: string | null;
 }
 export interface ImageRow { product_id: string; url: string; position: number | null; alt_es: string | null }
 export interface CatalogRows { products: ProductRow[]; variants: VariantRow[]; images: ImageRow[]; preview: boolean; settingsMissing?: boolean }
@@ -58,12 +61,12 @@ async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> 
       .catch(e => (/sale_/.test(String(e)) ? all<ProductRow>('products', PRODUCT_COLS) : Promise.reject(e))),
     all<ImageRow>('product_images', 'id, product_id, url, position, alt_es'),
   ]);
-  let variants: VariantRow[];
-  try {
-    variants = await all<VariantRow>('variants', 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega, ifx_created_at');
-  } catch {
-    // migration 0002 not run yet: no ifx_created_at column
-    variants = await all<VariantRow>('variants', 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega');
+  // Newest columns first; fall back while migrations 0005 / 0002 haven't run.
+  const V = 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega';
+  let variants: VariantRow[] = [];
+  for (const cols of [`${V}, ifx_created_at, source_style, item_number`, `${V}, ifx_created_at`, V]) {
+    try { variants = await all<VariantRow>('variants', cols); break; }
+    catch (e) { if (cols === V) throw e; }
   }
   return { products, variants, images, preview, settingsMissing: !!settings.error };
 }
@@ -143,11 +146,23 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     // Merged into another style code (STYLE_ALIASES): the merged product is shown instead.
     if (STYLE_ALIASES[p.style_code.trim().toUpperCase()]) continue;
 
-    const sizes: SizeOption[] = variants.map(v => ({
-      size: v.size,
-      inStock: v.stock_online > 0,
-      atStore: Object.entries(v.stock_by_bodega ?? {}).some(([b, n]) => fold(b) === storeBodega && n > 0),
-    }));
+    // One entry per size; merged codes (MERGED_STYLES) add up, each listed in sell order.
+    const order = sellOrderOf(p.style_code).map(fold);
+    const rank = (ref: string) => { const i = order.indexOf(fold(ref)); return i < 0 ? order.length : i; };
+    const bySize = new Map<string, SizeOption>();
+    for (const v of variants) {
+      const s = bySize.get(v.size) ?? bySize.set(v.size, { size: v.size, inStock: false, atStore: false, units: 0, refs: [] }).get(v.size)!;
+      const stock = Math.max(0, v.stock_online);
+      s.units += stock;
+      s.inStock = s.units > 0;
+      s.atStore ||= Object.entries(v.stock_by_bodega ?? {}).some(([b, n]) => fold(b) === storeBodega && n > 0);
+      const ref = v.source_style?.trim() || p.style_code;
+      const known = s.refs.find(r => fold(r.ref) === fold(ref));
+      if (known) known.stock += stock;
+      else s.refs.push({ ref, item: v.item_number ?? null, stock } satisfies RefStock);
+    }
+    const sizes = [...bySize.values()];
+    for (const s of sizes) s.refs.sort((a, b) => rank(a.ref) - rank(b.ref));
     const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
     built.push({
       slug: p.slug,

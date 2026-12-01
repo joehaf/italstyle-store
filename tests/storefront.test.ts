@@ -65,7 +65,7 @@ const suitRows = (): CatalogRows => {
       p('jacket-grey', 'CONG80-R008', 'Modular Jacket', 'Grigio'),           // no grey trousers → Blazers
       p('pants-alone', 'CONP44-R999', 'Modular Pants'),                     // no jacket → Pantalones
       p('blazer', 'XUTG26-5035', 'Blazer', 'Royal'), p('trousers', 'XUTP02-5035', 'Trousers', 'Royal'),
-      p('tux', 'CONA14-R300', 'Suit', 'Nero'), p('polo', 'XUOS22-2031', 'Polo'), p('shoes', 'XUTK33-0006', 'Shoes'),
+      p('tux', 'CONA14-R320', 'Suit', 'Nero'), p('polo', 'XUOS22-2031', 'Polo'), p('shoes', 'XUTK33-0006', 'Shoes'),
       p('tee', 'XUTI03-2014', 'T-Shirt'), p('swim', 'XUTH02-6227', 'Swimwear'), p('gilet', 'COND02-R330', 'Vest', 'Nero'),
     ],
     variants: [

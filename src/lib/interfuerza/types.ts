@@ -44,7 +44,12 @@ export interface IfxProduct extends IfxProductCore {
 /** One sellable size, ready to write to the `variants` table. */
 export interface MappedVariant {
   ifxId: string;
+  /** Code the product is shown under (after STYLE_ALIASES). */
   styleCode: string;
+  /** Code as entered in InterFuerza (Marca), before merging. */
+  sourceStyle?: string;
+  /** InterFuerza Item_Number, e.g. CONG80-R300-JTEBLU50. */
+  itemNumber?: string;
   color: string;
   category: string;        // normalized
   rawCategory: string;     // Category_L1 as InterFuerza sent it

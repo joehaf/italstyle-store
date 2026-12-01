@@ -54,7 +54,7 @@ test('storefront: sale price, crossed-out price, badge %, Rebajas collection, ch
 test('0004 migration: sale columns with sane limits, order flags, re-runnable', async () => {
   const db = new PGlite();
   await db.exec(`create role anon nologin; create role authenticated nologin; grant usage on schema public to anon;`);
-  for (const f of ['0001_initial_schema', '0002_storefront', '0003_orders', '0004_admin', '0004_admin']) {
+  for (const f of ['0001_initial_schema', '0002_storefront', '0003_orders', '0004_admin', '0004_admin', '0005_variant_source', '0005_variant_source']) {
     await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   }
   await db.exec(`insert into products(style_code, color, category, slug) values ('A','Azul','Shirt','a')`);
@@ -63,5 +63,6 @@ test('0004 migration: sale columns with sane limits, order flags, re-runnable', 
   await assert.rejects(db.exec(`update products set sale_price = 50`), /check/i, 'not both kinds at once');
   await db.exec(`update products set sale_percent = null, sale_price = 50`);
   await db.exec(`select ifx_entered_at, delivered_at from orders`);
+  await db.exec(`select source_style, item_number from variants`);
   await db.close();
 });

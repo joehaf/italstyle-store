@@ -32,6 +32,13 @@ type P = { id: string; style_code: string; color: string; category: string; slug
 type V = { product_id: string; size: string; size_sort: number | null; stock_online: number; price: number | string | null };
 type I = { product_id: string; url: string; position: number | null };
 
+/** Merged codes have their own rows per size: add them up. */
+function perSize(vs: Array<{ size: string; stock_online: number }>): Array<{ size: string; stock: number }> {
+  const m = new Map<string, number>();
+  for (const v of vs) m.set(v.size, (m.get(v.size) ?? 0) + Math.max(0, v.stock_online));
+  return [...m].map(([size, stock]) => ({ size, stock }));
+}
+
 /** Every product with stock and sale, read with the server key (drafts and sold-out included). */
 export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleColumns: boolean }> {
   const db = ordersDb();
@@ -65,7 +72,7 @@ export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleC
       name: p.name_es?.trim() || displayName(p.category, p.color), status: p.status,
       image: img.get(p.id)?.url ?? manualImages(p.style_code, label)?.images[0] ?? null,
       stock: vs.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
-      sizes: vs.map(v => ({ size: v.size, stock: Math.max(0, v.stock_online) })),
+      sizes: perSize(vs),
       regular, price: regular > 0 ? salePrice(regular, p) : 0,
       salePercent: p.sale_percent != null ? Number(p.sale_percent) : null,
       salePrice: p.sale_price != null ? Number(p.sale_price) : null,
@@ -100,7 +107,7 @@ async function demoRows(): Promise<{ rows: AdminProduct[]; saleColumns: boolean 
     return {
       id: p.id, slug: p.slug, style: p.style_code, color: p.color, colorLabel: colorLabel(p.color), category: p.category,
       name: displayName(p.category, p.color), status: p.status, image: null,
-      stock: vs.reduce((s, v) => s + v.stock_online, 0), sizes: vs.map(v => ({ size: v.size, stock: v.stock_online })),
+      stock: vs.reduce((s, v) => s + v.stock_online, 0), sizes: perSize(vs),
       regular, price: regular, salePercent: null, salePrice: null,
     };
   });

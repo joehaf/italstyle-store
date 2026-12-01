@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
 import { SHIRT_PROMO, applyShirtPromo } from '@/config/promos';
+import { allocate, picksLabel } from '@/lib/allocate';
 import { money, whatsappUrl } from '@/config/store';
 
 /**
@@ -37,7 +38,12 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
   const total = subtotal - promo.discount;
 
   const message = () => {
-    const lines = cart.map(i => `• ${i.qty} × ${i.name} (Ref. ${i.styleCode}), talla ${i.size}: ${money(i.price * i.qty)}`);
+    // Merged products: name the code(s) the units come from (oldest stock first).
+    const ref = (i: (typeof cart)[number]) => {
+      const { picks } = allocate(i.refs ?? [], i.qty);
+      return picks.length ? picksLabel(picks) : i.styleCode;
+    };
+    const lines = cart.map(i => `• ${i.qty} × ${i.name} (Ref. ${ref(i)}), talla ${i.size}: ${money(i.price * i.qty)}`);
     const promoLine = promo.discount > 0 ? [`Promoción ${SHIRT_PROMO.label} en camisas: −${money(promo.discount)}`] : [];
     return ['Hola, quiero hacer este pedido:', ...lines, ...promoLine, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');
   };

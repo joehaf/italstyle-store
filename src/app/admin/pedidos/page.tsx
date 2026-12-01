@@ -76,9 +76,19 @@ export default async function OrdersAdmin({ searchParams }: Props) {
               <div className="flex flex-col gap-1.5">
                 <span className="label !text-[11px] text-muted">Artículos</span>
                 {o.items.map(i => (
-                  <div key={`${i.slug}|${i.size}`} className="flex justify-between gap-3">
-                    <span>{i.qty} × {i.name} <span className="text-muted">· {i.styleCode} · Talla {i.size}</span></span>
-                    <span>{money(i.price * i.qty)}</span>
+                  <div key={`${i.slug}|${i.size}`} className="flex flex-col gap-0.5">
+                    <div className="flex justify-between gap-3">
+                      <span>{i.qty} × {i.name} <span className="text-muted">· Talla {i.size}</span></span>
+                      <span>{money(i.price * i.qty)}</span>
+                    </div>
+                    {/* The InterFuerza code to take it from: for merged products, the oldest stock first */}
+                    {(i.pick?.length ? i.pick : [{ ref: i.styleCode, item: null, qty: i.qty }]).map(pk => (
+                      <span key={pk.ref} className={`text-[12px] ${pk.ref !== i.styleCode ? 'font-semibold' : 'text-muted'}`}>
+                        Sacar: <span className="font-mono">{pk.ref}</span>{(i.pick?.length ?? 0) > 1 ? ` × ${pk.qty}` : ''}
+                        {pk.item && <span className="font-normal text-muted"> ({pk.item})</span>}
+                        {pk.ref !== i.styleCode && <span className="font-normal text-muted"> · en la web como {i.styleCode}</span>}
+                      </span>
+                    ))}
                   </div>
                 ))}
                 {o.discount > 0 && <div className="flex justify-between text-sale"><span>Promoción {SHIRT_PROMO.label}</span><span>−{money(o.discount)}</span></div>}

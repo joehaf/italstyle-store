@@ -18,7 +18,7 @@ test('maps a normal item and keeps the per-bodega breakdown', () => {
   const r = mapVariant(item(), rules());
   assert.ok(r.ok);
   assert.deepEqual(r.variant, {
-    ifxId: '1001', styleCode: 'XUOM48-1428', color: 'Azul', category: 'Shirt', rawCategory: 'SHIRT',
+    ifxId: '1001', styleCode: 'XUOM48-1428', sourceStyle: 'XUOM48-1428', itemNumber: '', color: 'Azul', category: 'Shirt', rawCategory: 'SHIRT',
     size: 'L', sizeSort: 10_004, name: 'CAMISA LINO', price: 89,
     stockTotal: 5, stockByBodega: { 'Tienda Multiplaza': 2, Bodega: 3 }, stockAllowed: 5, stockOnline: 5, updated: '', createdAt: null,
   });

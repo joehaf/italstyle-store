@@ -163,17 +163,28 @@ export async function writeVariants(
       last_seen_at: seenAt,
       updated_at: seenAt,
       ifx_created_at: v.createdAt,
+      source_style: v.sourceStyle ?? v.styleCode,
+      item_number: v.itemNumber || null,
     });
   }
   let withCreated = true;
+  let withSource = true;
   for (const batch of chunks(rows)) {
-    const payload = withCreated ? batch : batch.map(({ ifx_created_at: _c, ...r }) => r);
-    const res = await db.from('variants').upsert(payload, { onConflict: 'ifx_id' });
+    let payload = withCreated ? batch : batch.map(({ ifx_created_at: _c, ...r }) => r);
+    if (!withSource) payload = payload.map(({ source_style: _s, item_number: _i, ...r }) => r);
+    let res = await db.from('variants').upsert(payload, { onConflict: 'ifx_id' });
+    if (res.error && withSource && /source_style|item_number/.test(res.error.message)) {
+      // Migration 0005 not run yet: write everything else.
+      console.warn('⚠ variants.source_style missing (run supabase/migrations/0005_variant_source.sql). Continuing without it.');
+      withSource = false;
+      payload = payload.map(({ source_style: _s, item_number: _i, ...r }) => r);
+      res = await db.from('variants').upsert(payload, { onConflict: 'ifx_id' });
+    }
     if (res.error && withCreated && /ifx_created_at/.test(res.error.message)) {
       // Migration 0002 not run yet: write everything else, skip the new column.
       console.warn('⚠ variants.ifx_created_at missing (run supabase/migrations/0002_storefront.sql). Continuing without it.');
       withCreated = false;
-      check(await db.from('variants').upsert(batch.map(({ ifx_created_at: _c, ...r }) => r), { onConflict: 'ifx_id' }), 'upsert variants');
+      check(await db.from('variants').upsert(payload.map(({ ifx_created_at: _c, ...r }) => r), { onConflict: 'ifx_id' }), 'upsert variants');
       continue;
     }
     check(res, 'upsert variants');

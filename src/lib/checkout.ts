@@ -6,9 +6,14 @@
 import { applyShirtPromo } from '@/config/promos';
 import { STORE } from '@/config/store';
 import type { Catalog } from './catalog-types';
+import { allocate, type Pick } from './allocate';
 
 export interface CheckoutLine { slug: string; size: string; qty: number }
-export interface OrderItem { slug: string; name: string; styleCode: string; size: string; qty: number; price: number; category: string }
+export interface OrderItem {
+  slug: string; name: string; styleCode: string; size: string; qty: number; price: number; category: string;
+  /** InterFuerza code(s) to take the units from (oldest stock first for merged products). */
+  pick?: Pick[];
+}
 export type Delivery = 'pickup' | 'shipping';
 
 export interface CustomerInput { name: string; email: string; phone: string; delivery: Delivery; address?: string; notes?: string }
@@ -42,7 +47,12 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
     const size = p?.sizes.find(s => s.size === l.size);
     if (!p || !size) { errors.push(`Un artículo de tu carrito ya no está disponible (${l.slug}, talla ${l.size}).`); continue; }
     if (!size.inStock) { errors.push(`${p.name}, talla ${l.size}, se agotó.`); continue; }
-    items.push({ slug: p.slug, name: p.name, styleCode: p.styleCode, size: l.size, qty, price: p.price, category: p.category });
+    const { picks, short } = allocate(size.refs ?? [], qty);
+    if (short > 0 && size.refs?.length) {
+      errors.push(`${p.name}, talla ${l.size}: solo ${size.units === 1 ? 'queda 1 unidad' : `quedan ${size.units} unidades`}.`);
+      continue;
+    }
+    items.push({ slug: p.slug, name: p.name, styleCode: p.styleCode, size: l.size, qty, price: p.price, category: p.category, pick: picks });
   }
   if (!items.length && !errors.length) errors.push('Tu carrito está vacío.');
   const subtotal = r2(items.reduce((s, i) => s + i.price * i.qty, 0));
