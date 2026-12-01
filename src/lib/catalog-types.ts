@@ -30,7 +30,12 @@ export interface SuitPart {
 export interface CardProduct {
   slug: string;
   name: string;
+  /** What the customer pays (after any sale). */
   price: number;
+  /** Regular price when on sale (shown crossed out), else null. */
+  compareAt: number | null;
+  /** Rounded % off when on sale, for the "-30%" badge. */
+  salePct: number | null;
   category: string;
   styleCode: string;
   colorLabel: string;

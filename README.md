@@ -103,6 +103,23 @@ of exactly that amount for that order. Paid orders: Supabase → Table editor �
 `orders` (or PagueloFácil's dashboard). Stock is not reserved; enter the sale in
 InterFuerza as usual.
 
+### Admin (orders, products and sales)
+
+`/admin` is protected by one shared password.
+
+1. Run `supabase/migrations/0004_admin.sql` in the Supabase SQL editor.
+2. Vercel → Environment Variables: `ADMIN_PASSWORD` (at least 8 characters;
+   changing it logs everyone out). Needs `SUPABASE_SERVICE_ROLE_KEY` too.
+3. Redeploy, open `https://<site>/admin` and log in.
+
+- **Pedidos**: web orders. "Por hacer" lists paid orders not yet entered in
+  InterFuerza or not yet delivered; mark each step with its button.
+- **Productos y ofertas**: search by code/name/colour (`cong50`), filter by
+  stock ("Stock menor a 3"), category or sale; tick rows and apply a % off or
+  a fixed sale price, or remove it. The site shows the old price crossed out,
+  a red "-30%" badge and a "Rebajas" section in the menu. Changes show within
+  1–2 minutes. The inventory sync never overwrites sales.
+
 ### Run the website locally
 
 ```bash

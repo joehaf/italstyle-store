@@ -6,7 +6,7 @@ import { CloseIcon } from './icons';
 import { useStore } from './providers';
 import { Logo } from './Logo';
 
-export interface MenuGroup { key: string; label: string; links: Array<{ href: string; label: string; strong?: boolean; promo?: string }> }
+export interface MenuGroup { key: string; label: string; links: Array<{ href: string; label: string; strong?: boolean; promo?: string; sale?: boolean }> }
 
 /** Slide-out drawer from the left (design 04): 300 ms ease-out, 45% black overlay, tabs switch the list. */
 export function MenuDrawer({ groups }: { groups: MenuGroup[] }) {
@@ -52,7 +52,7 @@ export function MenuDrawer({ groups }: { groups: MenuGroup[] }) {
         <nav className="flex flex-1 flex-col overflow-y-auto px-7 py-4">
           {current?.links.map(l => (
             <Link key={l.href} href={l.href} onClick={close}
-              className={`flex min-h-11 items-center gap-3 text-[15px] ${l.strong ? 'font-semibold' : ''}`}>
+              className={`flex min-h-11 items-center gap-3 text-[15px] ${l.strong ? 'font-semibold' : ''} ${l.sale ? 'text-sale' : ''}`}>
               {l.label}
               {l.promo && <span className="text-[13px] font-semibold text-sale">{l.promo}</span>}
             </Link>

@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { percentOff, salePrice } from '../src/lib/sale';
+import { filterProducts, type AdminProduct } from '../src/lib/admin/products';
+import { buildCatalog, collectionView, type CatalogRows } from '../src/lib/catalog';
+
+test('sale price: % off or fixed price, never above the regular price', () => {
+  assert.equal(salePrice(100, { sale_percent: 30 }), 70);
+  assert.equal(salePrice(54.99, { sale_percent: '25' }), 41.24);
+  assert.equal(salePrice(100, { sale_price: 59.99 }), 59.99);
+  assert.equal(salePrice(100, { sale_price: 120 }), 100, 'a "sale" above the price is ignored');
+  assert.equal(salePrice(100, {}), 100);
+  assert.equal(percentOff(100, 70), 30);
+  assert.equal(percentOff(100, 100), null);
+});
+
+const row = (style: string, color: string, stock: number, extra: Partial<AdminProduct> = {}): AdminProduct => ({
+  id: `${style}-${color}`, slug: `${style}-${color}`.toLowerCase(), style, color, colorLabel: color, category: 'Modular Jacket',
+  name: `Saco cruzado ${color.toLowerCase()}`, status: 'draft', image: null, stock, sizes: [], regular: 199, price: 199,
+  salePercent: null, salePrice: null, ...extra,
+});
+
+test('admin search: code fragment, words, stock below X, sold out hidden unless asked', () => {
+  const rows = [row('CONG50-R300', 'Negro', 4), row('CONG50-R300', 'Azul', 1), row('CONG86-R330', 'Azul', 2), row('CONC11-1101', 'Blanco', 0, { category: 'Shirt', name: 'Camisa blanca' })];
+  const f = { q: '', maxStock: null, withZero: false, sale: 'all' as const, category: '' };
+  assert.deepEqual(filterProducts(rows, { ...f, q: 'cong50' }).map(r => r.id), ['CONG50-R300-Negro', 'CONG50-R300-Azul']);
+  assert.deepEqual(filterProducts(rows, { ...f, q: 'saco azul' }).map(r => r.id), ['CONG50-R300-Azul', 'CONG86-R330-Azul']);
+  assert.deepEqual(filterProducts(rows, { ...f, maxStock: 3 }).map(r => r.id), ['CONG50-R300-Azul', 'CONG86-R330-Azul']);
+  assert.equal(filterProducts(rows, { ...f, q: 'camisa' }).length, 0, 'sold out hidden');
+  assert.equal(filterProducts(rows, { ...f, q: 'camisa', withZero: true }).length, 1);
+  const onSale = [row('A', 'X', 1, { price: 150 }), row('B', 'Y', 1)];
+  assert.deepEqual(filterProducts(onSale, { ...f, sale: 'yes' }).map(r => r.style), ['A']);
+  assert.deepEqual(filterProducts(onSale, { ...f, sale: 'no' }).map(r => r.style), ['B']);
+});
+
+test('storefront: sale price, crossed-out price, badge %, Rebajas collection, checkout uses the sale price', () => {
+  const p = (id: string, extra = {}) => ({ id, style_code: 'S-' + id, color: 'Blu', category: 'Shirt', slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status: 'published', featured: false, ...extra });
+  const rows: CatalogRows = {
+    preview: false,
+    products: [p('sale', { sale_percent: 30 }), p('fixed', { sale_price: 39.99 }), p('full')],
+    variants: ['sale', 'fixed', 'full'].map(id => ({ product_id: id, size: '40', size_sort: 1, price: 59.99, stock_online: 2, stock_by_bodega: {}, ifx_created_at: null })),
+    images: ['sale', 'fixed', 'full'].map(id => ({ product_id: id, url: `https://x/${id}.jpg`, position: 0, alt_es: null })),
+  };
+  const c = buildCatalog(rows, 'supabase');
+  const by = (s: string) => c.products.find(x => x.slug === s)!;
+  assert.deepEqual([by('sale').price, by('sale').compareAt, by('sale').salePct], [41.99, 59.99, 30]);
+  assert.deepEqual([by('fixed').price, by('fixed').compareAt, by('fixed').salePct], [39.99, 59.99, 33]);
+  assert.deepEqual([by('full').price, by('full').compareAt, by('full').salePct], [59.99, null, null]);
+  assert.deepEqual(collectionView(c, 'rebajas')!.products.map(x => x.slug), ['fixed', 'sale']);
+});
+
+test('0004 migration: sale columns with sane limits, order flags, re-runnable', async () => {
+  const db = new PGlite();
+  await db.exec(`create role anon nologin; create role authenticated nologin; grant usage on schema public to anon;`);
+  for (const f of ['0001_initial_schema', '0002_storefront', '0003_orders', '0004_admin', '0004_admin']) {
+    await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  }
+  await db.exec(`insert into products(style_code, color, category, slug) values ('A','Azul','Shirt','a')`);
+  await db.exec(`update products set sale_percent = 30`);
+  await assert.rejects(db.exec(`update products set sale_percent = 120`), /check/i);
+  await assert.rejects(db.exec(`update products set sale_price = 50`), /check/i, 'not both kinds at once');
+  await db.exec(`update products set sale_percent = null, sale_price = 50`);
+  await db.exec(`select ifx_entered_at, delivered_at from orders`);
+  await db.close();
+});

@@ -8,6 +8,7 @@ import { ProductImage } from './ProductImage';
 export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct; variant?: 'carousel' | 'grid'; badge?: string | null }) {
   const href = `/producto/${p.slug}`;
   const label = badge === undefined ? (p.isNew ? 'Nuevo' : null) : badge;
+  const sale = p.salePct ? `-${p.salePct}%` : null;
   const pad = variant === 'grid' ? 'px-3' : '';
   return (
     <div className="card flex min-w-0 flex-col gap-2.5">
@@ -15,7 +16,7 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
         <Link href={href} aria-label={p.name} tabIndex={-1}>
           <ProductImage src={p.image} alt2={p.image2} alt={p.name} />
         </Link>
-        {label && <span className="badge">{label}</span>}
+        {sale ? <span className="badge badge-sale">{sale}</span> : label && <span className="badge">{label}</span>}
         <FavButton className="absolute right-0 top-0" item={{ slug: p.slug, name: p.name, price: p.price, image: p.image }} />
         {variant === 'grid' && p.sizes.length > 1 && (
           <div className="quick absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-1 bg-white/95 p-2.5" aria-label="Añadir rápido – talla">
@@ -31,7 +32,11 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
         )}
       </div>
       <Link href={href} className={`text-[13px] leading-snug ${pad}`}>{p.name}</Link>
-      <div className={`flex gap-2 text-[13px] ${pad}`}><span>{money(p.price)}</span></div>
+      <div className={`flex gap-2 text-[13px] ${pad}`}>
+        {p.compareAt
+          ? <><span className="font-semibold text-sale">{money(p.price)}</span><span className="text-muted line-through">{money(p.compareAt)}</span></>
+          : <span>{money(p.price)}</span>}
+      </div>
       {variant === 'grid' && p.swatches.length > 1 && (
         <div className={`flex gap-1.5 ${pad}`}>
           {p.swatches.map(s => (

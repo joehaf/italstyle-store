@@ -46,7 +46,13 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
           <FavButton className="-mr-2.5 -mt-2.5" size={20} item={{ slug: p.slug, name: p.name, price: p.price, image: p.image }} />
         </div>
         <span className="text-xs text-muted">Ref. {p.styleCode}</span>
-        <span className="text-lg">{money(p.price)}</span>
+        {p.compareAt ? (
+          <span className="flex items-baseline gap-3 text-lg">
+            <span className="font-semibold text-sale">{money(p.price)}</span>
+            <span className="text-base text-muted line-through">{money(p.compareAt)}</span>
+            {p.salePct && <span className="bg-sale px-1.5 py-0.5 text-[11px] font-semibold tracking-[0.08em] text-white">-{p.salePct}%</span>}
+          </span>
+        ) : <span className="text-lg">{money(p.price)}</span>}
         {promo && (
           <Link href={`/coleccion/${promo.collection}`} className="self-start text-[13px] font-semibold text-sale">
             {promo.label} · Llévate {promo.qty} camisas por {promoMoney(promo.price)}

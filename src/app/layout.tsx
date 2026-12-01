@@ -10,7 +10,7 @@ import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
 import { Providers } from '@/components/providers';
 import { collectionPromo } from '@/config/promos';
 import { STORE } from '@/config/store';
-import { activeCollections, getCatalog } from '@/lib/catalog';
+import { activeCollections, collectionView, getCatalog } from '@/lib/catalog';
 import { cardPaymentsReady } from '@/lib/orders';
 import { COLLECTIONS, GROUPS } from '@/lib/naming';
 
@@ -33,11 +33,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Categories with stock; if the catalog can't be read, still show every category.
   const found = activeCollections(catalog);
   const active = found.length ? found : COLLECTIONS;
+  const hasSale = (collectionView(catalog, 'rebajas')?.products.length ?? 0) > 0;
   const groups: MenuGroup[] = GROUPS.map(g => ({
     key: g.key,
     label: g.label,
     links: [
       ...(g.key === 'ropa' ? [{ href: '/coleccion/nuevos', label: 'Nueva colección', strong: true }] : []),
+      ...(g.key === 'ropa' && hasSale ? [{ href: '/coleccion/rebajas', label: 'Rebajas', strong: true, sale: true }] : []),
       ...active.filter(c => c.group === g.key).map(c => ({ href: `/coleccion/${c.slug}`, label: c.title, promo: collectionPromo(c.slug)?.label })),
       { href: `/coleccion/${g.key}`, label: `Ver todo ${g.label.toLowerCase()}` },
     ],

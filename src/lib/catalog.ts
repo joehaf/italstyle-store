@@ -5,6 +5,7 @@ import { STORE } from '@/config/store';
 import { FABRIC_ALIASES, STYLE_ALIASES } from '@/config/sync';
 import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
+import { percentOff, salePrice } from './sale';
 import { manualImages } from '@/config/manual-images';
 import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
 
@@ -14,6 +15,7 @@ export interface ProductRow {
   id: string; style_code: string; color: string; category: string; slug: string;
   name_es: string | null; description_es: string | null; composition: string | null;
   care: string | null; fit: string | null; status: string; featured: boolean | null;
+  sale_percent?: number | string | null; sale_price?: number | string | null;
 }
 export interface VariantRow {
   product_id: string; size: string; size_sort: number | null; price: number | string | null;
@@ -34,6 +36,8 @@ function looksSecret(key: string): boolean {
   } catch { return false; }
 }
 
+const PRODUCT_COLS = 'id, style_code, color, category, slug, name_es, description_es, composition, care, fit, status, featured';
+
 async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> {
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const all = async <T,>(table: string, cols: string): Promise<T[]> => {
@@ -49,7 +53,9 @@ async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> 
   const preview = settings.error ? process.env.CATALOG_PREVIEW === '1' : !!settings.data?.catalog_preview;
   if (settings.error) console.warn('[catalog] store_settings unreadable (migration 0002 not run?):', settings.error.message);
   const [products, images] = await Promise.all([
-    all<ProductRow>('products', 'id, style_code, color, category, slug, name_es, description_es, composition, care, fit, status, featured'),
+    // Sale columns arrive with migration 0004; until it runs, read without them.
+    all<ProductRow>('products', `${PRODUCT_COLS}, sale_percent, sale_price`)
+      .catch(e => (/sale_/.test(String(e)) ? all<ProductRow>('products', PRODUCT_COLS) : Promise.reject(e))),
     all<ImageRow>('product_images', 'id, product_id, url, position, alt_es'),
   ]);
   let variants: VariantRow[];
@@ -93,6 +99,9 @@ async function load(): Promise<Catalog> {
 
 export const getCatalog = cache(load);
 
+/** Forget the cached catalog on this server (after an admin change). */
+export function invalidateCatalog(): void { memo = null; }
+
 // ─── Building ───────────────────────────────────────────────────────────────
 
 const fold = (s: string) => s.trim().toUpperCase();
@@ -123,7 +132,8 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       if (m) images = m.images.map((url, position) => ({ product_id: p.id, url, position, alt_es: m.alt }));
     }
     const prices = variants.map(v => Number(v.price)).filter(n => Number.isFinite(n) && n > 0);
-    const price = prices.length ? Math.min(...prices) : 0;
+    const regular = prices.length ? Math.min(...prices) : 0;
+    const price = regular > 0 ? salePrice(regular, p) : 0;
 
     // Publish rule (plan §6.3). Preview relaxes "published" and "has a photo".
     const visible = rows.preview
@@ -143,6 +153,8 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       slug: p.slug,
       name: p.name_es?.trim() || displayName(p.category, p.color),
       price,
+      compareAt: price < regular ? regular : null,
+      salePct: percentOff(regular, price),
       category: p.category,
       styleCode: p.style_code,
       colorLabel: colorLabel(p.color),
@@ -299,6 +311,10 @@ export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 
 export function collectionView(c: Catalog, slug: string): CollectionView | null {
   const items = listable(c);
   if (slug === 'todo') return { slug, title: 'Todo', crumb: null, products: items, categories: [] };
+  if (slug === 'rebajas') {
+    const onSale = items.filter(p => p.compareAt).sort((a, b) => (b.salePct ?? 0) - (a.salePct ?? 0));
+    return { slug, title: 'Rebajas', crumb: null, products: onSale, categories: [] };
+  }
   if (slug === 'nuevos') {
     const fresh = items.filter(p => p.isNew).sort(newest);
     return { slug, title: 'Nuevos ingresos', crumb: null, products: fresh.length ? fresh : items.slice().sort(newest).slice(0, 48), categories: [] };
