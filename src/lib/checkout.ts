@@ -18,10 +18,18 @@ export type Delivery = 'pickup' | 'shipping';
 
 export interface CustomerInput { name: string; email: string; phone: string; delivery: Delivery; address?: string; notes?: string }
 
+/** A promo code that passed its checks (dates, uses…), ready to price. */
+export interface Coupon { code: string; percent: number; maxDiscount: number | null; minSubtotal: number | null; includeSaleItems: boolean }
+
 export interface PricedCart {
   items: OrderItem[];
   subtotal: number;
   discount: number;
+  /** Promo code applied (after the 3 x $119.99 promo, before ITBMS). */
+  code: string | null;
+  codeDiscount: number;
+  /** Why the code doesn't apply to this cart (minimum purchase…). */
+  codeError: string | null;
   shipping: number;
   /** ITBMS on the products after discounts (included in total). */
   tax: number;
@@ -39,7 +47,7 @@ export function shippingFor(totalAfterDiscount: number, delivery: Delivery): num
   return STORE.shippingFee;
 }
 
-export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Delivery): PricedCart {
+export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Delivery, coupon: Coupon | null = null): PricedCart {
   const errors: string[] = [];
   const items: OrderItem[] = [];
   for (const l of lines.slice(0, 30)) {
@@ -59,7 +67,24 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
   if (!items.length && !errors.length) errors.push('Tu carrito está vacío.');
   const subtotal = r2(items.reduce((s, i) => s + i.price * i.qty, 0));
   const { discount } = applyShirtPromo(items);
-  const afterDiscount = r2(subtotal - discount);
+  // Promo code: % of what's left after the shirts promo, capped, optionally not on sale items.
+  let codeDiscount = 0;
+  let codeError: string | null = null;
+  if (coupon && items.length) {
+    const base = r2(subtotal - discount);
+    if (coupon.minSubtotal != null && base < coupon.minSubtotal) {
+      codeError = `El código ${coupon.code} es para compras desde $${coupon.minSubtotal.toFixed(2)} (antes de ITBMS).`;
+    } else {
+      const onSale = coupon.includeSaleItems ? 0 : items
+        .filter(i => catalog.products.find(x => x.slug === i.slug)?.compareAt)
+        .reduce((s, i) => s + i.price * i.qty, 0);
+      const eligible = Math.max(0, base - onSale);
+      codeDiscount = r2(eligible * coupon.percent / 100);
+      if (coupon.maxDiscount != null) codeDiscount = Math.min(codeDiscount, coupon.maxDiscount);
+      if (codeDiscount <= 0) codeError = `El código ${coupon.code} no aplica a artículos en oferta.`;
+    }
+  }
+  const afterDiscount = r2(subtotal - discount - codeDiscount);
   const ship = shippingFor(afterDiscount, delivery);
   if (ship == null) {
     errors.push(`El envío a domicilio está disponible en compras desde $${STORE.freeShippingFrom}. Elige retiro en tienda o escríbenos por WhatsApp.`);
@@ -68,7 +93,8 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
   const tax = itbmsOf(afterDiscount);
   const total = r2(afterDiscount + tax + shipping);
   if (items.length && total < 1) errors.push('El monto mínimo para pagar con tarjeta es $1.00.');
-  return { items, subtotal, discount, shipping, tax, total, errors };
+  const code = coupon && codeDiscount > 0 ? coupon.code : null;
+  return { items, subtotal, discount, code, codeDiscount: code ? codeDiscount : 0, codeError, shipping, tax, total, errors };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

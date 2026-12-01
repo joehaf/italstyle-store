@@ -131,6 +131,12 @@ checkout add.
 
 - **Pedidos**: web orders. "Por hacer" lists paid orders not yet entered in
   InterFuerza or not yet delivered; mark each step with its button.
+- **Secciones**: pick any section (home carousels, Ceremonia, Nuevos, Rebajas,
+  every category) and remove products from it or add others (added ones show
+  first). Needs `0007_codes_sections.sql`.
+- **Códigos**: promo codes — % off, optional max $ discount, minimum purchase,
+  start/end dates, max uses, one use per customer, with or without sale items.
+  Applied at card checkout after the shirts promo and before ITBMS.
 - **Productos y ofertas**: search by code/name/colour (`cong50`), filter by
   stock ("Stock menor a 3"), category or sale; tick rows and apply a % off or
   a fixed sale price, or remove it. The site shows the old price crossed out,

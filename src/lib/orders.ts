@@ -15,6 +15,7 @@ export interface Order {
   customer_name: string; email: string; phone: string; delivery: 'pickup' | 'shipping';
   address: string | null; notes: string | null; items: OrderItem[];
   subtotal: number; discount: number; shipping: number; tax?: number; total: number;
+  promo_code?: string | null; code_discount?: number;
   pf_env: string; pf_link_code: string | null; pf_cod_oper: string | null; pf_card: string | null;
   created_at: string; paid_at: string | null;
 }
@@ -34,7 +35,7 @@ export function cardPaymentsReady(): boolean {
 }
 
 const num = (o: Record<string, unknown>) => ({
-  ...o, subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax ?? 0), total: Number(o.total), number: Number(o.number),
+  ...o, subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax ?? 0), code_discount: Number(o.code_discount ?? 0), total: Number(o.total), number: Number(o.number),
 }) as unknown as Order;
 
 export async function insertOrder(c: CustomerInput, cart: PricedCart, env: PfConfig['env']): Promise<Order> {
@@ -44,13 +45,17 @@ export async function insertOrder(c: CustomerInput, cart: PricedCart, env: PfCon
     customer_name: c.name, email: c.email, phone: c.phone, delivery: c.delivery,
     address: c.delivery === 'shipping' ? c.address ?? null : null, notes: c.notes ?? null,
     items: cart.items, subtotal: cart.subtotal, discount: cart.discount, shipping: cart.shipping, tax: cart.tax, total: cart.total,
+    promo_code: cart.code, code_discount: cart.codeDiscount,
     pf_env: env,
   };
   let { data, error } = await db.from('orders').insert(row).select('*').single();
-  if (error && /\btax\b/.test(error.message)) {
-    // Migration 0006 not run yet: save without the ITBMS column (the total still includes it).
-    const { tax: _t, ...rest } = row;
-    ({ data, error } = await db.from('orders').insert(rest).select('*').single());
+  // Columns from newer migrations (0006 tax, 0007 promo codes) not there yet: save without them
+  // (the total already includes everything).
+  for (const col of ['tax', 'promo_code', 'code_discount']) {
+    if (!error || !new RegExp(`\\b${col}\\b`).test(error.message)) continue;
+    delete row[col];
+    if (col === 'promo_code') delete row.code_discount;
+    ({ data, error } = await db.from('orders').insert(row).select('*').single());
   }
   if (error) throw new Error(`insert order: ${error.message}`);
   return num(data);
@@ -100,7 +105,11 @@ export async function confirmPayment(order: Order, codOper: string): Promise<{ o
     .update({ status: 'paid', paid_at: now, updated_at: now, pf_cod_oper: codOper, pf_card: String(tx.type ?? tx.cardType ?? '') || null, pf_last: tx })
     .eq('id', order.id).neq('status', 'paid').select('*').maybeSingle();
   // Only the call that actually marked it paid notifies (the return page and the webhook can both get here).
-  if (data) await notifyOrderPaid(num(data), process.env.SITE_URL);
+  if (data) {
+    const paid = num(data);
+    if (paid.promo_code) await db.rpc('use_promo_code', { c: paid.promo_code });   // count the use
+    await notifyOrderPaid(paid, process.env.SITE_URL);
+  }
   return { order: data ? num(data) : { ...order, status: 'paid' }, verified: true, reason: 'approved' };
 }
 

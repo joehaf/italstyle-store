@@ -86,4 +86,6 @@ export interface Catalog {
   settingsMissing?: boolean;
   /** Old product addresses of merged codes → the product they're shown under. */
   redirects?: Record<string, string>;
+  /** Hand edits from /admin/secciones: per section, product slugs added / removed. */
+  overrides?: Record<string, { add: string[]; remove: string[] }>;
 }

@@ -60,6 +60,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         </ul>
         <div className="flex flex-col gap-1.5 border-t border-line pt-3">
           {order.discount > 0 && <div className="flex justify-between font-semibold text-sale"><span>Promoción {SHIRT_PROMO.label}</span><span>−{money(order.discount)}</span></div>}
+          {!!order.code_discount && <div className="flex justify-between font-semibold text-sale"><span>Código {order.promo_code}</span><span>−{money(order.code_discount)}</span></div>}
           {!!order.tax && <div className="flex justify-between text-muted"><span>ITBMS (7%)</span><span>{money(order.tax)}</span></div>}
           <div className="flex justify-between text-muted"><span>Envío</span><span>{order.shipping ? money(order.shipping) : 'Gratis'}</span></div>
           <div className="flex justify-between text-base"><span>Total</span><span>{money(order.total)}</span></div>

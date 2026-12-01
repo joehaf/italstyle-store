@@ -16,6 +16,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <span className="text-muted">Admin</span>
           <Link href="/admin/pedidos">Pedidos</Link>
           <Link href="/admin/productos">Productos y ofertas</Link>
+          <Link href="/admin/secciones">Secciones</Link>
+          <Link href="/admin/codigos">Códigos</Link>
           <form action={logout} className="ml-auto"><button className="text-muted underline underline-offset-2">Salir</button></form>
         </nav>
       )}

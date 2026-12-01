@@ -72,3 +72,60 @@ test('0004 migration: sale columns with sane limits, order flags, re-runnable', 
   await db.exec('reset role');
   await db.close();
 });
+
+test('promo codes: % after the shirts promo, capped, minimum purchase, optionally not on sale items; ITBMS after', async () => {
+  const { priceCart } = await import('../src/lib/checkout');
+  const p = (id: string, category: string, extra = {}) => ({ id, style_code: 'S-' + id, color: 'Blu', category, slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status: 'draft', featured: false, ...extra });
+  const v = (product_id: string, price: number) => ({ product_id, size: '50', size_sort: 1, price, stock_online: 5, stock_by_bodega: {}, ifx_created_at: null });
+  const c = buildCatalog({
+    preview: false,
+    products: [p('jacket', 'Blazer'), p('sale', 'Trousers', { sale_percent: 50 })],
+    variants: [v('jacket', 200), v('sale', 100)],
+    images: ['jacket', 'sale'].map(id => ({ product_id: id, url: `https://x/${id}.jpg`, position: 0, alt_es: null })),
+  }, 'supabase');
+  const code = { code: 'DJ10', percent: 10, maxDiscount: null, minSubtotal: null, includeSaleItems: true };
+  const a = priceCart(c, [{ slug: 'jacket', size: '50', qty: 1 }], 'pickup', code);
+  assert.deepEqual([a.code, a.codeDiscount, a.tax, a.total], ['DJ10', 20, 12.6, 192.6]);
+  assert.equal(priceCart(c, [{ slug: 'jacket', size: '50', qty: 1 }], 'pickup', { ...code, maxDiscount: 15 }).codeDiscount, 15, 'capped');
+  const min = priceCart(c, [{ slug: 'jacket', size: '50', qty: 1 }], 'pickup', { ...code, minSubtotal: 250 });
+  assert.deepEqual([min.code, min.codeDiscount], [null, 0]);
+  assert.match(min.codeError!, /desde \$250\.00/);
+  const noSale = priceCart(c, [{ slug: 'jacket', size: '50', qty: 1 }, { slug: 'sale', size: '50', qty: 1 }], 'pickup', { ...code, includeSaleItems: false });
+  assert.equal(noSale.codeDiscount, 20, 'sale trousers ($50) excluded');
+});
+
+test('sections edited by hand: removed products go, added ones come first; home carousels too', async () => {
+  const { collectionView, homeSelections } = await import('../src/lib/catalog');
+  const p = (id: string, category: string) => ({ id, style_code: 'S-' + id, color: 'Blu', category, slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status: 'draft', featured: false });
+  const ids = ['s1', 's2', 'polo', 'tie'];
+  const c = buildCatalog({
+    preview: false,
+    products: [p('s1', 'Shirt'), p('s2', 'Shirt'), p('polo', 'Polo'), p('tie', 'Tie')],
+    variants: ids.map(id => ({ product_id: id, size: '40', size_sort: 1, price: 50, stock_online: 2, stock_by_bodega: {}, ifx_created_at: null })),
+    images: ids.map(id => ({ product_id: id, url: `https://x/${id}.jpg`, position: 0, alt_es: null })),
+    overrides: [
+      { section: 'camisas', product_slug: 's2', mode: 'remove' },
+      { section: 'camisas', product_slug: 'polo', mode: 'add' },
+      { section: 'inicio-seleccion', product_slug: 'tie', mode: 'add' },
+    ],
+  }, 'supabase');
+  assert.deepEqual(collectionView(c, 'camisas')!.products.map(x => x.slug), ['polo', 's1']);
+  assert.equal(homeSelections(c).essentials[0].slug, 'tie');
+});
+
+test('0007 migration: promo codes private, uses counter, section overrides readable, re-runnable', async () => {
+  const db = new PGlite();
+  await db.exec(`create role anon nologin; create role authenticated nologin; grant usage on schema public to anon;`);
+  for (const f of ['0001_initial_schema', '0002_storefront', '0003_orders', '0004_admin', '0005_variant_source', '0006_launch', '0007_codes_sections', '0007_codes_sections']) {
+    await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  }
+  await db.exec(`insert into promo_codes(code, percent) values ('DJ10', 10)`);
+  await assert.rejects(db.exec(`insert into promo_codes(code, percent) values ('dj20', 20)`), /check/i, 'codes are uppercase');
+  await db.exec(`select use_promo_code('dj10'); select use_promo_code('DJ10')`);
+  assert.equal((await db.query<{ uses: number }>(`select uses from promo_codes`)).rows[0].uses, 2);
+  await db.exec(`insert into section_overrides(section, product_slug, mode) values ('camisas', 'x', 'add'); select promo_code, code_discount from orders`);
+  await db.exec('set role anon');
+  assert.equal((await db.query('select * from section_overrides')).rows.length, 1);
+  await assert.rejects(db.query('select * from promo_codes'), /permission denied/i);
+  await db.close();
+});

@@ -24,16 +24,19 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
   const [quote, setQuote] = useState<PricedCart | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  // Promo code: what's typed, and the code currently applied to the quote.
+  const [codeInput, setCodeInput] = useState('');
+  const [code, setCode] = useState('');
   // The saved cart loads right after the first render; don't flash "empty" meanwhile.
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { const t = setTimeout(() => setLoaded(true), 0); return () => clearTimeout(t); }, []);
   const lines = useMemo(() => cart.map(i => ({ slug: i.slug, size: i.size, qty: i.qty })), [cart]);
-  const key = JSON.stringify(lines) + delivery;
+  const key = JSON.stringify(lines) + delivery + code;
 
   useEffect(() => {
     if (!lines.length) { setQuote(null); return; }
     let live = true;
-    fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quote: true, lines, delivery }) })
+    fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quote: true, lines, delivery, code }) })
       .then(r => r.json())
       .then(j => { if (live) setQuote(j.ok ? j.quote : null); })
       .catch(() => {});
@@ -50,7 +53,7 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
     try {
       const r = await fetch('/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer: { ...customer, delivery }, lines, website: String(f.get('website') ?? '') }),
+        body: JSON.stringify({ customer: { ...customer, delivery }, lines, code: quote?.code ?? '', website: String(f.get('website') ?? '') }),
       });
       const j = await r.json();
       if (j.ok && j.url) { window.location.href = j.url; return; }
@@ -117,9 +120,22 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
             </li>
           ))}
         </ul>
+        <div className="flex flex-col gap-1.5 border-t border-line pt-4">
+          <div className="flex gap-2">
+            <input value={codeInput} onChange={e => setCodeInput(e.target.value.toUpperCase())} placeholder="Código de descuento" aria-label="Código de descuento"
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setCode(codeInput.trim()); } }}
+              className="input-line min-w-0 flex-1 bg-transparent !py-2 text-[13px] uppercase" />
+            {quote?.code
+              ? <button type="button" onClick={() => { setCode(''); setCodeInput(''); }} className="text-xs underline underline-offset-2">Quitar</button>
+              : <button type="button" onClick={() => setCode(codeInput.trim())} disabled={!codeInput.trim()} className="btn btn-outline !min-h-9 !px-4 !text-[11px] disabled:opacity-40">Aplicar</button>}
+          </div>
+          {code && quote?.codeError && <span className="text-xs font-semibold text-sale" role="alert">{quote.codeError}</span>}
+          {quote?.code && <span className="text-xs text-muted">Código {quote.code} aplicado.</span>}
+        </div>
         <div className="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
           <Row label="Subtotal" value={quote ? money(quote.subtotal) : '…'} />
           {!!quote?.discount && <Row label={`Promoción ${SHIRT_PROMO.label}`} value={`−${money(quote.discount)}`} sale />}
+          {!!quote?.codeDiscount && <Row label={`Código ${quote.code}`} value={`−${money(quote.codeDiscount)}`} sale />}
           <Row label="ITBMS (7%)" value={quote ? money(quote.tax) : '…'} />
           <Row label="Envío" value={!quote ? '…' : quote.shipping ? money(quote.shipping) : 'Gratis'} />
           <div className="flex justify-between pt-2 text-base"><span>Total</span><span>{quote ? money(quote.total) : '…'}</span></div>

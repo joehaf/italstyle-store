@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getCatalog } from '@/lib/catalog';
 import { priceCart, validateCustomer, type CheckoutLine } from '@/lib/checkout';
 import { cardPaymentsReady, insertOrder, setLinkCode } from '@/lib/orders';
+import { loadCoupon } from '@/lib/promo-codes';
 import { createPaymentLink, orderLabel, pfConfig } from '@/lib/payments/paguelofacil';
 
 export const dynamic = 'force-dynamic';
@@ -14,21 +15,29 @@ const fail = (errors: string[], status = 400) => NextResponse.json({ ok: false, 
  */
 export async function POST(req: NextRequest) {
   if (!cardPaymentsReady()) return fail(['El pago con tarjeta aún no está disponible. Usa WhatsApp para completar tu pedido.'], 503);
-  let body: { customer?: Record<string, unknown>; lines?: CheckoutLine[]; website?: string; quote?: boolean; delivery?: string };
+  let body: { customer?: Record<string, unknown>; lines?: CheckoutLine[]; website?: string; quote?: boolean; delivery?: string; code?: string };
   try { body = await req.json(); } catch { return fail(['Solicitud inválida.']); }
   if (body.website) return fail(['Solicitud inválida.']);   // honeypot field: bots fill it
 
   // Quote: the exact amounts the order would have, without creating it.
+  const codeIn = String(body.code ?? '').trim();
   if (body.quote) {
-    const q = priceCart(await getCatalog(), Array.isArray(body.lines) ? body.lines : [], body.delivery === 'shipping' ? 'shipping' : 'pickup');
+    const found = codeIn ? await loadCoupon(codeIn) : null;
+    const q = priceCart(await getCatalog(), Array.isArray(body.lines) ? body.lines : [], body.delivery === 'shipping' ? 'shipping' : 'pickup',
+      found && 'coupon' in found ? found.coupon : null);
+    if (found && 'error' in found) q.codeError = found.error;
     return NextResponse.json({ ok: true, quote: q });
   }
 
   const { value: customer, errors: customerErrors } = validateCustomer(body.customer ?? {});
   if (!customer) return fail(customerErrors);
   const lines = Array.isArray(body.lines) ? body.lines : [];
-  const cart = priceCart(await getCatalog(), lines, customer.delivery);
+  // A promo code is re-checked here, with the customer's email (one per customer).
+  const found = codeIn ? await loadCoupon(codeIn, customer.email) : null;
+  if (found && 'error' in found) return fail([found.error], 409);
+  const cart = priceCart(await getCatalog(), lines, customer.delivery, found?.coupon ?? null);
   if (cart.errors.length) return fail(cart.errors, 409);
+  if (codeIn && cart.codeError) return fail([cart.codeError], 409);
 
   const cfg = pfConfig()!;
   try {

@@ -92,6 +92,7 @@ export default async function OrdersAdmin({ searchParams }: Props) {
                   </div>
                 ))}
                 {o.discount > 0 && <div className="flex justify-between text-sale"><span>Promoción {SHIRT_PROMO.label}</span><span>−{money(o.discount)}</span></div>}
+                {!!Number(o.code_discount ?? 0) && <div className="flex justify-between text-sale"><span>Código {o.promo_code}</span><span>−{money(Number(o.code_discount))}</span></div>}
                 {!!Number(o.tax ?? 0) && <div className="flex justify-between text-muted"><span>ITBMS (7%)</span><span>{money(Number(o.tax))}</span></div>}
                 <div className="flex justify-between text-muted"><span>Envío</span><span>{o.shipping ? money(o.shipping) : 'Gratis'}</span></div>
                 {o.pf_cod_oper && <span className="text-muted">PagueloFácil: {o.pf_cod_oper}{o.pf_card ? ` · ${o.pf_card}` : ''}</span>}

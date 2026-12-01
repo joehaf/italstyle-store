@@ -27,7 +27,8 @@ export interface VariantRow {
   source_style?: string | null; item_number?: string | null;
 }
 export interface ImageRow { product_id: string; url: string; position: number | null; alt_es: string | null }
-export interface CatalogRows { products: ProductRow[]; variants: VariantRow[]; images: ImageRow[]; preview: boolean; settingsMissing?: boolean }
+export interface OverrideRow { section: string; product_slug: string; mode: 'add' | 'remove' }
+export interface CatalogRows { products: ProductRow[]; variants: VariantRow[]; images: ImageRow[]; preview: boolean; settingsMissing?: boolean; overrides?: OverrideRow[] }
 
 // ─── Loading ────────────────────────────────────────────────────────────────
 
@@ -70,7 +71,9 @@ async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> 
     try { variants = await all<VariantRow>('variants', cols); break; }
     catch (e) { if (cols === V) throw e; }
   }
-  return { products, variants, images, preview, settingsMissing: !!settings.error };
+  // Hand-edited sections (migration 0007); none until it runs.
+  const overrides = await all<OverrideRow>('section_overrides', 'id, section, product_slug, mode').catch(() => [] as OverrideRow[]);
+  return { products, variants, images, preview, settingsMissing: !!settings.error, overrides };
 }
 
 const TTL_MS = 120_000;
@@ -244,7 +247,12 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const to = built.find(b => fold(b.styleCode) === fold(a.style) && colorOf.get(b.slug) === a.color);
     if (to) redirects[a.slug] = to.slug;
   }
-  return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing, redirects };
+  const overrides: NonNullable<Catalog['overrides']> = {};
+  for (const o of rows.overrides ?? []) {
+    const s = overrides[o.section] ??= { add: [], remove: [] };
+    s[o.mode === 'add' ? 'add' : 'remove'].push(o.product_slug);
+  }
+  return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing, redirects, overrides };
 }
 
 // ─── Suits & collections ────────────────────────────────────────────────────
@@ -358,7 +366,30 @@ export function suitOrder(list: FullProduct[]): FullProduct[] {
 
 export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 'Accesorios' };
 
+/**
+ * Apply the hand edits of a section (/admin/secciones): removed products go,
+ * added ones (in stock, with a photo) come first.
+ */
+export function applyOverrides<T extends { slug: string }>(c: Catalog, section: string, list: T[], pool: T[]): T[] {
+  const o = c.overrides?.[section];
+  if (!o) return list;
+  const removed = new Set(o.remove);
+  const added = o.add.map(s => pool.find(p => p.slug === s)).filter((p): p is T => !!p && !removed.has(p.slug));
+  const first = new Set(added.map(p => p.slug));
+  return [...added, ...list.filter(p => !removed.has(p.slug) && !first.has(p.slug))];
+}
+
+/** Sections that can be edited by hand, for the admin. */
+export const HOME_SECTIONS: Array<[string, string]> = [['inicio-seleccion', 'Inicio · Los imprescindibles'], ['inicio-nuevos', 'Inicio · Nuevos ingresos']];
+
 export function collectionView(c: Catalog, slug: string): CollectionView | null {
+  const v = baseCollectionView(c, slug);
+  if (!v) return null;
+  const pool = listable(c);
+  return { ...v, products: applyOverrides(c, slug, v.products, pool as typeof v.products) };
+}
+
+function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
   const items = listable(c);
   if (slug === 'todo') return { slug, title: 'Todo', crumb: null, products: items, categories: [] };
   if (slug === CEREMONIA.slug) {
@@ -437,7 +468,10 @@ export function homeSelections(c: Catalog) {
     b.sizes.filter(s => s.inStock).length - a.sizes.filter(s => s.inStock).length || b.units - a.units);
   const essentials = [...featured, ...roundRobin(bySizes.filter(p => !p.featured), 12)].slice(0, 12);
   const fresh = roundRobin(items.slice().sort(newest), 12);
-  return { essentials, fresh };
+  return {
+    essentials: applyOverrides(c, 'inicio-seleccion', essentials, items).slice(0, 16),
+    fresh: applyOverrides(c, 'inicio-nuevos', fresh, items).slice(0, 16),
+  };
 }
 
 const LOOK: Record<string, string[]> = {
