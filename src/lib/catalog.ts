@@ -5,10 +5,12 @@ import { STORE } from '@/config/store';
 import { FABRIC_ALIASES, STYLE_ALIASES, sellOrderOf } from '@/config/sync';
 import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
+import { CEREMONIA } from '@/config/ceremonia';
+import { SEARCH_SYNONYMS } from '@/config/search';
 import { percentOff, salePrice } from './sale';
 import type { RefStock } from './allocate';
 import { manualImages } from '@/config/manual-images';
-import { CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
+import { CATEGORY_ES, CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
 
 // ─── Raw rows ───────────────────────────────────────────────────────────────
 
@@ -358,6 +360,17 @@ export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 
 export function collectionView(c: Catalog, slug: string): CollectionView | null {
   const items = listable(c);
   if (slug === 'todo') return { slug, title: 'Todo', crumb: null, products: items, categories: [] };
+  if (slug === CEREMONIA.slug) {
+    // Curated: tuxedos → shirt → bow ties → braces (src/config/ceremonia.ts)
+    const products: FullProduct[] = [];
+    for (const b of CEREMONIA.blocks) {
+      const rank = (p: FullProduct) => { const i = b.colorOrder?.indexOf(p.colorLabel) ?? -1; return i < 0 ? 99 : i; };
+      const hits = items.filter(p => b.match(p) && !products.includes(p)).sort((a, c) => rank(a) - rank(c) || c.units - a.units);
+      products.push(...hits.map(p => ({ ...p, chip: b.key })));
+    }
+    const chips = CEREMONIA.blocks.filter(b => products.some(p => p.chip === b.key)).map(b => [b.key, b.label] as [string, string]);
+    return { slug, title: CEREMONIA.title, crumb: null, products, categories: chips.length > 1 ? chips : [], keepOrder: true };
+  }
   if (slug === 'rebajas') {
     const onSale = items.filter(p => p.compareAt).sort((a, b) => (b.salePct ?? 0) - (a.salePct ?? 0));
     return { slug, title: 'Rebajas', crumb: null, products: onSale, categories: [] };
@@ -443,11 +456,29 @@ export function completeTheLook(c: Catalog, p: FullProduct, n = 8): FullProduct[
 
 const strip = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Two-word English terms become one search word ("bow tie" → bowtie).
+const PHRASES: Array<[RegExp, string]> = [[/\bbow\s+ties?\b/g, 'bowtie'], [/\blight\s+blue\b/g, 'light-blue'], [/\bpocket\s+squares?\b/g, 'pocket-square'], [/\bt\s+shirts?\b/g, 'tshirt']];
+
+/**
+ * Every word must match the name, colour, code, collection or category —
+ * directly, through SEARCH_SYNONYMS (tuxedo → esmoquin, braces → tirantes…),
+ * or in singular (camisas → camisa).
+ */
 export function searchProducts(c: Catalog, q: string): FullProduct[] {
-  const terms = strip(q).split(/\s+/).filter(Boolean);
+  let query = strip(q);
+  for (const [re, to] of PHRASES) query = query.replace(re, to);
+  const terms = query.split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
+  const forms = (t: string) => {
+    const out = new Set([t, ...(SEARCH_SYNONYMS[t] ?? [])]);
+    if (t.length > 4 && t.endsWith('es')) out.add(t.slice(0, -2));
+    if (t.length > 3 && t.endsWith('s')) out.add(t.slice(0, -1));
+    for (const f of [...out]) for (const s of SEARCH_SYNONYMS[f] ?? []) out.add(s);
+    return [...out];
+  };
+  const wanted = terms.map(forms);
   return listable(c).filter(p => {
-    const hay = strip(`${p.name} ${p.colorLabel} ${p.styleCode} ${p.collectionTitle ?? ''}`);
-    return terms.every(t => hay.includes(t));
+    const hay = strip(`${p.name} ${p.colorLabel} ${p.styleCode} ${p.collectionTitle ?? ''} ${CATEGORY_ES[p.category]?.es ?? ''} ${CATEGORY_PLURAL_ES[p.category] ?? ''}`);
+    return wanted.every(f => f.some(w => hay.includes(w)));
   });
 }

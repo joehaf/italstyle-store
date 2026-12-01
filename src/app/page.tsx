@@ -98,14 +98,14 @@ export default async function Home() {
 
       {/* CEREMONIA: photo + dark panel (studio photos are light, so the text sits beside it, not on it) */}
       <section className="grid bg-[#1E1E1D] text-white md:grid-cols-2">
-        <Link href="/coleccion/trajes" className="relative block aspect-[4/5] overflow-hidden bg-photo md:aspect-auto md:min-h-[620px]" tabIndex={-1} aria-hidden="true">
+        <Link href="/coleccion/ceremonia" className="relative block aspect-[4/5] overflow-hidden bg-photo md:aspect-auto md:min-h-[620px]" tabIndex={-1} aria-hidden="true">
           <img src={HOME_IMAGES.ceremonia} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_20%] transition-transform duration-500 hover:scale-[1.03]" />
         </Link>
         <div className="flex flex-col items-center justify-center gap-5 px-6 py-16 text-center md:px-12">
           <span className="text-xs font-semibold uppercase tracking-[0.2em]">Concept</span>
           <h2 className="display m-0 text-[clamp(36px,5vw,64px)] leading-[1.05]">Ceremonia</h2>
-          <p className="m-0 max-w-[420px] text-[15px] leading-relaxed text-[#E4E4E4]">Esmóquines, trajes y accesorios para bodas y eventos.</p>
-          <Link className="btn btn-outline-light" href="/coleccion/trajes">Descubrir</Link>
+          <p className="m-0 max-w-[420px] text-[15px] leading-relaxed text-[#E4E4E4]">Esmóquines, camisa, corbatines y tirantes para bodas y eventos de gala.</p>
+          <Link className="btn btn-outline-light" href="/coleccion/ceremonia">Descubrir</Link>
         </div>
       </section>
 

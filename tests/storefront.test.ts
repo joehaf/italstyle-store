@@ -168,3 +168,34 @@ test('"Completa el traje" never suggests another piece of the same kind', () => 
   assert.deepEqual(by('j1').suit.map(s => s.slug), ['p1'], 'jacket page: trousers only');
   assert.deepEqual(by('p1').suit.map(s => s.slug).sort(), ['j1', 'j2'], 'trousers page: both jackets');
 });
+
+test('Ceremonia: tuxedos (black first) → CONC22-1101 shirt → bow ties → braces; search understands tuxedo, bow tie, plurals', async () => {
+  const { searchProducts } = await import('../src/lib/catalog');
+  const p = (id: string, style: string, category: string, color: string, name: string) => ({ id, style_code: style, color, category, slug: id, name_es: name, description_es: null, composition: null, care: null, fit: null, status: 'draft', featured: false });
+  const v = (product_id: string) => ({ product_id, size: 'U', size_sort: 1, price: 49, stock_online: 2, stock_by_bodega: {}, ifx_created_at: null });
+  const ids = ['tux-blu', 'tux-nero', 'suit', 'shirt', 'shirt2', 'bow-blu', 'bow-nero', 'braces', 'tie'];
+  const c = buildCatalog({
+    preview: false,
+    products: [
+      p('tux-blu', 'CONA14-R320', 'Suit', 'Blu', 'Esmoquin con solapa chal azul'), p('tux-nero', 'CONA04-R320', 'Suit', 'Nero', 'Esmoquin con solapa de pico negro'),
+      p('suit', 'CONA01-R300', 'Suit', 'Blu', 'Traje clásico azul'), p('shirt', 'CONC22-1101', 'Shirt', 'Bianco', 'Camisa de esmoquin blanca'),
+      p('shirt2', 'CONC11-1101', 'Shirt', 'Bianco', 'Camisa piqué blanca'), p('bow-blu', 'CONT20-3100', 'Bow Tie', 'Blu', 'Corbatín de seda azul'),
+      p('bow-nero', 'CONT20-3100', 'Bow Tie', 'Nero', 'Corbatín de seda negro'), p('braces', 'CONU10-1000', 'Braces', 'Nero', 'Tirantes negros'),
+      p('tie', 'CONT05-3109', 'Tie', 'Blu', 'Corbata de sarga azul'),
+    ],
+    variants: ids.map(v),
+    images: ids.map(id => ({ product_id: id, url: `https://x/${id}.jpg`, position: 0, alt_es: null })),
+  }, 'supabase');
+  const view = collectionView(c, 'ceremonia')!;
+  assert.deepEqual(view.products.map(x => x.slug), ['tux-nero', 'tux-blu', 'shirt', 'bow-nero', 'bow-blu', 'braces']);
+  assert.deepEqual(view.categories.map(([k]) => k), ['esmoquin', 'camisa', 'corbatin', 'tirantes']);
+
+  const s = (q: string) => searchProducts(c, q).map(x => x.slug).sort();
+  assert.deepEqual(s('tuxedo'), ['shirt', 'tux-blu', 'tux-nero'], 'the tuxedo shirt too');
+  assert.deepEqual(s('black tuxedo'), ['tux-nero']);
+  assert.deepEqual(s('esmoquines'), ['shirt', 'tux-blu', 'tux-nero']);
+  assert.deepEqual(s('bow tie'), ['bow-blu', 'bow-nero']);
+  assert.deepEqual(s('pajarita negra'.replace('negra', 'negro')), ['bow-nero']);
+  assert.deepEqual(s('suspenders'), ['braces']);
+  assert.deepEqual(s('camisas'), ['shirt', 'shirt2']);
+});
