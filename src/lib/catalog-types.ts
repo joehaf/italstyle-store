@@ -84,4 +84,6 @@ export interface Catalog {
   /** Diagnostics for /estado: rows the public key could read, and whether store_settings exists. */
   rawProducts?: number;
   settingsMissing?: boolean;
+  /** Old product addresses of merged codes → the product they're shown under. */
+  redirects?: Record<string, string>;
 }

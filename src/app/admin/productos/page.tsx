@@ -1,11 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
+import { sized } from '@/lib/img';
 import { SelectAll } from '@/components/admin/SelectAll';
 import { money } from '@/config/store';
 import { requireAdmin } from '@/lib/admin/auth';
-import { filterProducts, loadAdminProducts, type AdminFilters } from '@/lib/admin/products';
+import { filterProducts, loadAdminProducts, loadPreview, type AdminFilters } from '@/lib/admin/products';
+import { ordersDb } from '@/lib/orders';
 import { CATEGORY_PLURAL_ES } from '@/lib/naming';
-import { applySale, clearSale } from '../actions';
+import { applySale, clearSale, hideProducts, setPreview, showProducts } from '../actions';
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const LIMIT = 300;
@@ -19,7 +21,11 @@ export default async function ProductsAdmin({ searchParams }: Props) {
     withZero: sp.cero === '1',
     sale: sp.oferta === 'si' ? 'yes' : sp.oferta === 'no' ? 'no' : 'all',
     category: sp.cat ?? '',
+    visibility: sp.ver === 'visibles' ? 'shown' : sp.ver === 'ocultos' ? 'hidden' : sp.ver === 'sin-foto' ? 'nophoto' : 'all',
   };
+  const preview = await loadPreview();
+  // Migration 0006 (auto-publish rules) adds orders.tax: use it to know it has been run.
+  const launchReady = !(await ordersDb()?.from('orders').select('tax').limit(1))?.error;
   let rows: Awaited<ReturnType<typeof loadAdminProducts>>['rows'] = [];
   let saleColumns = true;
   let error: string | null = null;
@@ -27,7 +33,7 @@ export default async function ProductsAdmin({ searchParams }: Props) {
   const categories = [...new Set(rows.map(r => r.category))].sort((a, b) => (CATEGORY_PLURAL_ES[a] ?? a).localeCompare(CATEGORY_PLURAL_ES[b] ?? b));
   const list = filterProducts(rows, f);
   const shown = list.slice(0, LIMIT);
-  const query = new URLSearchParams(Object.entries({ q: f.q, max: sp.max ?? '', cero: sp.cero ?? '', oferta: sp.oferta ?? '', cat: f.category }).filter(([, v]) => v)).toString();
+  const query = new URLSearchParams(Object.entries({ q: f.q, max: sp.max ?? '', cero: sp.cero ?? '', oferta: sp.oferta ?? '', cat: f.category, ver: sp.ver ?? '' }).filter(([, v]) => v)).toString();
   const back = query ? `?${query}` : '';
 
   return (
@@ -36,6 +42,27 @@ export default async function ProductsAdmin({ searchParams }: Props) {
       {sp.msg && <p className="m-0 bg-white px-4 py-3 text-sm font-semibold" role="status">{sp.msg}</p>}
       {error && <p className="m-0 text-sm font-semibold text-sale">{error}</p>}
       {!saleColumns && <p className="m-0 text-sm font-semibold text-sale">Ejecuta <code>supabase/migrations/0004_admin.sql</code> en Supabase para poder poner ofertas.</p>}
+
+      {/* Store open / preview switch */}
+      {preview !== null && (
+        <div className={`flex flex-wrap items-center gap-4 p-5 ${preview ? 'border border-sale bg-white' : 'bg-white'}`}>
+          <div className="flex flex-col gap-1 text-[13px]">
+            <strong className="text-sm">{preview ? 'La tienda está en vista previa' : 'La tienda está abierta al público'}</strong>
+            <span className="text-muted">
+              {preview
+                ? 'No aparece en Google y muestra también productos sin foto. Al abrirla, se ven todos los productos con foto que no estén ocultos.'
+                : 'Se ven todos los productos con foto que no estén ocultos. Los productos nuevos aparecen solos en cuanto tienen foto.'}
+            </span>
+            {preview && !launchReady && <span className="font-semibold text-sale">Antes de abrirla, ejecuta <code>supabase/migrations/0006_launch.sql</code> en Supabase.</span>}
+          </div>
+          <form action={setPreview} className="ml-auto">
+            <input type="hidden" name="preview" value={preview ? '0' : '1'} />
+            <button disabled={preview && !launchReady} className={`btn !min-h-10 disabled:opacity-40 ${preview ? 'btn-dark' : 'btn-outline'}`}>
+              {preview ? 'Abrir la tienda al público' : 'Volver a vista previa'}
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* Search & filters (GET, so the URL can be bookmarked) */}
       <form className="flex flex-wrap items-end gap-x-5 gap-y-4 bg-white p-5" method="get">
@@ -60,6 +87,15 @@ export default async function ProductsAdmin({ searchParams }: Props) {
             <option value="">Todos</option>
             <option value="si">En oferta</option>
             <option value="no">Sin oferta</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-muted">En la web</span>
+          <select name="ver" defaultValue={sp.ver ?? ''} className="input-line bg-transparent">
+            <option value="">Todos</option>
+            <option value="visibles">Visibles</option>
+            <option value="ocultos">Ocultos</option>
+            <option value="sin-foto">Sin foto</option>
           </select>
         </label>
         <label className="flex items-center gap-2 pb-3 text-[13px]">
@@ -91,6 +127,9 @@ export default async function ProductsAdmin({ searchParams }: Props) {
           </label>
           <button formAction={applySale} className="btn btn-dark !min-h-10">Aplicar a seleccionados</button>
           <button formAction={clearSale} className="btn btn-outline !min-h-10">Quitar oferta</button>
+          <span className="mx-1 h-8 w-px bg-line" aria-hidden="true" />
+          <button formAction={hideProducts} className="btn btn-outline !min-h-10">Ocultar de la web</button>
+          <button formAction={showProducts} className="btn btn-outline !min-h-10">Mostrar en la web</button>
         </div>
 
         <div className="overflow-x-auto bg-white">
@@ -105,6 +144,7 @@ export default async function ProductsAdmin({ searchParams }: Props) {
                 <th className="p-3">Tallas</th>
                 <th className="p-3 text-right">Precio</th>
                 <th className="p-3">Oferta</th>
+                <th className="p-3">Web</th>
               </tr>
             </thead>
             <tbody>
@@ -116,7 +156,7 @@ export default async function ProductsAdmin({ searchParams }: Props) {
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         <div className="relative h-14 w-11 shrink-0 overflow-hidden bg-photo">
-                          {r.image && <img src={r.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+                          {r.image && <img src={sized(r.image, 200)!} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
                         </div>
                         <div className="flex flex-col">
                           <Link href={`/producto/${r.slug}`} target="_blank" className="hover:underline">{r.name}</Link>
@@ -139,6 +179,11 @@ export default async function ProductsAdmin({ searchParams }: Props) {
                       {r.salePercent != null ? <span className="font-semibold text-sale">-{r.salePercent}%</span>
                         : r.salePrice != null ? <span className="font-semibold text-sale">{money(r.salePrice)}{r.salePrice >= r.regular ? ' (≥ precio)' : ''}</span>
                         : <span className="text-muted">—</span>}
+                    </td>
+                    <td className="whitespace-nowrap p-3 text-[12px]">
+                      {r.status === 'hidden' ? <span className="font-semibold text-sale">Oculto</span>
+                        : !r.image ? <span className="text-muted">Sin foto</span>
+                        : <span>Visible</span>}
                     </td>
                   </tr>
                 );

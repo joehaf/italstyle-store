@@ -33,13 +33,14 @@ export function pfConfig(env: Record<string, string | undefined> = process.env):
 /** RETURN_URL and PF_CF travel hex-encoded. */
 export const toHex = (s: string) => Buffer.from(s, 'utf8').toString('hex').toUpperCase();
 
-export interface LinkRequest { amount: number; description: string; returnUrl: string; orderId: string; expiresIn?: number }
+export interface LinkRequest { amount: number; tax?: number; description: string; returnUrl: string; orderId: string; expiresIn?: number }
 
 /** One-time payment link (new one per attempt). Returns the checkout URL and link code. */
 export async function createPaymentLink(cfg: PfConfig, r: LinkRequest, fetchImpl: typeof fetch = fetch): Promise<{ url: string; code: string }> {
   const body = new URLSearchParams({
     CCLW: cfg.cclw,
     CMTN: r.amount.toFixed(2),
+    ...(r.tax ? { CTAX: r.tax.toFixed(2) } : {}),   // ITBMS included in CMTN
     CDSC: r.description.slice(0, 150),
     RETURN_URL: toHex(r.returnUrl),
     PARM_1: r.orderId,

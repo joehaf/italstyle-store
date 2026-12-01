@@ -52,3 +52,14 @@ jobs:
           KIND: ${{ github.event.inputs.kind || (github.event.schedule == '0 11 * * *' && 'full') || (github.event.schedule == '0 12 * * *' && 'retry') || 'stock' }}
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
         run: npx tsx scripts/sync-inventory.ts "$KIND" $DRY_RUN
+      # After the daily full sync: new products get Dan John photos, Spanish
+      # names and descriptions automatically (only empty fields are filled), so
+      # they show on the website without anyone pressing a button.
+      - name: Photos and texts for new products
+        if: ${{ github.event.inputs.dry_run != 'true' && (github.event.inputs.kind == 'full' || github.event.schedule == '0 11 * * *') }}
+        env:
+          INTERFUERZA_TOKEN: ${{ secrets.INTERFUERZA_TOKEN }}
+          FIXIE_URL: ${{ secrets.FIXIE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/import-images.ts --max-images=6

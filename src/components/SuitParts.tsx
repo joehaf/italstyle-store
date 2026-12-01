@@ -1,4 +1,5 @@
 'use client';
+import { sized } from '@/lib/img';
 
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
@@ -43,7 +44,7 @@ function Part({ part }: { part: SuitPart }) {
   return (
     <div className="flex gap-4">
       <Link href={`/producto/${part.slug}`} className="flex aspect-[3/4] w-24 shrink-0 items-center justify-center overflow-hidden bg-photo">
-        {part.image ? <img src={part.image} alt={part.name} className="h-full w-full object-cover" loading="lazy" /> : <span className="ph !px-1">Foto</span>}
+        {part.image ? <img src={sized(part.image, 300)!} alt={part.name} className="h-full w-full object-cover" loading="lazy" /> : <span className="ph !px-1">Foto</span>}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-2 text-[13px]">

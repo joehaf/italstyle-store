@@ -9,6 +9,8 @@ const RAW = {
   editorialBlazers: "https://cdn.shopify.com/s/files/1/1751/7213/files/181225_DJ_14_03250.jpg?v=1770193961",
   /** "Back to office": blazer + chinos, not a suit (giacca-misto-lino-armaturata-blu) */
   editorialOffice: "https://cdn.shopify.com/s/files/1/1751/7213/files/191225_DJ_33_07099.jpg?v=1774006695",
+  /** "Ceremonia" banner: black peak-lapel tuxedo, close-up (CONA04-R320) */
+  ceremonia: "https://cdn.shopify.com/s/files/1/1751/7213/files/Abito-smoking-rever-a-lancia-nero-slim-2_7561b5ef-d5b2-4719-baf0-085d9d0e14af.jpg?v=1778763081",
 };
 
 /** "Compra por categoría" tiles, by collection slug. Missing slugs show a placeholder. */
@@ -24,6 +26,7 @@ const TILES: Record<string, string> = {
 export const HOME_IMAGES = {
   editorialBlazers: sizedImageUrl(RAW.editorialBlazers, 1100),
   editorialOffice: sizedImageUrl(RAW.editorialOffice, 1100),
+  ceremonia: sizedImageUrl(RAW.ceremonia, 1100),
 };
 
 export function tileImage(slug: string): string | null {

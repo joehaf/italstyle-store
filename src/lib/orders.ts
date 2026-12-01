@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { CustomerInput, OrderItem, PricedCart } from './checkout';
+import { notifyOrderPaid } from './notify';
 import { getTransaction, orderLabel, pfConfig, txPaysOrder, type PfConfig, type PfTx } from './payments/paguelofacil';
 
 /**
@@ -13,7 +14,7 @@ export interface Order {
   id: string; number: number; status: 'pending' | 'paid' | 'failed' | 'cancelled';
   customer_name: string; email: string; phone: string; delivery: 'pickup' | 'shipping';
   address: string | null; notes: string | null; items: OrderItem[];
-  subtotal: number; discount: number; shipping: number; total: number;
+  subtotal: number; discount: number; shipping: number; tax?: number; total: number;
   pf_env: string; pf_link_code: string | null; pf_cod_oper: string | null; pf_card: string | null;
   created_at: string; paid_at: string | null;
 }
@@ -33,18 +34,24 @@ export function cardPaymentsReady(): boolean {
 }
 
 const num = (o: Record<string, unknown>) => ({
-  ...o, subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), total: Number(o.total), number: Number(o.number),
+  ...o, subtotal: Number(o.subtotal), discount: Number(o.discount), shipping: Number(o.shipping), tax: Number(o.tax ?? 0), total: Number(o.total), number: Number(o.number),
 }) as unknown as Order;
 
 export async function insertOrder(c: CustomerInput, cart: PricedCart, env: PfConfig['env']): Promise<Order> {
   const db = ordersDb();
   if (!db) throw new Error('orders not configured');
-  const { data, error } = await db.from('orders').insert({
+  const row: Record<string, unknown> = {
     customer_name: c.name, email: c.email, phone: c.phone, delivery: c.delivery,
     address: c.delivery === 'shipping' ? c.address ?? null : null, notes: c.notes ?? null,
-    items: cart.items, subtotal: cart.subtotal, discount: cart.discount, shipping: cart.shipping, total: cart.total,
+    items: cart.items, subtotal: cart.subtotal, discount: cart.discount, shipping: cart.shipping, tax: cart.tax, total: cart.total,
     pf_env: env,
-  }).select('*').single();
+  };
+  let { data, error } = await db.from('orders').insert(row).select('*').single();
+  if (error && /\btax\b/.test(error.message)) {
+    // Migration 0006 not run yet: save without the ITBMS column (the total still includes it).
+    const { tax: _t, ...rest } = row;
+    ({ data, error } = await db.from('orders').insert(rest).select('*').single());
+  }
   if (error) throw new Error(`insert order: ${error.message}`);
   return num(data);
 }
@@ -92,6 +99,8 @@ export async function confirmPayment(order: Order, codOper: string): Promise<{ o
   const { data } = await db.from('orders')
     .update({ status: 'paid', paid_at: now, updated_at: now, pf_cod_oper: codOper, pf_card: String(tx.type ?? tx.cardType ?? '') || null, pf_last: tx })
     .eq('id', order.id).neq('status', 'paid').select('*').maybeSingle();
+  // Only the call that actually marked it paid notifies (the return page and the webhook can both get here).
+  if (data) await notifyOrderPaid(num(data), process.env.SITE_URL);
   return { order: data ? num(data) : { ...order, status: 'paid' }, verified: true, reason: 'approved' };
 }
 

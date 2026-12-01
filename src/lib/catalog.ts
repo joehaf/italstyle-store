@@ -126,6 +126,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
   const storeBodega = fold(STORE.store.bodega);
 
   const built: FullProduct[] = [];
+  const aliasPages: Array<{ slug: string; style: string; color: string }> = [];
   for (const p of rows.products) {
     const variants = (variantsBy.get(p.id) ?? []).slice()
       .sort((a, b) => (a.size_sort ?? 99_999) - (b.size_sort ?? 99_999) || a.size.localeCompare(b.size));
@@ -138,13 +139,13 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const regular = prices.length ? Math.min(...prices) : 0;
     const price = regular > 0 ? salePrice(regular, p) : 0;
 
-    // Publish rule (plan §6.3). Preview relaxes "published" and "has a photo".
-    const visible = rows.preview
-      ? (p.status === 'published' || p.status === 'draft')
-      : p.status === 'published' && images.length > 0;
+    // Shown automatically once it has a photo, unless hidden in /admin/productos.
+    // Preview (store not yet public) also shows products without a photo.
+    const visible = p.status !== 'hidden' && (rows.preview || images.length > 0);
     if (!visible || price <= 0 || variants.length === 0) continue;
     // Merged into another style code (STYLE_ALIASES): the merged product is shown instead.
-    if (STYLE_ALIASES[p.style_code.trim().toUpperCase()]) continue;
+    const shownAs = STYLE_ALIASES[p.style_code.trim().toUpperCase()];
+    if (shownAs) { aliasPages.push({ slug: p.slug, style: shownAs, color: p.color }); continue; }
 
     // One entry per size; merged codes (MERGED_STYLES) add up, each listed in sell order.
     const order = sellOrderOf(p.style_code).map(fold);
@@ -209,7 +210,8 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     if (!roles.has('jacket') || !roles.has('pants')) continue;
     for (const m of members) {
       m.suitRole = suitKey(m.styleCode, m.colorLabel, m.category)!.role;
-      m.suit = members.filter(o => o !== m).map(o => ({
+      // Only the OTHER pieces: a jacket suggests trousers and waistcoats, never another jacket.
+      m.suit = members.filter(o => o !== m && suitKey(o.styleCode, o.colorLabel, o.category)!.role !== m.suitRole).map(o => ({
         slug: o.slug, name: o.name, price: o.price, image: o.image, styleCode: o.styleCode, sizes: o.sizes,
         role: suitKey(o.styleCode, o.colorLabel, o.category)!.role,
       })).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
@@ -233,7 +235,14 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       .filter(o => o.inStock || o.slug === p.slug)
       .map(o => ({ slug: o.slug, label: o.colorLabel, hex: o.hex, current: o.slug === p.slug }));
   }
-  return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing };
+  // Old pages of merged codes (e.g. CONA14-R300) send visitors to the merged product.
+  const colorOf = new Map(rows.products.map(p => [p.slug, p.color]));
+  const redirects: Record<string, string> = {};
+  for (const a of aliasPages) {
+    const to = built.find(b => fold(b.styleCode) === fold(a.style) && colorOf.get(b.slug) === a.color);
+    if (to) redirects[a.slug] = to.slug;
+  }
+  return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing, redirects };
 }
 
 // ─── Suits & collections ────────────────────────────────────────────────────

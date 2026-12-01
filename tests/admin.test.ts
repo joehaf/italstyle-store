@@ -54,7 +54,7 @@ test('storefront: sale price, crossed-out price, badge %, Rebajas collection, ch
 test('0004 migration: sale columns with sane limits, order flags, re-runnable', async () => {
   const db = new PGlite();
   await db.exec(`create role anon nologin; create role authenticated nologin; grant usage on schema public to anon;`);
-  for (const f of ['0001_initial_schema', '0002_storefront', '0003_orders', '0004_admin', '0004_admin', '0005_variant_source', '0005_variant_source']) {
+  for (const f of ['0001_initial_schema', '0002_storefront', '0003_orders', '0004_admin', '0004_admin', '0005_variant_source', '0005_variant_source', '0006_launch', '0006_launch']) {
     await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   }
   await db.exec(`insert into products(style_code, color, category, slug) values ('A','Azul','Shirt','a')`);
@@ -64,5 +64,11 @@ test('0004 migration: sale columns with sane limits, order flags, re-runnable', 
   await db.exec(`update products set sale_percent = null, sale_price = 50`);
   await db.exec(`select ifx_entered_at, delivered_at from orders`);
   await db.exec(`select source_style, item_number from variants`);
+  await db.exec(`select tax from orders`);
+  // 0006: with the store open (preview off), the public key reads drafts too, never hidden products
+  await db.exec(`update store_settings set catalog_preview = false; insert into products(style_code, color, category, slug, status) values ('B','Azul','Shirt','b','hidden')`);
+  await db.exec('grant select on all tables in schema public to anon; set role anon');
+  assert.deepEqual((await db.query<{ slug: string }>('select slug from products order by slug')).rows.map(r => r.slug), ['a']);
+  await db.exec('reset role');
   await db.close();
 });

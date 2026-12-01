@@ -103,6 +103,23 @@ of exactly that amount for that order. Paid orders: Supabase → Table editor �
 `orders` (or PagueloFácil's dashboard). Stock is not reserved; enter the sale in
 InterFuerza as usual.
 
+### Launch checklist
+
+1. Run `supabase/migrations/0006_launch.sql` (products show automatically once
+   they have a photo; ITBMS stored on orders).
+2. `/admin/productos` → **Abrir la tienda al público**.
+3. Connect the domain in Vercel, set `SITE_URL=https://<domain>`, redeploy.
+4. Ask customerservice@paguelofacil.com to set the webhook to
+   `https://<domain>/api/pagos/paguelofacil`.
+5. Order alerts: install the **ntfy** app, subscribe to a private topic, and set
+   `ORDER_NOTIFY_URL=https://ntfy.sh/<topic>` in Vercel.
+
+New products: the daily full sync (6:00 AM Panamá) creates them, then imports
+their Dan John photos, Spanish names and descriptions automatically; they show
+on the site as soon as they have a photo. Hide any product from
+`/admin/productos`. Prices on the site are before ITBMS (7%), which the cart and
+checkout add.
+
 ### Admin (orders, products and sales)
 
 `/admin` is protected by one shared password.

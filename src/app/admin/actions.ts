@@ -81,3 +81,34 @@ export async function clearSale(form: FormData) {
   const err = await updateProducts(ids, { sale_percent: null, sale_price: null });
   redirect(withMsg(to, err ?? `Oferta quitada de ${ids.length} producto${ids.length === 1 ? '' : 's'}.`));
 }
+
+// ─── Visibility ─────────────────────────────────────────────────────────────
+
+/** Hide products from the website / show them again (shown products still need a photo). */
+export async function hideProducts(form: FormData) { return setHidden(form, true); }
+export async function showProducts(form: FormData) { return setHidden(form, false); }
+
+async function setHidden(form: FormData, hide: boolean) {
+  await requireAdmin();
+  const ids = form.getAll('ids').map(String).filter(Boolean);
+  const to = back(form, '/admin/productos');
+  if (!ids.length) redirect(withMsg(to, 'Selecciona al menos un producto.'));
+  const db = ordersDb();
+  let err: string | null = db ? null : 'Falta SUPABASE_SERVICE_ROLE_KEY.';
+  for (let i = 0; db && !err && i < ids.length; i += 100) {
+    const { error } = await db.from('products').update({ status: hide ? 'hidden' : 'draft' }).in('id', ids.slice(i, i + 100));
+    if (error) err = error.message;
+  }
+  if (!err) { invalidateCatalog(); revalidatePath('/', 'layout'); }
+  redirect(withMsg(to, err ?? `${ids.length} producto${ids.length === 1 ? '' : 's'} ${hide ? 'ocultado' : 'visible'}${ids.length === 1 ? '' : 's'} en la web.`));
+}
+
+/** Open the store to the public (preview off) or put it back in preview. */
+export async function setPreview(form: FormData) {
+  await requireAdmin();
+  const preview = form.get('preview') === '1';
+  const db = ordersDb();
+  const { error } = db ? await db.from('store_settings').update({ catalog_preview: preview }).eq('id', 1) : { error: { message: 'Falta SUPABASE_SERVICE_ROLE_KEY.' } };
+  if (!error) { invalidateCatalog(); revalidatePath('/', 'layout'); }
+  redirect(withMsg('/admin/productos', error?.message ?? (preview ? 'La tienda volvió a vista previa.' : 'La tienda está abierta al público. Los cambios se ven en 1–2 minutos.')));
+}

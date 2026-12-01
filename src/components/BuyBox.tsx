@@ -53,6 +53,7 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
             {p.salePct && <span className="bg-sale px-1.5 py-0.5 text-[11px] font-semibold tracking-[0.08em] text-white">-{p.salePct}%</span>}
           </span>
         ) : <span className="text-lg">{money(p.price)}</span>}
+        <span className="text-[11px] text-muted">Precio + ITBMS (7%)</span>
         {promo && (
           <Link href={`/coleccion/${promo.collection}`} className="self-start text-[13px] font-semibold text-sale">
             {promo.label} · Llévate {promo.qty} camisas por {promoMoney(promo.price)}

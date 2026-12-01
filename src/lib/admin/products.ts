@@ -14,7 +14,7 @@ export interface AdminProduct {
   regular: number; price: number; salePercent: number | null; salePrice: number | null;
 }
 
-export interface AdminFilters { q: string; maxStock: number | null; withZero: boolean; sale: 'all' | 'yes' | 'no'; category: string }
+export interface AdminFilters { q: string; maxStock: number | null; withZero: boolean; sale: 'all' | 'yes' | 'no'; category: string; visibility?: 'all' | 'shown' | 'hidden' | 'nophoto' }
 
 type Db = NonNullable<ReturnType<typeof ordersDb>>;
 
@@ -40,6 +40,14 @@ function perSize(vs: Array<{ size: string; stock_online: number }>): Array<{ siz
 }
 
 /** Every product with stock and sale, read with the server key (drafts and sold-out included). */
+/** Is the store still in preview (not public)? null = unknown. */
+export async function loadPreview(): Promise<boolean | null> {
+  const db = ordersDb();
+  if (!db) return null;
+  const { data } = await db.from('store_settings').select('catalog_preview').eq('id', 1).maybeSingle();
+  return data ? !!data.catalog_preview : null;
+}
+
 export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleColumns: boolean }> {
   const db = ordersDb();
   if (!db && process.env.NODE_ENV !== 'production') return demoRows();   // local design work only
@@ -89,6 +97,9 @@ export function filterProducts(rows: AdminProduct[], f: AdminFilters): AdminProd
     if (!f.withZero && r.stock <= 0) return false;
     if (f.maxStock != null && !(r.stock < f.maxStock)) return false;
     if (f.category && r.category !== f.category) return false;
+    if (f.visibility === 'hidden' && r.status !== 'hidden') return false;
+    if (f.visibility === 'shown' && (r.status === 'hidden' || !r.image)) return false;
+    if (f.visibility === 'nophoto' && r.image) return false;
     const onSale = r.price < r.regular;
     if (f.sale === 'yes' && !onSale) return false;
     if (f.sale === 'no' && onSale) return false;

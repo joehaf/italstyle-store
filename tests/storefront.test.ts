@@ -141,3 +141,30 @@ test('hand-added photos fill a product without imported photos (CONG50-R300 negr
   assert.equal(c.products[0].image, '/products/cong50-r300-negro/1.jpg');
   assert.equal(c.products[0].images.length, 4);
 });
+
+test('launch rules: any product with a photo shows (draft too), hidden never; old merged addresses redirect', () => {
+  const p = (id: string, status: string, style = 'S-' + id, color = 'Blu') => ({ id, style_code: style, color, category: 'Suit', slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status, featured: false });
+  const v = (product_id: string) => ({ product_id, size: '50', size_sort: 1, price: 269.99, stock_online: 1, stock_by_bodega: {}, ifx_created_at: null });
+  const img = (product_id: string) => ({ product_id, url: `https://x/${product_id}.jpg`, position: 0, alt_es: null });
+  const c = buildCatalog({
+    preview: false,
+    products: [p('draft-photo', 'draft'), p('draft-nophoto', 'draft'), p('hidden-photo', 'hidden'), p('tux-new', 'draft', 'CONA14-R320'), p('tux-old', 'draft', 'CONA14-R300')],
+    variants: ['draft-photo', 'draft-nophoto', 'hidden-photo', 'tux-new', 'tux-old'].map(v),
+    images: ['draft-photo', 'hidden-photo', 'tux-new', 'tux-old'].map(img),
+  }, 'supabase');
+  assert.deepEqual(c.products.map(x => x.slug).sort(), ['draft-photo', 'tux-new']);
+  assert.deepEqual(c.redirects, { 'tux-old': 'tux-new' });
+});
+
+test('"Completa el traje" never suggests another piece of the same kind', () => {
+  const p = (id: string, style: string, category: string) => ({ id, style_code: style, color: 'Blu', category, slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status: 'draft', featured: false });
+  const v = (product_id: string) => ({ product_id, size: '50', size_sort: 1, price: 99, stock_online: 1, stock_by_bodega: {}, ifx_created_at: null });
+  const c = buildCatalog({
+    preview: true,
+    products: [p('j1', 'CONG86-R330', 'Modular Jacket'), p('j2', 'CONG50-R300', 'Modular Jacket'), p('p1', 'CONP02-R300', 'Modular Pants')],
+    variants: ['j1', 'j2', 'p1'].map(v), images: [],
+  }, 'supabase');
+  const by = (s: string) => c.products.find(x => x.slug === s)!;
+  assert.deepEqual(by('j1').suit.map(s => s.slug), ['p1'], 'jacket page: trousers only');
+  assert.deepEqual(by('p1').suit.map(s => s.slug).sort(), ['j1', 'j2'], 'trousers page: both jackets');
+});

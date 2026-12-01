@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { sized } from '@/lib/img';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { BuyBox } from '@/components/BuyBox';
 import { Carousel } from '@/components/Carousel';
@@ -19,7 +20,10 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = getProduct(await getCatalog(), (await params).slug);
   if (!p) return { title: 'Producto' };
-  return { title: p.name, description: p.description ?? `${p.name} · Ref. ${p.styleCode} · ${STORE.brand} Panamá` };
+  const description = p.description ?? `${p.name} · Ref. ${p.styleCode} · ${STORE.brand} Panamá`;
+  // Share preview (WhatsApp, Instagram…): the product photo
+  const image = sized(p.image, 1200);
+  return { title: p.name, description, openGraph: { title: p.name, description, ...(image ? { images: [{ url: image }] } : {}) } };
 }
 
 const SLOTS = ['Foto 1 · frente', 'Foto 2 · modelo', 'Foto 3 · espalda', 'Foto 4 · detalle tejido'];
@@ -27,7 +31,11 @@ const SLOTS = ['Foto 1 · frente', 'Foto 2 · modelo', 'Foto 3 · espalda', 'Fot
 export default async function ProductPage({ params }: Props) {
   const catalog = await getCatalog();
   const p = getProduct(catalog, (await params).slug);
-  if (!p) notFound();
+  if (!p) {
+    const to = catalog.redirects?.[(await params).slug];
+    if (to) permanentRedirect(`/producto/${to}`);
+    notFound();
+  }
   const look = completeTheLook(catalog, p);
   const crumb = p.collectionSlug ? { label: p.collectionTitle!, href: `/coleccion/${p.collectionSlug}` } : null;
   const photos = p.images.length ? p.images : SLOTS.map(() => null);

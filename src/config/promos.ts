@@ -1,5 +1,5 @@
 /**
- * "3 x $119" on shirts: every 3 shirts in the cart cost $119 together.
+ * "3 x $119.99" on shirts: every 3 shirts in the cart cost $119.99 together (+ ITBMS).
  * Shirts are grouped from the most expensive down, so the customer always
  * gets the biggest saving; a group is only discounted when it costs more
  * than the promo price. Set `active: false` to switch it off everywhere.
@@ -11,9 +11,9 @@ export const SHIRT_PROMO = {
   collection: 'camisas',
   categories: ['Shirt'],
   qty: 3,
-  price: 119,
-  label: '3 x $119',
-  banner: '3 camisas por $119',
+  price: 119.99,
+  label: '3 x $119.99',
+  banner: '3 camisas por $119.99',
 };
 
 export const promoFor = (category?: string | null) =>

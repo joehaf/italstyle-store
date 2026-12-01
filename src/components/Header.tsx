@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BagIcon, HeartIcon, MenuIcon, SearchIcon } from './icons';
 import { useStore } from './providers';
@@ -12,28 +11,26 @@ import { Logo } from './Logo';
  * Left: Menú · centre: wordmark · right: search, favourites, cart.
  * Transparent with white icons over the home hero; solid white with a bottom
  * border everywhere else and once you scroll (design: Layout and behavior).
+ * "Home" is decided in CSS (globals.css: body:has([data-home])), not from the
+ * URL, so the server and the browser render identical markup.
  */
 export function Header() {
-  const home = usePathname() === '/';
   const { setMenuOpen, setCartOpen, cart } = useStore();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    if (!home) return;
     const on = () => setScrolled(window.scrollY > 24);
     on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
-  }, [home]);
+  }, []);
 
-  const clear = home && !scrolled;
   const count = cart.reduce((s, i) => s + i.qty, 0);
 
   return (
     <header
-      className={`sticky top-0 z-40 grid grid-cols-[1fr_auto_1fr] items-center px-1 sm:px-5 transition-colors duration-300 ${
-        home ? 'h-[72px] md:h-20' : 'h-[72px]'
-      } ${clear ? 'on-dark bg-transparent text-white' : 'bg-white text-ink border-b border-line'}`}
+      data-scrolled={scrolled ? '1' : undefined}
+      className="site-header sticky top-0 z-40 grid h-[72px] grid-cols-[1fr_auto_1fr] items-center border-b border-line bg-white px-1 text-ink transition-colors duration-300 sm:px-5"
     >
       <div className="flex items-center">
         <button
@@ -56,7 +53,7 @@ export function Header() {
         <button className="icon-btn relative" aria-label={`Carrito (${count})`} onClick={() => setCartOpen(true)}>
           <BagIcon />
           {count > 0 && (
-            <span className={`absolute right-1.5 top-1.5 min-w-4 px-1 text-[10px] leading-4 ${clear ? 'bg-white text-ink' : 'bg-ink text-white'}`}>
+            <span className="cart-count absolute right-1.5 top-1.5 min-w-4 bg-ink px-1 text-[10px] leading-4 text-white">
               {count}
             </span>
           )}

@@ -106,3 +106,13 @@
 @keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
 .marquee { display: flex; gap: 64px; white-space: nowrap; animation: marquee 30s linear infinite; width: max-content; }
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } * { transition: none !important; } }
+
+/* Announcement bar: marquee on the home page only (see AnnouncementBar.tsx) */
+body:has([data-home]) .ann-static { display: none; }
+body:has([data-home]) .ann-marquee { display: flex; }
+
+/* Header over the home hero: transparent with white icons until you scroll */
+body:has([data-home]) .site-header:not([data-scrolled]) { background: transparent; color: #fff; border-bottom-color: transparent; }
+body:has([data-home]) .site-header:not([data-scrolled]) :focus-visible { outline-color: #fff; }
+body:has([data-home]) .site-header:not([data-scrolled]) .cart-count { background: #fff; color: var(--color-ink); }
+@media (min-width: 768px) { body:has([data-home]) .site-header { height: 80px; } }

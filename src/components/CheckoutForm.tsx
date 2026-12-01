@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { SHIRT_PROMO } from '@/config/promos';
+import { sized } from '@/lib/img';
 import { money } from '@/config/store';
 import type { PricedCart } from '@/lib/checkout';
 import { useStore } from './providers';
@@ -106,7 +107,7 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
           {cart.map(i => (
             <li key={`${i.slug}|${i.size}`} className="flex gap-3 text-[13px]">
               <div className="relative aspect-[3/4] w-14 shrink-0 overflow-hidden bg-photo">
-                {i.image && <img src={i.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                {i.image && <img src={sized(i.image, 200)!} alt="" className="absolute inset-0 h-full w-full object-cover" />}
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="leading-snug">{i.name}</span>
@@ -119,6 +120,7 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
         <div className="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
           <Row label="Subtotal" value={quote ? money(quote.subtotal) : '…'} />
           {!!quote?.discount && <Row label={`Promoción ${SHIRT_PROMO.label}`} value={`−${money(quote.discount)}`} sale />}
+          <Row label="ITBMS (7%)" value={quote ? money(quote.tax) : '…'} />
           <Row label="Envío" value={!quote ? '…' : quote.shipping ? money(quote.shipping) : 'Gratis'} />
           <div className="flex justify-between pt-2 text-base"><span>Total</span><span>{quote ? money(quote.total) : '…'}</span></div>
         </div>

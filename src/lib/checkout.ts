@@ -4,7 +4,7 @@
  * never from what the browser sends.
  */
 import { applyShirtPromo } from '@/config/promos';
-import { STORE } from '@/config/store';
+import { STORE, itbmsOf } from '@/config/store';
 import type { Catalog } from './catalog-types';
 import { allocate, type Pick } from './allocate';
 
@@ -23,6 +23,8 @@ export interface PricedCart {
   subtotal: number;
   discount: number;
   shipping: number;
+  /** ITBMS on the products after discounts (included in total). */
+  tax: number;
   total: number;
   errors: string[];
 }
@@ -63,9 +65,10 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
     errors.push(`El envío a domicilio está disponible en compras desde $${STORE.freeShippingFrom}. Elige retiro en tienda o escríbenos por WhatsApp.`);
   }
   const shipping = ship ?? 0;
-  const total = r2(afterDiscount + shipping);
+  const tax = itbmsOf(afterDiscount);
+  const total = r2(afterDiscount + tax + shipping);
   if (items.length && total < 1) errors.push('El monto mínimo para pagar con tarjeta es $1.00.');
-  return { items, subtotal, discount, shipping, total, errors };
+  return { items, subtotal, discount, shipping, tax, total, errors };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

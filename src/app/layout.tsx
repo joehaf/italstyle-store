@@ -18,8 +18,12 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const catalog = await getCatalog();
+  const site = process.env.SITE_URL?.replace(/\/$/, '')
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
   return {
+    metadataBase: new URL(site),
     title: { default: `${STORE.brand} Panamá`, template: `%s · ${STORE.brand} Panamá` },
+    openGraph: { siteName: `${STORE.brand} Panamá`, locale: 'es_PA', type: 'website' },
     description: `Sastrería italiana ${STORE.brand} en Panamá: trajes, sacos, camisas, pantalones y accesorios.`,
     // While the catalog is in preview (placeholder photos), keep it out of search engines.
     robots: catalog.preview || catalog.source !== 'supabase' ? { index: false, follow: false } : undefined,

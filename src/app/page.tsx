@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
+import { sized } from '@/lib/img';
 import { Carousel } from '@/components/Carousel';
 import { HeroVideo } from '@/components/HeroVideo';
 import { Newsletter } from '@/components/Newsletter';
@@ -7,7 +8,7 @@ import { StorePhoto } from '@/components/StorePhoto';
 import { SetupNotice } from '@/components/SetupNotice';
 import { ProductCard } from '@/components/ProductCard';
 import { HOME_IMAGES, tileImage } from '@/config/home';
-import { STORE, freeShippingText, storeAddress } from '@/config/store';
+import { STORE, freeShippingText, storeAddress, whatsappUrl } from '@/config/store';
 import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
@@ -21,15 +22,17 @@ export default async function Home() {
   const tiles = TILE_ORDER.map(s => active.find(c => c.slug === s)).filter(Boolean).slice(0, 6) as typeof active;
   const ship = freeShippingText();
 
-  const services: Array<[string, string]> = [
-    ship ? ['Envío gratis', `${STORE.shippingArea}, desde $${STORE.freeShippingFrom}`] : ['Envíos a domicilio', STORE.shippingArea],
-    ['Cambio de talla gratis', 'En tienda o a domicilio'],
-    ['Pedidos por WhatsApp', 'Te asesoramos con la talla'],
-    ['Asesoría en tienda', 'Reserva una cita con un estilista'],
+  // [title, subtitle, link?]
+  const services: Array<[string, string, string?]> = [
+    ship ? ['Envío gratis', `${STORE.shippingArea}, desde $${STORE.freeShippingFrom}`, '/ayuda/envios'] : ['Envíos a domicilio', STORE.shippingArea, '/ayuda/envios'],
+    ['Cambio de talla gratis', 'En tienda o a domicilio', '/ayuda/cambios-y-devoluciones'],
+    ['Pedidos por WhatsApp', 'Te asesoramos con la talla', whatsappUrl('Hola, quiero ayuda con una talla.')],
+    ['Asesoría en tienda', 'Reserva una cita con un estilista', whatsappUrl('Hola, quiero reservar una cita de asesoría en la tienda de Multiplaza.')],
   ];
 
   return (
     <>
+      <span data-home hidden />
       {/* HERO: sits under the transparent header */}
       <section className="relative -mt-[72px] flex h-[640px] flex-col bg-hero text-white md:-mt-20 md:h-[820px]">
         <HeroVideo />
@@ -59,12 +62,14 @@ export default async function Home() {
 
       {/* SERVICE STRIP */}
       <section className="grid grid-cols-2 bg-black text-white lg:grid-cols-4">
-        {services.map(([t, s], i) => (
-          <div key={t} className={`flex flex-col items-center gap-1.5 px-6 py-7 text-center ${i % 2 === 0 ? 'border-r border-[#353433]' : ''} ${i === 1 ? 'lg:border-r lg:border-[#353433]' : ''}`}>
-            <span className="text-[11px] font-semibold uppercase tracking-[var(--tracking-label)]">{t}</span>
-            <span className="text-xs text-[#BDBDBD]">{s}</span>
-          </div>
-        ))}
+        {services.map(([t, s, href], i) => {
+          const cls = `flex flex-col items-center gap-1.5 px-6 py-7 text-center ${i % 2 === 0 ? 'border-r border-[#353433]' : ''} ${i === 1 ? 'lg:border-r lg:border-[#353433]' : ''} ${href ? 'transition-colors hover:bg-[#1a1a1a]' : ''}`;
+          const inner = <><span className="text-[11px] font-semibold uppercase tracking-[var(--tracking-label)]">{t}</span><span className="text-xs text-[#BDBDBD]">{s}</span></>;
+          if (!href) return <div key={t} className={cls}>{inner}</div>;
+          return href.startsWith('/')
+            ? <Link key={t} href={href} className={cls}>{inner}</Link>
+            : <a key={t} href={href} target="_blank" rel="noopener" className={cls}>{inner}</a>;
+        })}
       </section>
 
       {/* EDITORIAL 2-UP */}
@@ -81,7 +86,7 @@ export default async function Home() {
               <Link key={c.slug} href={`/coleccion/${c.slug}`} className="flex flex-col gap-3">
                 <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-photo">
                   {tileImage(c.slug)
-                    ? <img src={tileImage(c.slug)!} alt={c.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]" />
+                    ? <img src={sized(tileImage(c.slug), 600)!} alt={c.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]" />
                     : <span className="ph">Foto 4:5</span>}
                 </div>
                 <span className="text-center text-xs font-semibold uppercase tracking-[0.16em]">{c.title}</span>
@@ -91,13 +96,15 @@ export default async function Home() {
         </section>
       )}
 
-      {/* FULL-WIDTH BANNER */}
-      <section className="relative flex h-[520px] items-center justify-center bg-[#2B2B29] px-6 text-center text-white md:h-[620px]">
-        <span className="ph-dark absolute inset-x-0 bottom-6">Foto campaña horizontal 21:9</span>
-        <div className="flex max-w-[760px] flex-col items-center gap-5">
+      {/* CEREMONIA: photo + dark panel (studio photos are light, so the text sits beside it, not on it) */}
+      <section className="grid bg-[#1E1E1D] text-white md:grid-cols-2">
+        <Link href="/coleccion/trajes" className="relative block aspect-[4/5] overflow-hidden bg-photo md:aspect-auto md:min-h-[620px]" tabIndex={-1} aria-hidden="true">
+          <img src={HOME_IMAGES.ceremonia} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_20%] transition-transform duration-500 hover:scale-[1.03]" />
+        </Link>
+        <div className="flex flex-col items-center justify-center gap-5 px-6 py-16 text-center md:px-12">
           <span className="text-xs font-semibold uppercase tracking-[0.2em]">Concept</span>
           <h2 className="display m-0 text-[clamp(36px,5vw,64px)] leading-[1.05]">Ceremonia</h2>
-          <p className="m-0 text-[15px] leading-relaxed text-[#E4E4E4]">Trajes y accesorios para bodas y eventos.</p>
+          <p className="m-0 max-w-[420px] text-[15px] leading-relaxed text-[#E4E4E4]">Esmóquines, trajes y accesorios para bodas y eventos.</p>
           <Link className="btn btn-outline-light" href="/coleccion/trajes">Descubrir</Link>
         </div>
       </section>

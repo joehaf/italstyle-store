@@ -3,11 +3,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { sized } from '@/lib/img';
 import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
 import { SHIRT_PROMO, applyShirtPromo } from '@/config/promos';
 import { allocate, picksLabel } from '@/lib/allocate';
-import { money, whatsappUrl } from '@/config/store';
+import { itbmsOf, money, whatsappUrl } from '@/config/store';
 
 /**
  * Cart drawer from the right. No payment gateway yet: "Enviar pedido" opens
@@ -30,12 +31,13 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
       .catch(() => {});
     return () => { live = false; };
   }, [cartOpen, missing]);
-  const imageOf = (i: (typeof cart)[number]) => i.image ?? found[i.slug]?.image ?? null;
+  const imageOf = (i: (typeof cart)[number]) => sized(i.image ?? found[i.slug]?.image ?? null, 200);
 
   // 3 x $119 on shirts
   const promo = applyShirtPromo(cart.map(i => ({ category: i.category ?? found[i.slug]?.category, price: i.price, qty: i.qty })));
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const total = subtotal - promo.discount;
+  const tax = itbmsOf(subtotal - promo.discount);
+  const total = Math.round((subtotal - promo.discount + tax) * 100) / 100;
 
   const message = () => {
     // Merged products: name the code(s) the units come from (oldest stock first).
@@ -45,7 +47,7 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
     };
     const lines = cart.map(i => `• ${i.qty} × ${i.name} (Ref. ${ref(i)}), talla ${i.size}: ${money(i.price * i.qty)}`);
     const promoLine = promo.discount > 0 ? [`Promoción ${SHIRT_PROMO.label} en camisas: −${money(promo.discount)}`] : [];
-    return ['Hola, quiero hacer este pedido:', ...lines, ...promoLine, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');
+    return ['Hola, quiero hacer este pedido:', ...lines, ...promoLine, `ITBMS (7%): ${money(tax)}`, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');
   };
 
   return (
@@ -98,14 +100,15 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
               {promo.hint && (
                 <p className="m-0 bg-off px-3 py-2.5 text-[13px] font-semibold text-sale">{promo.hint}</p>
               )}
+              <div className="flex justify-between text-[13px] text-muted"><span>Subtotal</span><span>{money(subtotal)}</span></div>
               {promo.discount > 0 && (
                 <>
-                  <div className="flex justify-between text-[13px] text-muted"><span>Subtotal</span><span>{money(subtotal)}</span></div>
                   <div className="flex justify-between text-[13px] font-semibold text-sale">
                     <span>Promoción {SHIRT_PROMO.label}{promo.sets > 1 ? ` (×${promo.sets})` : ''}</span><span>−{money(promo.discount)}</span>
                   </div>
                 </>
               )}
+              <div className="flex justify-between text-[13px] text-muted"><span>ITBMS (7%)</span><span>{money(tax)}</span></div>
               <div className="flex justify-between text-sm"><span>Total</span><span>{money(total)}</span></div>
               {cardPayments && (
                 <Link href="/checkout" onClick={close} className="btn btn-dark btn-lg">Pagar con tarjeta</Link>

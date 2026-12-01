@@ -21,6 +21,10 @@ export const STORE = {
    * null = below that amount, card orders are pickup-only (WhatsApp still works).
    */
   shippingFee: 5 as number | null,
+  /** ITBMS (sales tax) added on top of the prices from InterFuerza, on the products (not on delivery). */
+  itbms: 0.07,
+  /** Days to exchange a purchase (shown in the returns policy). */
+  exchangeDays: 15,
   /** Where home delivery is available. */
   shippingArea: 'Ciudad de Panamá',
   store: {
@@ -61,4 +65,9 @@ export function freeShippingText(): string | null {
 export function whatsappUrl(text: string): string {
   const base = STORE.whatsapp ? `https://wa.me/${STORE.whatsapp}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(text)}`;
+}
+
+/** ITBMS on an amount (products after discounts), rounded to cents. */
+export function itbmsOf(amount: number): number {
+  return Math.round(amount * STORE.itbms * 100) / 100;
 }

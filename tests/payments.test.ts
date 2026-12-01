@@ -77,14 +77,15 @@ test('checkout prices come from the catalog; promo, stock and shipping rules app
   const q = priceCart(c, [{ slug: 'shirt', size: '40', qty: 3 }, { slug: 'chino', size: '48', qty: 1 }], 'pickup');
   assert.deepEqual(q.errors, []);
   assert.equal(q.subtotal, 244.96);
-  assert.equal(q.discount, 45.97);
-  assert.equal(q.total, 198.99);
+  assert.equal(q.discount, 44.98, '3 shirts for $119.99');
+  assert.equal(q.tax, 14, 'ITBMS 7% on 199.98');
+  assert.equal(q.total, 213.98);
   assert.equal(q.items[0].price, 54.99, 'browser prices are never used');
 
   assert.match(priceCart(c, [{ slug: 'shirt', size: '41', qty: 1 }], 'pickup').errors[0], /se agotó/);
   assert.match(priceCart(c, [{ slug: 'nope', size: '40', qty: 1 }], 'pickup').errors[0], /ya no está disponible/);
   const ship = priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'shipping');
-  assert.deepEqual([ship.errors, ship.shipping, ship.total], [[], 5, 84.99], '$5 delivery below $150');
+  assert.deepEqual([ship.errors, ship.shipping, ship.tax, ship.total], [[], 5, 5.6, 90.59], '$5 delivery below $150, ITBMS on the products only');
   const free = priceCart(c, [{ slug: 'chino', size: '48', qty: 2 }], 'shipping');
   assert.deepEqual([free.errors, free.shipping], [[], 0], 'free delivery from $150');
   assert.equal(priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'pickup').shipping, 0);
