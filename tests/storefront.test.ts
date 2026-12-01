@@ -101,7 +101,7 @@ test('modular jacket + trousers of the same line/fabric/colour are one suit, sho
   assert.deepEqual(list('t-shirts'), ['tee']);
   assert.deepEqual(list('polos'), ['polo']);
   assert.deepEqual(list('swimwear'), ['swim']);
-  assert.deepEqual(list('gilets'), ['gilet'], 'unpaired classic gilet; the paired modular waistcoat stays in Trajes');
+  assert.deepEqual(list('gilets'), ['gilet', 'vest'], 'classic gilet + the suit waistcoat (also shown in Trajes)');
   assert.deepEqual(list('zapatos'), ['shoes']);
   assert.equal(collectionView(c, 'sacos'), null, 'old slug is a redirect, not a collection');
 });

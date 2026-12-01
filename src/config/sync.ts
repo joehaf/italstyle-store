@@ -73,6 +73,7 @@ export const MERGED_STYLES: ReadonlyArray<{ show: string; sellOrder: readonly st
   { show: 'CONP02-R300', sellOrder: ['CONP02-R300', 'CONP02-R330'] },
   { show: 'CONP12-R300', sellOrder: ['CONP12-R300', 'CONP12-R330'] },
   { show: 'CONA14-R320', sellOrder: ['CONA14-R300', 'CONA14-R320'] },   // tuxedo
+  { show: 'COND02-R330', sellOrder: ['COND02-R300', 'COND02-R330'] },   // suit waistcoat
 ];
 
 /** Code → the code it is shown under (derived from MERGED_STYLES). */

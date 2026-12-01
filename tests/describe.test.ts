@@ -63,3 +63,14 @@ test('CONG50 black gets the blue one\'s name with its own colour', async () => {
   assert.ok(blue && black);
   assert.equal(black!.replace(/negr\w+/i, 'X'), blue!.replace(/azul\w*/i, 'X'));
 });
+
+test('Dan John Spanish fallback: Spain words → Panama, agreement kept, cross-sell lines dropped', async () => {
+  const { toPanama, djDescription } = await import('../src/lib/images/dj-es');
+  assert.equal(toPanama('Americana elástica texturizada azul'), 'Saco elástico texturizado azul');
+  assert.equal(toPanama('Americana cruzada con solapa de pico negra'), 'Saco cruzado con solapa de pico negro');
+  assert.equal(toPanama('Jersey de cuello redondo beis'), 'Suéter de cuello redondo beige');
+  assert.equal(toPanama('Bañador estampado geométrico azul'), 'Traje de baño estampado geométrico azul');
+  assert.equal(toPanama('Pantalón de jersey técnico negro'), 'Pantalón de jersey técnico negro', 'jersey the fabric stays');
+  const d = djDescription('Americana de lino.\nDescubra el pantalón a juego.\nComposición:\n98 % algodón\n2 % elastano');
+  assert.deepEqual(d, { description: 'Saco de lino.', composition: '98% algodón, 2% elastano' });
+});

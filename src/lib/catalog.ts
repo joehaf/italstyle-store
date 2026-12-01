@@ -274,7 +274,8 @@ export function suitKey(styleCode: string, colorLabel: string, category: string)
 
 export function inCollection(def: CollectionDef, p: { category: string; suitRole: SuitRole | null }): boolean {
   if (def.slug === 'trajes') return def.categories.includes(p.category) || p.suitRole !== null;
-  if (MODULAR.includes(p.category) && p.suitRole) return false;
+  // Suit pieces live in Trajes; waistcoats also stay in Gilets (customers look for them there).
+  if (MODULAR.includes(p.category) && p.suitRole && !(def.slug === 'gilets' && p.suitRole === 'vest')) return false;
   return def.categories.includes(p.category);
 }
 

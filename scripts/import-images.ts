@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { MAX_PAGES, REQUEST_GAP_MS, canonicalStyle } from '../src/config/sync';
 import { describe } from '../src/lib/images/describe';
 import { spanishName, type TitleEntry } from '../src/lib/images/names';
+import { djDescription, toPanama, type DjEs } from '../src/lib/images/dj-es';
 import { buildIndex, matchProducts, sizedImageUrl, TIER_ORDER, type IfxVariantInfo, type ShopifyProduct, type Tier } from '../src/lib/images/match';
 import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { coreOf, titleCase } from '../src/lib/interfuerza/mapping';
@@ -107,6 +108,9 @@ async function main() {
   // Descriptions: build Spanish texts for matched products with empty fields
   const dict = JSON.parse(readFileSync('data/translations-es.json', 'utf8')) as Record<string, string>;
   const titles = JSON.parse(readFileSync('data/titles-es.json', 'utf8')) as Record<string, TitleEntry>;
+  // Dan John's own Spanish (Spain) texts, adapted to Panama: fallback when ours can't be built.
+  const djEs = (JSON.parse(readFileSync('data/danjohn-es.json', 'utf8')) as { products: Record<string, DjEs> }).products;
+  let djNames = 0, djTexts = 0;
   const missingTitles = new Map<string, string>();
   const updates: Array<{ id: string; patch: Record<string, string> }> = [];
   const missing = new Map<string, number>();
@@ -118,6 +122,7 @@ async function main() {
       if (!p.name_es && m.product.title) {
         const n = spanishName(m.product.title, p.color, titles);
         if (n.name) patch.name_es = n.name;
+        else if (djEs[m.product.handle]?.t) { patch.name_es = toPanama(djEs[m.product.handle].t); djNames++; }
         else missingTitles.set(n.template, m.product.title);
       }
       if (!m.product.body) { if (Object.keys(patch).length) updates.push({ id: p.id, patch }); continue; }
@@ -125,12 +130,16 @@ async function main() {
       for (const l of t.missing) missing.set(l, (missing.get(l) ?? 0) + 1);
       if (!p.description_es && t.description) patch.description_es = t.description;
       if (!p.composition && t.composition) patch.composition = t.composition;
+      const dj = djEs[m.product.handle]?.d ? djDescription(djEs[m.product.handle].d!) : null;
+      if (dj && !p.description_es && !patch.description_es && dj.description) { patch.description_es = dj.description; djTexts++; }
+      if (dj && !p.composition && !patch.composition && dj.composition) patch.composition = dj.composition;
       if (!p.fit && t.fit) patch.fit = t.fit;
       if (Object.keys(patch).length) updates.push({ id: p.id, patch });
     }
     const n = (k: string) => updates.filter(u => k in u.patch).length;
     console.log(`\n── Descriptions ─────────────────────────────────────────────`);
     console.log(`  To fill: name ${n('name_es')}, description ${n('description_es')}, composition ${n('composition')}, fit ${n('fit')} (empty fields only)`);
+    console.log(`  From Dan John's Spanish (fallback): ${djNames} names, ${djTexts} descriptions`);
     console.log(`  Title templates still to translate: ${missingTitles.size}`);
     console.log('<<<MISSING_TITLES');
     console.log(JSON.stringify(Object.fromEntries([...missingTitles.entries()].sort())));
