@@ -92,6 +92,8 @@ test('modular jacket + trousers of the same line/fabric/colour are one suit, sho
   assert.deepEqual(trajes.products.map(p => p.slug).sort(), ['blazer', 'jacket', 'pants', 'trousers', 'tux', 'vest']);
   assert.deepEqual(trajes.categories.map(([k]) => k), ['suit', 'jacket', 'pants', 'vest']);
   assert.equal(trajes.products.find(p => p.slug === 'tux')!.chip, 'suit');
+  assert.deepEqual(trajes.products.map(p => p.slug), ['blazer', 'trousers', 'jacket', 'pants', 'vest', 'tux'], 'each jacket followed by its trousers (and waistcoat); complete suits after');
+  assert.equal(trajes.keepOrder, true);
 
   const list = (slug: string) => collectionView(c, slug)!.products.map(p => p.slug).sort();
   assert.deepEqual(list('blazers'), ['blazer', 'jacket-grey'], 'paired Blazer-category jacket also stays in Blazers; paired modular does not');

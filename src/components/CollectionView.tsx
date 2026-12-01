@@ -12,8 +12,9 @@ const SORTS: Array<[Sort, string]> = [['destacados', 'Destacados'], ['novedades'
 const PRICES: Array<[string, number, number]> = [['Hasta $50', 0, 50], ['$50 – $100', 50, 100], ['$100 – $200', 100, 200], ['Más de $200', 200, Infinity]];
 const PAGE = 24;
 
-export function CollectionView({ title, crumb, products, categories, promo }: {
+export function CollectionView({ title, crumb, products, categories, promo, keepOrder = false }: {
   title: string;
+  keepOrder?: boolean;
   promo?: string | null;
   crumb: { label: string; href: string } | null;
   products: CardProduct[];
@@ -46,9 +47,9 @@ export function CollectionView({ title, crumb, products, categories, promo }: {
     if (sort === 'novedades') l.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
     else if (sort === 'precio-asc') l.sort((a, b) => a.price - b.price);
     else if (sort === 'precio-desc') l.sort((a, b) => b.price - a.price);
-    else l.sort((a, b) => Number(b.featured) - Number(a.featured) || b.sizes.filter(s => s.inStock).length - a.sizes.filter(s => s.inStock).length || b.units - a.units);
+    else if (!keepOrder) l.sort((a, b) => Number(b.featured) - Number(a.featured) || b.sizes.filter(s => s.inStock).length - a.sizes.filter(s => s.inStock).length || b.units - a.units);
     return l;
-  }, [base, sizes, colors, prices, sort]);
+  }, [base, sizes, colors, prices, sort, keepOrder]);
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
   const nFilters = sizes.length + colors.length + prices.length;

@@ -319,6 +319,29 @@ export interface CollectionView {
   products: FullProduct[];
   /** Sub-category chips: [category, label]. */
   categories: Array<[string, string]>;
+  /** The default sort keeps this order (Trajes: jacket followed by its trousers). */
+  keepOrder?: boolean;
+}
+
+/**
+ * Trajes page order: each combination together, jacket → trousers → waistcoat,
+ * so the pieces of one suit sit side by side. Jacket + trousers sets first
+ * (they line up two by two in the grid), then sets with more pieces, then
+ * complete suits / tuxedos. Within each, best stocked first.
+ */
+export function suitOrder(list: FullProduct[]): FullProduct[] {
+  const groups = new Map<string, FullProduct[]>();
+  for (const p of list) {
+    const k = p.suitRole ? suitKey(p.styleCode, p.colorLabel, p.category)?.key : null;
+    const key = k ? `set|${k}` : `one|${p.slug}`;
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push(p);
+  }
+  const score = (g: FullProduct[]) => g.reduce((s, p) => s + p.units, 0) + (g.some(p => p.featured) ? 1e6 : 0);
+  const tier = (g: FullProduct[]) => (g.length === 2 ? 0 : g.length > 2 ? 1 : 2);
+  return [...groups.values()]
+    .map(g => g.slice().sort((a, b) => ROLE_ORDER.indexOf(a.suitRole ?? 'jacket') - ROLE_ORDER.indexOf(b.suitRole ?? 'jacket') || b.units - a.units))
+    .sort((a, b) => tier(a) - tier(b) || score(b) - score(a))
+    .flat();
 }
 
 export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 'Accesorios' };
@@ -341,11 +364,11 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
   const def = COLLECTIONS.find(k => k.slug === slug);
   if (!def) return null;
   if (slug === 'trajes') {
-    const products = items.filter(p => inCollection(def, p)).map(p => ({
+    const products = suitOrder(items.filter(p => inCollection(def, p))).map(p => ({
       ...p, chip: p.category === 'Suit' ? 'suit' : p.suitRole ?? 'suit',
     }));
     const chips = SUIT_CHIPS.filter(([k]) => products.some(p => p.chip === k));
-    return { slug, title: def.title, crumb: { label: 'Ropa', href: '/coleccion/ropa' }, products, categories: chips.length > 1 ? chips : [] };
+    return { slug, title: def.title, crumb: { label: 'Ropa', href: '/coleccion/ropa' }, products, categories: chips.length > 1 ? chips : [], keepOrder: true };
   }
   const products = items.filter(p => inCollection(def, p));
   const present = def.categories.filter(cat => products.some(p => p.category === cat));
