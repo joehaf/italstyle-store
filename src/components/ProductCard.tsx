@@ -13,7 +13,7 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
   return (
     <div className="card flex min-w-0 flex-col gap-2.5">
       <div className="relative">
-        <Link href={href} aria-label={p.name} tabIndex={-1}>
+        <Link prefetch={false} href={href} aria-label={p.name} tabIndex={-1}>
           <ProductImage src={p.image} alt2={p.image2} alt={p.name} />
         </Link>
         {sale ? <span className="badge badge-sale">{sale}</span> : label && <span className="badge">{label}</span>}
@@ -21,7 +21,7 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
         {variant === 'grid' && p.sizes.length > 1 && (
           <div className="quick absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-1 bg-white/95 p-2.5" aria-label="Añadir rápido – talla">
             {p.sizes.map(s => s.inStock ? (
-              <Link key={s.size} href={`${href}?talla=${encodeURIComponent(s.size)}`}
+              <Link prefetch={false} key={s.size} href={`${href}?talla=${encodeURIComponent(s.size)}`}
                 className="inline-flex h-8 min-w-9 items-center justify-center border border-line bg-white px-1.5 text-[11px] hover:border-ink">
                 {s.size}
               </Link>
@@ -31,7 +31,7 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
           </div>
         )}
       </div>
-      <Link href={href} className={`text-[13px] leading-snug ${pad}`}>{p.name}</Link>
+      <Link prefetch={false} href={href} className={`text-[13px] leading-snug ${pad}`}>{p.name}</Link>
       <div className={`flex gap-2 text-[13px] ${pad}`}>
         {p.compareAt
           ? <><span className="font-semibold text-sale">{money(p.price)}</span><span className="text-muted line-through">{money(p.compareAt)}</span></>
@@ -40,7 +40,7 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
       {variant === 'grid' && p.swatches.length > 1 && (
         <div className={`flex gap-1.5 ${pad}`}>
           {p.swatches.map(s => (
-            <Link key={s.slug} href={`/producto/${s.slug}`} title={s.label} aria-label={s.label}
+            <Link prefetch={false} key={s.slug} href={`/producto/${s.slug}`} title={s.label} aria-label={s.label}
               className={`h-3 w-3 rounded-full border ${s.current ? 'border-ink' : 'border-line'}`} style={{ background: s.hex }} />
           ))}
         </div>
