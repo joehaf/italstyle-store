@@ -478,7 +478,8 @@ export function searchProducts(c: Catalog, q: string): FullProduct[] {
   };
   const wanted = terms.map(forms);
   return listable(c).filter(p => {
-    const hay = strip(`${p.name} ${p.colorLabel} ${p.styleCode} ${p.collectionTitle ?? ''} ${CATEGORY_ES[p.category]?.es ?? ''} ${CATEGORY_PLURAL_ES[p.category] ?? ''}`);
+    // The product's own category (not the collection title: "Cinturones y tirantes" would make belts match "tirantes"); suit pieces also answer to "traje".
+    const hay = strip(`${p.name} ${p.colorLabel} ${p.styleCode} ${CATEGORY_ES[p.category]?.es ?? ''} ${CATEGORY_PLURAL_ES[p.category] ?? ''} ${p.suitRole || p.category === 'Suit' ? 'traje trajes' : ''}`);
     return wanted.every(f => f.some(w => hay.includes(w)));
   });
 }

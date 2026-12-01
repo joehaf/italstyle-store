@@ -197,5 +197,6 @@ test('Ceremonia: tuxedos (black first) → CONC22-1101 shirt → bow ties → br
   assert.deepEqual(s('bow tie'), ['bow-blu', 'bow-nero']);
   assert.deepEqual(s('pajarita negra'.replace('negra', 'negro')), ['bow-nero']);
   assert.deepEqual(s('suspenders'), ['braces']);
+  assert.deepEqual(s('braces'), ['braces'], 'belts in the same collection do not match');
   assert.deepEqual(s('camisas'), ['shirt', 'shirt2']);
 });
