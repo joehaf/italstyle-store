@@ -6,13 +6,13 @@ import { useEffect, useRef } from 'react';
 import { GTM_ID, adsConversionArgs, pushPurchaseOnce } from '@/lib/tracking';
 
 /**
- * Google Analytics 4 and Google Ads tags. Off until the IDs are set in Vercel:
- *   NEXT_PUBLIC_GA4_ID                     G-XXXXXXXXXX
- *   NEXT_PUBLIC_GOOGLE_ADS_ID              AW-XXXXXXXXXX
- *   NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_LABEL  label of the "Compra" conversion
- * (then redeploy). The privacy page mentions these cookies when they're on.
+ * Google Analytics 4 (always on: page views, enhanced measurement and the
+ * "purchase" event of paid orders). Google Ads conversions go through the
+ * Google tag (see lib/tracking.ts); NEXT_PUBLIC_GOOGLE_ADS_ID / _PURCHASE_LABEL
+ * would add a second, direct Ads conversion, so leave them unset.
  */
-const GA4 = process.env.NEXT_PUBLIC_GA4_ID;
+// GA4 web stream "danjohn" (https://www.danjohnpanama.com). The Measurement ID isn't secret; NEXT_PUBLIC_GA4_ID overrides it.
+const GA4 = process.env.NEXT_PUBLIC_GA4_ID?.trim() || 'G-95NEQK71TD';
 const ADS = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_LABEL;
 export const trackingOn = !!(GA4 || ADS);
