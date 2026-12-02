@@ -5,7 +5,8 @@ import { getCatalog } from '@/lib/catalog';
 import { sized } from '@/lib/img';
 import { CATEGORY_PLURAL_ES } from '@/lib/naming';
 
-export const revalidate = 3600;
+// Built per request from the live catalog (a build-time snapshot can be empty); the CDN caches it for an hour.
+export const dynamic = 'force-dynamic';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const tag = (name: string, value: string | null | undefined) => (value ? `<g:${name}>${esc(value)}</g:${name}>` : '');
