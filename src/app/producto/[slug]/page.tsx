@@ -7,7 +7,8 @@ import { BuyBox } from '@/components/BuyBox';
 import { Carousel } from '@/components/Carousel';
 import { ProductCard } from '@/components/ProductCard';
 import { SuitParts } from '@/components/SuitParts';
-import { STORE } from '@/config/store';
+import { STORE, money, withItbms } from '@/config/store';
+import { JsonLd, siteUrl } from '@/components/JsonLd';
 import { completeTheLook, getCatalog, getProduct, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
@@ -20,10 +21,14 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = getProduct(await getCatalog(), (await params).slug);
   if (!p) return { title: 'Producto' };
-  const description = p.description ?? `${p.name} · Ref. ${p.styleCode} · ${STORE.brand} Panamá`;
+  const first = (p.description ?? '').split(/(?<=\.)\s|\n/)[0]?.trim();
+  const description = `${p.name} ${STORE.brand}: ${money(p.price)} + ITBMS.${first ? ` ${first}` : ''} Tienda en ${STORE.store.name} y envío en ${STORE.shippingArea}.`.slice(0, 300);
   // Share preview (WhatsApp, Instagram…): the product photo
   const image = sized(p.image, 1200);
-  return { title: p.name, description, openGraph: { title: p.name, description, ...(image ? { images: [{ url: image }] } : {}) } };
+  return {
+    title: p.name, description, alternates: { canonical: `/producto/${p.slug}` },
+    openGraph: { title: p.name, description, ...(image ? { images: [{ url: image }] } : {}) },
+  };
 }
 
 const SLOTS = ['Foto 1 · frente', 'Foto 2 · modelo', 'Foto 3 · espalda', 'Foto 4 · detalle tejido'];
@@ -40,15 +45,23 @@ export default async function ProductPage({ params }: Props) {
   const crumb = p.collectionSlug ? { label: p.collectionTitle!, href: `/coleccion/${p.collectionSlug}` } : null;
   const photos = p.images.length ? p.images : SLOTS.map(() => null);
 
+  // Price with ITBMS included, the same as the Google Merchant feed (/feed/google.xml).
+  const site = siteUrl();
   const jsonLd = !catalog.preview && {
-    '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.styleCode, brand: { '@type': 'Brand', name: STORE.brand },
-    image: p.images.map(i => i.url), description: p.description ?? undefined,
-    offers: { '@type': 'Offer', priceCurrency: 'USD', price: p.price.toFixed(2), availability: `https://schema.org/${p.inStock ? 'InStock' : 'OutOfStock'}` },
+    '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.styleCode, mpn: p.styleCode, color: p.colorLabel,
+    brand: { '@type': 'Brand', name: STORE.brand }, category: p.collectionTitle ?? undefined,
+    image: p.images.map(i => sized(i.url, 1200)), description: p.description ?? undefined, url: `${site}/producto/${p.slug}`,
+    offers: {
+      '@type': 'Offer', url: `${site}/producto/${p.slug}`, priceCurrency: 'USD', price: withItbms(p.price).toFixed(2),
+      itemCondition: 'https://schema.org/NewCondition',
+      availability: `https://schema.org/${p.inStock ? 'InStock' : 'OutOfStock'}`,
+      seller: { '@type': 'Organization', name: `${STORE.brand} Panamá` },
+    },
   };
 
   return (
     <>
-      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
+      {jsonLd && <JsonLd data={jsonLd} />}
       <section className="flex flex-wrap items-start">
         {/* Gallery: swipe carousel on mobile, 2-column grid from md */}
         <div className="no-scrollbar flex min-w-0 flex-[999_1_560px] snap-x snap-mandatory overflow-x-auto md:grid md:grid-cols-2 md:gap-[2px] md:overflow-visible">

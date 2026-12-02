@@ -2,6 +2,7 @@ import '@fontsource-variable/inter';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { Analytics } from '@/components/Analytics';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { CartDrawer } from '@/components/CartDrawer';
 import { Footer } from '@/components/Footer';
@@ -9,6 +10,7 @@ import { Header } from '@/components/Header';
 import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
 import { Providers } from '@/components/providers';
 import { collectionPromo } from '@/config/promos';
+import { HOME_SEO } from '@/config/seo';
 import { STORE } from '@/config/store';
 import { activeCollections, collectionView, getCatalog } from '@/lib/catalog';
 import { cardPaymentsReady } from '@/lib/orders';
@@ -22,9 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
     || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
   return {
     metadataBase: new URL(site),
-    title: { default: `${STORE.brand} Panamá`, template: `%s · ${STORE.brand} Panamá` },
+    title: { default: HOME_SEO.title, template: `%s · ${STORE.brand} Panamá` },
     openGraph: { siteName: `${STORE.brand} Panamá`, locale: 'es_PA', type: 'website' },
-    description: `Sastrería italiana ${STORE.brand} en Panamá: trajes, sacos, camisas, pantalones y accesorios.`,
+    description: HOME_SEO.description,
     // While the catalog is in preview (placeholder photos), keep it out of search engines.
     robots: catalog.preview || catalog.source !== 'supabase' ? { index: false, follow: false } : undefined,
   };
@@ -61,6 +63,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <main id="main">{children}</main>
           <Footer />
         </Providers>
+        <Analytics />
       </body>
     </html>
   );

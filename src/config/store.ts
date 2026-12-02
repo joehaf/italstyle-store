@@ -71,3 +71,8 @@ export function whatsappUrl(text: string): string {
 export function itbmsOf(amount: number): number {
   return Math.round(amount * STORE.itbms * 100) / 100;
 }
+
+/** Price with ITBMS included (what Google shows in ads and listings). */
+export function withItbms(price: number): number {
+  return Math.round(price * (1 + STORE.itbms) * 100) / 100;
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PurchaseEvent } from '@/components/Analytics';
 import { ClearCart } from '@/components/ClearCart';
 import { SHIRT_PROMO } from '@/config/promos';
 import { money, storeAddress, whatsappUrl } from '@/config/store';
@@ -36,6 +37,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   return (
     <section className="gutter mx-auto flex max-w-[760px] flex-col gap-8 pb-20 pt-12 md:px-10">
       {paid && <ClearCart />}
+      {paid && <PurchaseEvent id={order.id} total={order.total} tax={order.tax ?? 0} shipping={order.shipping}
+        items={order.items.map(i => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty, category: i.category }))} />}
       <div className="flex flex-col gap-3">
         <span className="eyebrow">Pedido {label}</span>
         <h1 className="display m-0 text-[clamp(32px,4.5vw,52px)] leading-[1.05]">

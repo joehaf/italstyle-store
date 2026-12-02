@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { JsonLd, siteUrl, storeJsonLd } from '@/components/JsonLd';
 import { sized } from '@/lib/img';
 import { Carousel } from '@/components/Carousel';
 import { HeroVideo } from '@/components/HeroVideo';
@@ -12,6 +14,7 @@ import { STORE, freeShippingText, storeAddress, whatsappUrl } from '@/config/sto
 import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const TILE_ORDER = ['trajes', 'blazers', 'camisas', 'knitwear', 'pantalones', 'zapatos', 'polos', 't-shirts', 'outerwear'];
 
@@ -33,6 +36,7 @@ export default async function Home() {
   return (
     <>
       <span data-home hidden />
+      <JsonLd data={storeJsonLd(siteUrl())} />
       {/* HERO: sits under the transparent header */}
       <section className="relative -mt-[72px] flex h-[640px] flex-col bg-hero text-white md:-mt-20 md:h-[820px]">
         <HeroVideo />

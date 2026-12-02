@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { CollectionView } from '@/components/CollectionView';
 import { SetupNotice } from '@/components/SetupNotice';
 import { collectionPromo } from '@/config/promos';
+import { COLLECTION_SEO } from '@/config/seo';
+import { STORE } from '@/config/store';
 import { collectionView, getCatalog, setupStatus, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
@@ -13,8 +15,13 @@ export function generateStaticParams() { return []; }
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const view = collectionView(await getCatalog(), (await params).slug);
-  return { title: view?.title ?? 'Colección' };
+  const slug = (await params).slug;
+  const view = collectionView(await getCatalog(), slug);
+  if (!view) return { title: 'Colección' };
+  const seo = COLLECTION_SEO[slug];
+  const title = seo?.title ?? `${view.title} para hombre en Panamá`;
+  const description = seo?.description ?? `${view.title} ${STORE.brand} en Panamá. Tienda en ${STORE.store.name} y envío en ${STORE.shippingArea}.`;
+  return { title, description, alternates: { canonical: `/coleccion/${slug}` }, openGraph: { title, description } };
 }
 
 export default async function CollectionPage({ params }: Props) {

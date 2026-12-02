@@ -1,12 +1,18 @@
 import type { Metadata } from 'next';
+import { JsonLd, siteUrl, storeJsonLd } from '@/components/JsonLd';
 import { StorePhoto } from '@/components/StorePhoto';
 import { STORE, storeAddress, whatsappUrl } from '@/config/store';
 
-export const metadata: Metadata = { title: 'Nuestra tienda' };
+export const metadata: Metadata = {
+  title: `Tienda ${STORE.brand} en ${STORE.store.name}`,
+  description: `Visítanos en ${STORE.store.name}, ${STORE.store.unit}, ${STORE.store.city}. ${STORE.store.hours}.`,
+  alternates: { canonical: '/tienda' },
+};
 
 export default function StorePage() {
   return (
     <section className="grid bg-off md:grid-cols-2">
+      <JsonLd data={storeJsonLd(siteUrl())} />
       <StorePhoto className="aspect-[4/5] md:aspect-auto md:min-h-[640px]" />
       <div className="flex flex-col justify-center gap-5 px-6 py-16 md:px-12">
         <span className="eyebrow">Tienda</span>
