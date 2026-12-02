@@ -144,7 +144,7 @@ const COLORS: Record<string, ColorInfo> = {
   'grigio medio': C('gris medio', '#8A8A8A', 'inv'),
   'antracite': C('antracita', '#3A3D40', 'inv'), 'tortora': C('gris topo', '#9E9285', 'inv'),
   'beige': C('beige', '#D8C8A8', 'inv'), 'panna': C('crema', '#F1EAD8', 'inv'), 'crema': C('crema', '#F1EAD8', 'inv'),
-  'sabbia': C('arena', '#CDBA96', 'inv'), 'corda': C('cuerda', '#C9B48E', 'inv'), 'lino': C('lino', '#D9CDB4', 'inv'),
+  'sabbia': C('arena', '#CDBA96', 'inv'), 'sand': C('arena', '#CDBA96', 'inv'), 'corda': C('cuerda', '#C9B48E', 'inv'), 'lino': C('lino', '#D9CDB4', 'inv'),
   'cammello': C('camel', '#B88A55', 'inv'), 'camel': C('camel', '#B88A55', 'inv'),
   'tabacco': C('tabaco', '#7A5230', 'inv'), 'fango': C('barro', '#6E5E4E', 'inv'),
   'marrone': C('marrón', '#5B3A24', 'c'), 'brown': C('marrón', '#5B3A24', 'c'),

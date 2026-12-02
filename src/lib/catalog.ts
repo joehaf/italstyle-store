@@ -172,7 +172,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
     built.push({
       slug: p.slug,
-      name: p.name_es?.trim() || displayName(p.category, p.color),
+      name: p.name_es?.trim() || manualImages(p.style_code, colorLabel(p.color))?.name || displayName(p.category, p.color),
       price,
       compareAt: price < regular ? regular : null,
       salePct: percentOff(regular, price),

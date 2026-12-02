@@ -77,7 +77,7 @@ export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleC
     const label = colorLabel(p.color);
     rows.push({
       id: p.id, slug: p.slug, style: p.style_code, color: p.color, colorLabel: label, category: p.category,
-      name: p.name_es?.trim() || displayName(p.category, p.color), status: p.status,
+      name: p.name_es?.trim() || manualImages(p.style_code, label)?.name || displayName(p.category, p.color), status: p.status,
       image: img.get(p.id)?.url ?? manualImages(p.style_code, label)?.images[0] ?? null,
       stock: vs.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
       sizes: perSize(vs),

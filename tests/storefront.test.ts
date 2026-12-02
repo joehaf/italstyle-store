@@ -200,3 +200,21 @@ test('Ceremonia: tuxedos (black first) → CONC22-1101 shirt → bow ties → br
   assert.deepEqual(s('braces'), ['braces'], 'belts in the same collection do not match');
   assert.deepEqual(s('camisas'), ['shirt', 'shirt2']);
 });
+
+test('hand-added photos and name for CPER05-1620 navy and sand, whatever InterFuerza calls the colour', async () => {
+  const { colorLabel } = await import('../src/lib/naming');
+  assert.equal(colorLabel('Sand'), 'Arena');
+  const p = (id: string, color: string) => ({ id, style_code: 'CPER05-1620', color, category: 'Bermuda', slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status: 'draft', featured: false });
+  const c = buildCatalog({
+    preview: false,
+    products: [p('navy', 'Navy'), p('sand', 'Sand'), p('green', 'Verde')],
+    variants: ['navy', 'sand', 'green'].map(id => ({ product_id: id, size: '48', size_sort: 1, price: 59.99, stock_online: 1, stock_by_bodega: {}, ifx_created_at: null })),
+    images: [],
+  }, 'supabase');
+  const by = (s: string) => c.products.find(x => x.slug === s)!;
+  assert.deepEqual(c.products.map(x => x.slug).sort(), ['navy', 'sand'], 'green has no photos yet');
+  assert.equal(by('navy').images.length, 4);
+  assert.equal(by('sand').images.length, 3);
+  assert.equal(by('navy').name, 'Bermuda de lino con cordón azul marino');
+  assert.equal(by('sand').colorLabel, 'Arena');
+});
