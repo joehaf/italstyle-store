@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { useEffect, useRef } from 'react';
-import { GTM_ID, pushPurchaseOnce } from '@/lib/tracking';
+import { GTM_ID, adsConversionArgs, pushPurchaseOnce } from '@/lib/tracking';
 
 /**
  * Google Analytics 4 and Google Ads tags. Off until the IDs are set in Vercel:
@@ -106,6 +106,19 @@ export function PurchaseEvent({ id, total, tax, shipping, items }: {
     pushPurchaseOnce({ id, total, tax, shipping, items: items.map(i => ({ sku: i.sku, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })) },
       (window.dataLayer = window.dataLayer || []), store);
   }, [id, total, tax, shipping, items]);
+
+  // Google Ads "Purchase" conversion through the Google tag (GTM-PQBPGQK3), once per order.
+  useEffect(() => {
+    const key = `dj-adsconv-${id}`;
+    try { if (localStorage.getItem(key)) return; } catch { /* ignore */ }
+    let tries = 0;
+    const send = () => {
+      if (!window.gtag) { if (tries++ < 40) setTimeout(send, 250); return; }   // the tag loads after the page
+      window.gtag(...adsConversionArgs({ id, total }));
+      try { localStorage.setItem(key, '1'); } catch { /* ignore */ }
+    };
+    send();
+  }, [id, total]);
 
   useEffect(() => {
     if (!trackingOn) return;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GTM_ID, pushPurchaseOnce } from '../src/lib/tracking';
+import { GTM_ID, adsConversionArgs, pushPurchaseOnce } from '../src/lib/tracking';
 
 test('Tag Manager purchase: GA4 ecommerce shape, cleared first, once per order', () => {
   assert.equal(GTM_ID, 'GTM-PQBPGQK3');
@@ -17,4 +17,9 @@ test('Tag Manager purchase: GA4 ecommerce shape, cleared first, once per order',
   assert.equal(pushPurchaseOnce(order, dl, store), false, 'a reload does not count it again');
   assert.equal(dl.length, 2);
   assert.equal(pushPurchaseOnce({ ...order, id: 'def' }, dl, store), true, 'another order does');
+});
+
+test('Google Ads Purchase conversion: send_to with the account ID and label, real value and order id', () => {
+  assert.deepEqual(adsConversionArgs({ id: 'abc', total: 128.39 }),
+    ['event', 'conversion', { send_to: 'AW-18607926575/mQq4CIajtcMdEK_a-ahF', value: 128.39, currency: 'USD', transaction_id: 'abc' }]);
 });

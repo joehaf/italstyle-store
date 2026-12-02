@@ -1,9 +1,22 @@
 /**
- * Google Tag Manager container (GTM-PQBPGQK3). Tags (GA4, Google Ads
- * conversions…) are configured in tagmanager.google.com; the site only loads
- * the container and pushes events to window.dataLayer.
+ * The site's Google tag, GTM-PQBPGQK3 (created and managed in Google Ads, so it
+ * doesn't appear in tagmanager.google.com). The site loads it on every page and
+ * pushes events to window.dataLayer: page changes and a GA4-style "purchase".
  */
 export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || 'GTM-PQBPGQK3';
+
+/**
+ * GTM-PQBPGQK3 is the Google tag created by Google Ads (it carries
+ * AW-18607926575), so the "Purchase" conversion is sent straight from the
+ * site with gtag — no Tag Manager setup needed. send_to = ID/label from
+ * Google Ads → Purchase → event snippet.
+ */
+export const ADS_PURCHASE_SEND_TO = process.env.NEXT_PUBLIC_GOOGLE_ADS_SEND_TO?.trim() || 'AW-18607926575/mQq4CIajtcMdEK_a-ahF';
+
+/** The Google Ads conversion call for a paid order (gtag('event', 'conversion', …) arguments). */
+export function adsConversionArgs(o: Pick<TrackedOrder, 'id' | 'total'>) {
+  return ['event', 'conversion', { send_to: ADS_PURCHASE_SEND_TO, value: o.total, currency: 'USD', transaction_id: o.id }] as const;
+}
 
 export interface TrackedOrder {
   id: string; total: number; tax: number; shipping: number;
