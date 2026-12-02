@@ -1,7 +1,9 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import Script from 'next/script';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { GTM_ID, pushPurchaseOnce } from '@/lib/tracking';
 
 /**
  * Google Analytics 4 and Google Ads tags. Off until the IDs are set in Vercel:
@@ -16,6 +18,61 @@ const LABEL = process.env.NEXT_PUBLIC_GOOGLE_ADS_PURCHASE_LABEL;
 export const trackingOn = !!(GA4 || ADS);
 
 declare global { interface Window { gtag?: (...args: unknown[]) => void; dataLayer?: unknown[] } }
+
+/**
+ * Google Tag Manager, loaded on every page from the root layout (Google's
+ * official snippet: it also sends the gtm.start / gtm.js event the container
+ * needs to fire "All Pages" tags). Plus a gtag() helper on the same dataLayer.
+ */
+export function GoogleTagManager() {
+  if (!GTM_ID) return null;
+  return (
+    <>
+      <Script id="gtm" strategy="afterInteractive">{`
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        window.gtag = window.gtag || gtag;
+        gtag('js', new Date());
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+        var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+        j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer','${GTM_ID}');
+      `}</Script>
+      <RouteChangeTracker />
+    </>
+  );
+}
+
+/** For browsers without JavaScript (Google's <noscript> part of the snippet), first thing in <body>. */
+export function GoogleTagManagerNoScript() {
+  if (!GTM_ID) return null;
+  return (
+    <noscript>
+      <iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} title="gtm" />
+    </noscript>
+  );
+}
+
+/**
+ * The site changes pages without reloading (Next.js), so Tag Manager's normal
+ * page-view only sees the first page. Every later page change pushes
+ * "virtual_page_view" (use a Custom Event trigger on it in Tag Manager; GA4's
+ * enhanced measurement also counts these changes by itself).
+ */
+function RouteChangeTracker() {
+  const pathname = usePathname();
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }   // the first page view comes from gtm.js
+    (window.dataLayer = window.dataLayer || []).push({
+      event: 'virtual_page_view',
+      page_path: pathname + window.location.search,
+      page_location: window.location.href,
+      page_title: document.title,
+    });
+  }, [pathname]);
+  return null;
+}
 
 export function Analytics() {
   if (!trackingOn) return null;
@@ -35,11 +92,21 @@ export function Analytics() {
   );
 }
 
-/** Paid order: GA4 "purchase" + Google Ads conversion, once per order. */
+/**
+ * Paid order: the Tag Manager "purchase" event (dataLayer, once per order), and
+ * the direct GA4 / Google Ads tags if those IDs are set in Vercel.
+ */
 export function PurchaseEvent({ id, total, tax, shipping, items }: {
   id: string; total: number; tax: number; shipping: number;
-  items: Array<{ slug: string; name: string; price: number; qty: number; category: string }>;
+  items: Array<{ slug: string; sku: string; size: string; name: string; price: number; qty: number; category: string }>;
 }) {
+  useEffect(() => {
+    let store: Storage | null = null;
+    try { store = window.localStorage; } catch { /* blocked */ }
+    pushPurchaseOnce({ id, total, tax, shipping, items: items.map(i => ({ sku: i.sku, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })) },
+      (window.dataLayer = window.dataLayer || []), store);
+  }, [id, total, tax, shipping, items]);
+
   useEffect(() => {
     if (!trackingOn) return;
     const key = `dj-conv-${id}`;

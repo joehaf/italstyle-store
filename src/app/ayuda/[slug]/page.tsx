@@ -77,9 +77,7 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
     `Puedes pedir acceso, rectificación, cancelación u oposición al uso de tus datos, y su portabilidad. Escríbenos por WhatsApp (${phone}) o visítanos en tienda; te respondemos en el plazo que establece la ley.`,
     '## Tu navegador',
     'El carrito y tus favoritos se guardan solo en tu navegador.',
-    process.env.NEXT_PUBLIC_GA4_ID || process.env.NEXT_PUBLIC_GOOGLE_ADS_ID
-      ? 'Usamos Google Analytics y Google Ads, que colocan cookies para medir las visitas y el resultado de nuestros anuncios (por ejemplo, si una visita desde un anuncio terminó en compra). No vendemos tus datos. Puedes bloquear o borrar estas cookies desde tu navegador.'
-      : 'No usamos cookies de publicidad.',
+    'Usamos Google Tag Manager, Google Analytics y Google Ads, que colocan cookies para medir las visitas y el resultado de nuestros anuncios (por ejemplo, si una visita desde un anuncio terminó en compra). No vendemos tus datos. Puedes bloquear o borrar estas cookies desde tu navegador.',
     '## Cambios',
     'Podemos actualizar esta política; la versión vigente siempre estará en esta página.',
   ] },

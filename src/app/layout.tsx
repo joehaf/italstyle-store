@@ -2,7 +2,7 @@ import '@fontsource-variable/inter';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Analytics } from '@/components/Analytics';
+import { Analytics, GoogleTagManager, GoogleTagManagerNoScript } from '@/components/Analytics';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { CartDrawer } from '@/components/CartDrawer';
 import { Footer } from '@/components/Footer';
@@ -54,6 +54,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="es">
       <body>
+        <GoogleTagManagerNoScript />
+        <GoogleTagManager />
         <Providers>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Saltar al contenido</a>
           <AnnouncementBar />
