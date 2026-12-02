@@ -136,10 +136,10 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const variants = (variantsBy.get(p.id) ?? []).slice()
       .sort((a, b) => (a.size_sort ?? 99_999) - (b.size_sort ?? 99_999) || a.size.localeCompare(b.size));
     let images = (imagesBy.get(p.id) ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-    if (!images.length) {
-      const m = manualImages(p.style_code, colorLabel(p.color));
-      if (m) images = m.images.map((url, position) => ({ product_id: p.id, url, position, alt_es: m.alt }));
-    }
+    // Hand-added photos/texts (config/manual-images.ts): fill gaps, or replace a wrong import.
+    const manual = manualImages(p.style_code, colorLabel(p.color));
+    const replace = !!manual?.replace;
+    if (manual && (replace || !images.length)) images = manual.images.map((url, position) => ({ product_id: p.id, url, position, alt_es: manual.alt }));
     const prices = variants.map(v => Number(v.price)).filter(n => Number.isFinite(n) && n > 0);
     const regular = prices.length ? Math.min(...prices) : 0;
     const price = regular > 0 ? salePrice(regular, p) : 0;
@@ -172,7 +172,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
     built.push({
       slug: p.slug,
-      name: p.name_es?.trim() || manualImages(p.style_code, colorLabel(p.color))?.name || displayName(p.category, p.color),
+      name: (replace && manual?.name) || p.name_es?.trim() || manual?.name || displayName(p.category, p.color),
       price,
       compareAt: price < regular ? regular : null,
       salePct: percentOff(regular, price),
@@ -190,10 +190,10 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       featured: !!p.featured,
       units: variants.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
       images: images.map(i => ({ url: i.url, alt: i.alt_es ?? '' })),
-      description: p.description_es,
-      composition: p.composition,
+      description: replace ? manual?.description ?? null : p.description_es ?? manual?.description ?? null,
+      composition: replace ? manual?.composition ?? null : p.composition ?? manual?.composition ?? null,
       care: p.care,
-      fit: p.fit,
+      fit: replace ? null : p.fit,
       collectionSlug: null,
       collectionTitle: null,
       suitRole: null,

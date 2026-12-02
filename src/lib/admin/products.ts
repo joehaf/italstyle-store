@@ -75,10 +75,11 @@ export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleC
     const prices = vs.map(v => Number(v.price)).filter(n => Number.isFinite(n) && n > 0);
     const regular = prices.length ? Math.min(...prices) : 0;
     const label = colorLabel(p.color);
+    const manual = manualImages(p.style_code, label);
     rows.push({
       id: p.id, slug: p.slug, style: p.style_code, color: p.color, colorLabel: label, category: p.category,
-      name: p.name_es?.trim() || manualImages(p.style_code, label)?.name || displayName(p.category, p.color), status: p.status,
-      image: img.get(p.id)?.url ?? manualImages(p.style_code, label)?.images[0] ?? null,
+      name: (manual?.replace && manual.name) || p.name_es?.trim() || manual?.name || displayName(p.category, p.color), status: p.status,
+      image: (manual?.replace ? manual.images[0] : null) ?? img.get(p.id)?.url ?? manual?.images[0] ?? null,
       stock: vs.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
       sizes: perSize(vs),
       regular, price: regular > 0 ? salePrice(regular, p) : 0,

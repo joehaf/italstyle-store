@@ -218,3 +218,18 @@ test('hand-added photos and name for CPER05-1620 navy and sand, whatever InterFu
   assert.equal(by('navy').name, 'Bermuda de lino con cordón azul marino');
   assert.equal(by('sand').colorLabel, 'Arena');
 });
+
+test('a wrong import is replaced: CPER05-1620 white gets its own photos, name, description and composition', () => {
+  const c = buildCatalog({
+    preview: false,
+    products: [{ id: 'w', style_code: 'CPER05-1620', color: 'Bianco', category: 'Short', slug: 'w', name_es: 'Bermuda con pinzas blanca', description_es: 'Texto de otra bermuda', composition: '100% algodón', care: null, fit: 'Regular fit', status: 'draft', featured: false }],
+    variants: [{ product_id: 'w', size: '48', size_sort: 1, price: 59.99, stock_online: 1, stock_by_bodega: {}, ifx_created_at: null }],
+    images: [{ product_id: 'w', url: 'https://cdn.shopify.com/Bermuda-con-pinces-avion.jpg', position: 0, alt_es: null }],
+  }, 'supabase');
+  const p = c.products[0];
+  assert.equal(p.name, 'Bermuda de lino con cordón blanca');
+  assert.deepEqual(p.images.map(i => i.url), ['/products/cper05-1620-blanco/1.jpg', '/products/cper05-1620-blanco/2.jpg', '/products/cper05-1620-blanco/3.jpg']);
+  assert.match(p.description!, /lino y algodón/);
+  assert.equal(p.composition, '55% lino, 45% algodón');
+  assert.equal(p.fit, null);
+});
