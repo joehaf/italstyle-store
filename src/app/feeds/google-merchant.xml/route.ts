@@ -61,7 +61,7 @@ export async function GET() {
         tag('identifier_exists', 'no'),
         tag('condition', 'new'),
         tag('color', p.colorLabel),
-        tag('size', s.size),
+        tag('size', s.size || 'Única'),   // a few items have no size in InterFuerza
         tag('gender', 'male'),
         tag('age_group', 'adult'),
         tag('google_product_category', GOOGLE_CATEGORY[p.category] ?? 'Apparel & Accessories > Clothing'),

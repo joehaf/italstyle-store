@@ -50,6 +50,9 @@ export const GOOGLE_CATEGORY: Record<string, string> = {
   Suspenders: 'Apparel & Accessories > Clothing Accessories > Suspenders',
   Sunglasses: 'Apparel & Accessories > Clothing Accessories > Sunglasses', Eyewear: 'Apparel & Accessories > Clothing Accessories > Sunglasses',
   Socks: 'Apparel & Accessories > Clothing > Underwear & Socks > Socks', Underwear: 'Apparel & Accessories > Clothing > Underwear & Socks',
+  Pochette: 'Apparel & Accessories > Clothing Accessories', Scarf: 'Apparel & Accessories > Clothing Accessories', Hat: 'Apparel & Accessories > Clothing Accessories',
+  Bag: 'Apparel & Accessories > Handbags, Wallets & Cases', 'Clutch Bag': 'Apparel & Accessories > Handbags, Wallets & Cases', Wallet: 'Apparel & Accessories > Handbags, Wallets & Cases',
+  Bracelet: 'Apparel & Accessories > Jewelry', Cufflinks: 'Apparel & Accessories > Jewelry',
 };
 
 /** Opening hours for Google (must match STORE.store.hours). */
