@@ -14,12 +14,40 @@ export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID?.trim() || 'GTM-PQBPGQK3';
 export const ADS_PURCHASE_SEND_TO = process.env.NEXT_PUBLIC_GOOGLE_ADS_SEND_TO?.trim() || 'AW-18607926575/mQq4CIajtcMdEK_a-ahF';
 
 /** The Google Ads conversion call for a paid order (gtag('event', 'conversion', …) arguments). */
-export function adsConversionArgs(o: Pick<TrackedOrder, 'id' | 'total'>) {
-  return ['event', 'conversion', { send_to: ADS_PURCHASE_SEND_TO, value: o.total, currency: 'USD', transaction_id: o.id }] as const;
+export function adsConversionArgs(o: Pick<TrackedOrder, 'transactionId' | 'total'>) {
+  return ['event', 'conversion', { send_to: ADS_PURCHASE_SEND_TO, value: o.total, currency: 'USD', transaction_id: o.transactionId }] as const;
+}
+
+/** Email as Google wants it for Enhanced Conversions: trimmed, lowercase. */
+export function normalizeEmail(raw: string | null | undefined): string | null {
+  const e = (raw ?? '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
+}
+
+/** Phone in E.164: Panamá numbers (7–8 digits, or with 507) → +507…; other "+…" numbers kept. */
+export function normalizePhone(raw: string | null | undefined): string | null {
+  const s = (raw ?? '').trim();
+  const d = s.replace(/\D/g, '');
+  if (!d) return null;
+  if (d.length === 7 || d.length === 8) return `+507${d}`;
+  if (d.startsWith('507') && (d.length === 10 || d.length === 11)) return `+${d}`;
+  if (s.startsWith('+') && d.length >= 8 && d.length <= 15) return `+${d}`;
+  return null;
+}
+
+/** gtag('set', 'user_data', …) payload for Enhanced Conversions, or null when there's nothing usable. */
+export function enhancedUserData(email?: string | null, phone?: string | null) {
+  const e = normalizeEmail(email), p = normalizePhone(phone);
+  if (!e && !p) return null;
+  return { ...(e ? { email: e } : {}), ...(p ? { phone_number: p } : {}) };
 }
 
 export interface TrackedOrder {
-  id: string; total: number; tax: number; shipping: number;
+  /** Internal order id: only used so each order is sent once. */
+  id: string;
+  /** The order number customers and staff see (DJ-1001): the transaction_id everywhere. */
+  transactionId: string;
+  total: number; tax: number; shipping: number;
   items: Array<{ sku: string; name: string; price: number; qty: number; size?: string; category?: string }>;
 }
 
@@ -28,7 +56,7 @@ export function purchaseEvent(o: TrackedOrder) {
   return {
     event: 'purchase',
     ecommerce: {
-      transaction_id: o.id,
+      transaction_id: o.transactionId,
       value: o.total,
       tax: o.tax,
       shipping: o.shipping,

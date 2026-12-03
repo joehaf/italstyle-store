@@ -86,6 +86,8 @@ export interface Catalog {
   settingsMissing?: boolean;
   /** Old product addresses of merged codes → the product they're shown under. */
   redirects?: Record<string, string>;
+  /** Products that exist but aren't listed (no photo): their page answers with "Agotado", never a 404. */
+  unlisted?: FullProduct[];
   /** Hand edits from /admin/secciones: per section, product slugs added / removed. */
   overrides?: Record<string, { add: string[]; remove: string[] }>;
 }

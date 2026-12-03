@@ -58,3 +58,40 @@ export const OPENING_HOURS = [
   { days: ['Saturday'], opens: '10:00', closes: '21:00' },
   { days: ['Sunday'], opens: '11:00', closes: '19:00' },
 ];
+
+// ─── Shipping and returns, as structured data (product pages, feed, store) ───
+// From /ayuda/envios and /ayuda/cambios-y-devoluciones. No delivery times:
+// we don't publish any.
+
+/** Home delivery in Ciudad de Panamá: $5, free from $150 (before ITBMS). */
+export function shippingCost(priceBeforeTax: number): number {
+  const free = STORE.freeShippingFrom;
+  return free != null && priceBeforeTax >= free ? 0 : STORE.shippingFee ?? 0;
+}
+
+export function shippingDetailsJsonLd(priceBeforeTax: number) {
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PA' },
+    shippingRate: { '@type': 'MonetaryAmount', value: shippingCost(priceBeforeTax).toFixed(2), currency: 'USD' },
+  };
+}
+
+/** Not exchangeable for hygiene reasons. */
+const NO_RETURNS = new Set(['Swimwear', 'Swimsuit', 'Underwear', 'Socks']);
+
+/** Free exchange of size/colour within 15 days, in store or at home; no cash refunds (defects aside). */
+export function returnPolicyJsonLd(category?: string) {
+  if (category && NO_RETURNS.has(category)) {
+    return { '@type': 'MerchantReturnPolicy', applicableCountry: 'PA', returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' };
+  }
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'PA',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: STORE.exchangeDays,
+    returnFees: 'https://schema.org/FreeReturn',
+    returnMethod: 'https://schema.org/ReturnInStore',
+    refundType: 'https://schema.org/ExchangeRefund',
+  };
+}

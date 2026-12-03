@@ -37,7 +37,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   return (
     <section className="gutter mx-auto flex max-w-[760px] flex-col gap-8 pb-20 pt-12 md:px-10">
       {paid && <ClearCart />}
-      {paid && <PurchaseEvent id={order.id} total={order.total} tax={order.tax ?? 0} shipping={order.shipping}
+      {paid && <PurchaseEvent id={order.id} orderNumber={label} total={order.total} tax={order.tax ?? 0} shipping={order.shipping}
+        email={order.email} phone={order.phone}
         items={order.items.map(i => ({ slug: i.slug, sku: i.styleCode, size: i.size, name: i.name, price: i.price, qty: i.qty, category: i.category }))} />}
       <div className="flex flex-col gap-3">
         <span className="eyebrow">Pedido {label}</span>

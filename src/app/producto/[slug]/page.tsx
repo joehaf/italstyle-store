@@ -9,6 +9,7 @@ import { ProductCard } from '@/components/ProductCard';
 import { SuitParts } from '@/components/SuitParts';
 import { STORE, money, withItbms } from '@/config/store';
 import { JsonLd, siteUrl } from '@/components/JsonLd';
+import { returnPolicyJsonLd, shippingDetailsJsonLd } from '@/config/seo';
 import { completeTheLook, getCatalog, getProduct, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
@@ -47,7 +48,8 @@ export default async function ProductPage({ params }: Props) {
 
   // Price with ITBMS included, the same as the Google Merchant feed (/feed/google.xml).
   const site = siteUrl();
-  const jsonLd = !catalog.preview && {
+  // No photo (unlisted page): no product data, Google requires an image.
+  const jsonLd = !catalog.preview && p.images.length > 0 && {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.styleCode, mpn: p.styleCode, color: p.colorLabel,
     brand: { '@type': 'Brand', name: STORE.brand }, category: p.collectionTitle ?? undefined,
     image: p.images.map(i => sized(i.url, 1200)), description: p.description ?? undefined, url: `${site}/producto/${p.slug}`,
@@ -56,6 +58,8 @@ export default async function ProductPage({ params }: Props) {
       itemCondition: 'https://schema.org/NewCondition',
       availability: `https://schema.org/${p.inStock ? 'InStock' : 'OutOfStock'}`,
       seller: { '@type': 'Organization', name: `${STORE.brand} Panamá` },
+      shippingDetails: shippingDetailsJsonLd(p.price),
+      hasMerchantReturnPolicy: returnPolicyJsonLd(p.category),
     },
   };
 

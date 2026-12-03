@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalog, collectionView, searchProducts, type CatalogRows } from '../src/lib/catalog';
+import { buildCatalog, collectionView, getProduct, searchProducts, type CatalogRows } from '../src/lib/catalog';
 import { displayName, colorLabel } from '../src/lib/naming';
 
 test('Spanish display names agree in gender and number', () => {
@@ -232,4 +232,21 @@ test('a wrong import is replaced: CPER05-1620 white gets its own photos, name, d
   assert.match(p.description!, /lino y algodón/);
   assert.equal(p.composition, '55% lino, 45% algodón');
   assert.equal(p.fit, null);
+});
+
+test('a product that exists without a photo has a page (Agotado), never a list entry; hidden stays 404', () => {
+  const p = (id: string, status: string) => ({ id, style_code: 'XUOG80-3622', color: 'Blu', category: 'Blazer', slug: id, name_es: null, description_es: null, composition: null, care: null, fit: null, status, featured: false });
+  const c = buildCatalog({
+    preview: false,
+    products: [p('nophoto', 'draft'), p('hidden', 'hidden')],
+    variants: ['nophoto', 'hidden'].map(id => ({ product_id: id, size: '50', size_sort: 1, price: 174.99, stock_online: 2, stock_by_bodega: {}, ifx_created_at: null })),
+    images: [{ product_id: 'hidden', url: 'https://x/h.jpg', position: 0, alt_es: null }],
+  }, 'supabase');
+  assert.deepEqual(c.products.map(x => x.slug), [], 'not listed anywhere');
+  const page = getProduct(c, 'nophoto')!;
+  assert.ok(page, 'page answers');
+  assert.equal(page.inStock, false);
+  assert.ok(page.sizes.every(s => !s.inStock), 'nothing can be bought from it');
+  assert.equal(page.collectionSlug, 'blazers');
+  assert.equal(getProduct(c, 'hidden'), null, 'hidden stays 404');
 });

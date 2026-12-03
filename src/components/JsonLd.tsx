@@ -1,4 +1,4 @@
-import { OPENING_HOURS } from '@/config/seo';
+import { OPENING_HOURS, returnPolicyJsonLd } from '@/config/seo';
 import { STORE } from '@/config/store';
 
 /** Structured data for Google (schema.org), rendered as a JSON-LD script. */
@@ -29,6 +29,7 @@ export function storeJsonLd(site: string) {
     hasMap: STORE.store.mapsUrl || undefined,
     openingHoursSpecification: OPENING_HOURS.map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: h.days, opens: h.opens, closes: h.closes })),
     sameAs: [STORE.social.instagram, STORE.social.facebook, STORE.social.tiktok].filter(Boolean),
+    hasMerchantReturnPolicy: returnPolicyJsonLd(),
   };
 }
 

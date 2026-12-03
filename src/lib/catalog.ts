@@ -131,6 +131,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
   const storeBodega = fold(STORE.store.bodega);
 
   const built: FullProduct[] = [];
+  const unlisted: FullProduct[] = [];
   const aliasPages: Array<{ slug: string; style: string; color: string }> = [];
   for (const p of rows.products) {
     const variants = (variantsBy.get(p.id) ?? []).slice()
@@ -146,8 +147,11 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
 
     // Shown automatically once it has a photo, unless hidden in /admin/productos.
     // Preview (store not yet public) also shows products without a photo.
-    const visible = p.status !== 'hidden' && (rows.preview || images.length > 0);
-    if (!visible || price <= 0 || variants.length === 0) continue;
+    // A product that exists but has no photo isn't listed anywhere, yet its page
+    // still answers (200, "Agotado") instead of a 404, for links Google already knows.
+    // Hidden, never-priced or never-synced products stay 404.
+    if (p.status === 'hidden' || price <= 0 || variants.length === 0) continue;
+    const unlistedPage = !rows.preview && images.length === 0;
     // Merged into another style code (STYLE_ALIASES): the merged product is shown instead.
     const shownAs = STYLE_ALIASES[p.style_code.trim().toUpperCase()];
     if (shownAs) { aliasPages.push({ slug: p.slug, style: shownAs, color: p.color }); continue; }
@@ -170,7 +174,8 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const sizes = [...bySize.values()];
     for (const s of sizes) s.refs.sort((a, b) => rank(a.ref) - rank(b.ref));
     const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
-    built.push({
+    if (unlistedPage) for (const s of sizes) s.inStock = false;   // nothing can be bought from it
+    (unlistedPage ? unlisted : built).push({
       slug: p.slug,
       name: (replace && manual?.name) || p.name_es?.trim() || manual?.name || displayName(p.category, p.color),
       price,
@@ -252,7 +257,12 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const s = overrides[o.section] ??= { add: [], remove: [] };
     s[o.mode === 'add' ? 'add' : 'remove'].push(o.product_slug);
   }
-  return { products: built, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing, redirects, overrides };
+  for (const p of unlisted) {
+    const coll = primaryCollection(p);
+    p.collectionSlug = coll?.slug ?? null;
+    p.collectionTitle = coll?.title ?? null;
+  }
+  return { products: built, unlisted, preview: rows.preview, source, rawProducts: rows.products.length, settingsMissing: !!rows.settingsMissing, redirects, overrides };
 }
 
 // ─── Suits & collections ────────────────────────────────────────────────────
@@ -441,8 +451,9 @@ export function activeCollections(c: Catalog) {
   return COLLECTIONS.filter(k => items.some(p => inCollection(k, p)));
 }
 
+/** A product page: listed products first, then existing products that aren't listed (no photo: shown as Agotado). */
 export function getProduct(c: Catalog, slug: string): FullProduct | null {
-  return c.products.find(p => p.slug === slug) ?? null;
+  return c.products.find(p => p.slug === slug) ?? c.unlisted?.find(p => p.slug === slug) ?? null;
 }
 
 /** Spread picks across categories so a carousel isn't 8 shirts. */

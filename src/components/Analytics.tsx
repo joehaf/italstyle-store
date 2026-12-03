@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { useEffect, useRef } from 'react';
-import { GTM_ID, adsConversionArgs, pushPurchaseOnce } from '@/lib/tracking';
+import { GTM_ID, adsConversionArgs, enhancedUserData, pushPurchaseOnce } from '@/lib/tracking';
 
 /**
  * Google Analytics 4 (always on: page views, enhanced measurement and the
@@ -96,16 +96,18 @@ export function Analytics() {
  * Paid order: the Tag Manager "purchase" event (dataLayer, once per order), and
  * the direct GA4 / Google Ads tags if those IDs are set in Vercel.
  */
-export function PurchaseEvent({ id, total, tax, shipping, items }: {
-  id: string; total: number; tax: number; shipping: number;
+export function PurchaseEvent({ id, orderNumber, total, tax, shipping, items, email, phone }: {
+  id: string; orderNumber: string; total: number; tax: number; shipping: number;
   items: Array<{ slug: string; sku: string; size: string; name: string; price: number; qty: number; category: string }>;
+  /** Checkout email/phone, for Enhanced Conversions (normalized before sending). */
+  email?: string; phone?: string;
 }) {
   useEffect(() => {
     let store: Storage | null = null;
     try { store = window.localStorage; } catch { /* blocked */ }
-    pushPurchaseOnce({ id, total, tax, shipping, items: items.map(i => ({ sku: i.sku, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })) },
+    pushPurchaseOnce({ id, transactionId: orderNumber, total, tax, shipping, items: items.map(i => ({ sku: i.sku, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })) },
       (window.dataLayer = window.dataLayer || []), store);
-  }, [id, total, tax, shipping, items]);
+  }, [id, orderNumber, total, tax, shipping, items]);
 
   // Google Ads "Purchase" conversion through the Google tag (GTM-PQBPGQK3), once per order.
   useEffect(() => {
@@ -114,11 +116,14 @@ export function PurchaseEvent({ id, total, tax, shipping, items }: {
     let tries = 0;
     const send = () => {
       if (!window.gtag) { if (tries++ < 40) setTimeout(send, 250); return; }   // the tag loads after the page
-      window.gtag(...adsConversionArgs({ id, total }));
+      // Enhanced Conversions: the customer's email/phone (Google hashes them) before the conversion.
+      const userData = enhancedUserData(email, phone);
+      if (userData) window.gtag('set', 'user_data', userData);
+      window.gtag(...adsConversionArgs({ transactionId: orderNumber, total }));
       try { localStorage.setItem(key, '1'); } catch { /* ignore */ }
     };
     send();
-  }, [id, total]);
+  }, [id, orderNumber, total, email, phone]);
 
   useEffect(() => {
     if (!trackingOn) return;
@@ -128,13 +133,13 @@ export function PurchaseEvent({ id, total, tax, shipping, items }: {
     const send = () => {
       if (!window.gtag) { if (tries++ < 20) setTimeout(send, 300); return; }
       if (GA4) window.gtag('event', 'purchase', {
-        transaction_id: id, value: total, tax, shipping, currency: 'USD',
+        transaction_id: orderNumber, value: total, tax, shipping, currency: 'USD',
         items: items.map(i => ({ item_id: i.slug, item_name: i.name, price: i.price, quantity: i.qty, item_category: i.category })),
       });
-      if (ADS && LABEL) window.gtag('event', 'conversion', { send_to: `${ADS}/${LABEL}`, value: total, currency: 'USD', transaction_id: id });
+      if (ADS && LABEL) window.gtag('event', 'conversion', { send_to: `${ADS}/${LABEL}`, value: total, currency: 'USD', transaction_id: orderNumber });
       try { localStorage.setItem(key, '1'); } catch { /* ignore */ }
     };
     send();
-  }, [id, total, tax, shipping, items]);
+  }, [id, orderNumber, total, tax, shipping, items]);
   return null;
 }
