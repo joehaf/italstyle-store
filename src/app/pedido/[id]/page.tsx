@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PurchaseEvent } from '@/components/Analytics';
 import { ClearCart } from '@/components/ClearCart';
-import { SHIRT_PROMO } from '@/config/promos';
 import { money, storeAddress, whatsappUrl } from '@/config/store';
 import { confirmPayment, getOrder, markFailed } from '@/lib/orders';
 import { orderLabel } from '@/lib/payments/paguelofacil';
@@ -63,7 +62,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           ))}
         </ul>
         <div className="flex flex-col gap-1.5 border-t border-line pt-3">
-          {order.discount > 0 && <div className="flex justify-between font-semibold text-sale"><span>Promoción {SHIRT_PROMO.label}</span><span>−{money(order.discount)}</span></div>}
+          {order.discount > 0 && <div className="flex justify-between font-semibold text-sale"><span>Promociones</span><span>−{money(order.discount)}</span></div>}
           {!!order.code_discount && <div className="flex justify-between font-semibold text-sale"><span>Código {order.promo_code}</span><span>−{money(order.code_discount)}</span></div>}
           {!!order.tax && <div className="flex justify-between text-muted"><span>ITBMS (7%)</span><span>{money(order.tax)}</span></div>}
           <div className="flex justify-between text-muted"><span>Envío</span><span>{order.shipping ? money(order.shipping) : 'Gratis'}</span></div>

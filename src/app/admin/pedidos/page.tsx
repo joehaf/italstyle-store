@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { SHIRT_PROMO } from '@/config/promos';
 import { money } from '@/config/store';
 import { requireAdmin } from '@/lib/admin/auth';
 import { ordersDb, type Order } from '@/lib/orders';
@@ -91,7 +90,7 @@ export default async function OrdersAdmin({ searchParams }: Props) {
                     ))}
                   </div>
                 ))}
-                {o.discount > 0 && <div className="flex justify-between text-sale"><span>Promoción {SHIRT_PROMO.label}</span><span>−{money(o.discount)}</span></div>}
+                {o.discount > 0 && <div className="flex justify-between text-sale"><span>Promociones</span><span>−{money(o.discount)}</span></div>}
                 {!!Number(o.code_discount ?? 0) && <div className="flex justify-between text-sale"><span>Código {o.promo_code}</span><span>−{money(Number(o.code_discount))}</span></div>}
                 {!!Number(o.tax ?? 0) && <div className="flex justify-between text-muted"><span>ITBMS (7%)</span><span>{money(Number(o.tax))}</span></div>}
                 <div className="flex justify-between text-muted"><span>Envío</span><span>{o.shipping ? money(o.shipping) : 'Gratis'}</span></div>

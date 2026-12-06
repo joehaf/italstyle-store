@@ -38,7 +38,7 @@ function Part({ part }: { part: SuitPart }) {
   const inStock = part.sizes.some(s => s.inStock);
   const add = () => {
     if (!size) { setNudge(true); return; }
-    addToCart({ slug: part.slug, name: part.name, size, price: part.price, styleCode: part.styleCode, image: part.image, refs: part.sizes.find(s => s.size === size)?.refs });
+    addToCart({ slug: part.slug, name: part.name, size, price: part.price, styleCode: part.styleCode, image: part.image, refs: part.sizes.find(s => s.size === size)?.refs, onSale: !!part.onSale });
     setCartOpen(true);
   };
   return (

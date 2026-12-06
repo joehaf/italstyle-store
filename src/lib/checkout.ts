@@ -3,7 +3,7 @@
  * tests. Prices, stock and the 3 x $119 discount come from the catalog,
  * never from what the browser sends.
  */
-import { applyShirtPromo } from '@/config/promos';
+import { applyBogo, applyShirtPromo } from '@/config/promos';
 import { STORE, itbmsOf } from '@/config/store';
 import type { Catalog } from './catalog-types';
 import { allocate, type Pick } from './allocate';
@@ -24,7 +24,10 @@ export interface Coupon { code: string; percent: number; maxDiscount: number | n
 export interface PricedCart {
   items: OrderItem[];
   subtotal: number;
+  /** 3 x $119.99 shirts promo. */
   discount: number;
+  /** 2nd item 50% off (full-price items only). */
+  bogoDiscount: number;
   /** Promo code applied (after the 3 x $119.99 promo, before ITBMS). */
   code: string | null;
   codeDiscount: number;
@@ -67,11 +70,14 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
   if (!items.length && !errors.length) errors.push('Tu carrito está vacío.');
   const subtotal = r2(items.reduce((s, i) => s + i.price * i.qty, 0));
   const { discount } = applyShirtPromo(items);
+  // 2nd item 50%: only items at full price (the catalog says which are on sale).
+  const onSale = (slug: string) => !!catalog.products.find(x => x.slug === slug)?.compareAt;
+  const { discount: bogoDiscount } = applyBogo(items.map(i => ({ category: i.category, price: i.price, qty: i.qty, onSale: onSale(i.slug) })));
   // Promo code: % of what's left after the shirts promo, capped, optionally not on sale items.
   let codeDiscount = 0;
   let codeError: string | null = null;
   if (coupon && items.length) {
-    const base = r2(subtotal - discount);
+    const base = r2(subtotal - discount - bogoDiscount);
     if (coupon.minSubtotal != null && base < coupon.minSubtotal) {
       codeError = `El código ${coupon.code} es para compras desde $${coupon.minSubtotal.toFixed(2)} (antes de ITBMS).`;
     } else {
@@ -84,7 +90,7 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
       if (codeDiscount <= 0) codeError = `El código ${coupon.code} no aplica a artículos en oferta.`;
     }
   }
-  const afterDiscount = r2(subtotal - discount - codeDiscount);
+  const afterDiscount = r2(subtotal - discount - bogoDiscount - codeDiscount);
   const ship = shippingFor(afterDiscount, delivery);
   if (ship == null) {
     errors.push(`El envío a domicilio está disponible en compras desde $${STORE.freeShippingFrom}. Elige retiro en tienda o escríbenos por WhatsApp.`);
@@ -94,7 +100,7 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
   const total = r2(afterDiscount + tax + shipping);
   if (items.length && total < 1) errors.push('El monto mínimo para pagar con tarjeta es $1.00.');
   const code = coupon && codeDiscount > 0 ? coupon.code : null;
-  return { items, subtotal, discount, code, codeDiscount: code ? codeDiscount : 0, codeError, shipping, tax, total, errors };
+  return { items, subtotal, discount, bogoDiscount, code, codeDiscount: code ? codeDiscount : 0, codeError, shipping, tax, total, errors };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

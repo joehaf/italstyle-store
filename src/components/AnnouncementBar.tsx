@@ -1,4 +1,4 @@
-import { SHIRT_PROMO } from '@/config/promos';
+import { BOGO_PROMO, SHIRT_PROMO, bogoOn } from '@/config/promos';
 import { STORE, freeShippingText } from '@/config/store';
 
 /**
@@ -10,11 +10,12 @@ import { STORE, freeShippingText } from '@/config/store';
 export function AnnouncementBar() {
   const ship = freeShippingText();
   const promo = SHIRT_PROMO.active ? SHIRT_PROMO.banner : null;
-  const messages = [promo, STORE.season, ship, 'Cambio de talla gratis', 'Pedidos por WhatsApp', `Visítanos en ${STORE.store.name}`].filter(Boolean) as string[];
+  const bogo = bogoOn() ? BOGO_PROMO.banner : null;
+  const messages = [bogo, promo, STORE.season, ship, 'Cambio de talla gratis', 'Pedidos por WhatsApp', `Visítanos en ${STORE.store.name}`].filter(Boolean) as string[];
   return (
     <>
       <div className="ann-static flex h-9 items-center justify-center bg-black px-4 text-center text-[11px] font-medium uppercase tracking-[0.16em] text-white">
-        {[promo, ship, 'Cambio de talla gratis'].filter(Boolean).join(' · ')}
+        {[bogo, promo, ship].filter(Boolean).join(' · ')}
       </div>
       <div className="ann-marquee hidden h-9 items-center overflow-hidden bg-black text-white" aria-label="Avisos">
         <div className="marquee text-[11px] font-medium uppercase tracking-[0.16em]">

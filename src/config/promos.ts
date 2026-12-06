@@ -21,7 +21,7 @@ export const promoFor = (category?: string | null) =>
 export const collectionPromo = (slug: string) =>
   SHIRT_PROMO.active && slug === SHIRT_PROMO.collection ? SHIRT_PROMO : null;
 
-export interface PromoLine { category?: string | null; price: number; qty: number }
+export interface PromoLine { category?: string | null; price: number; qty: number; /** already discounted (sale price) */ onSale?: boolean }
 export interface PromoResult {
   units: number;          // shirts in the cart
   sets: number;           // full groups of 3
@@ -55,4 +55,57 @@ export function applyShirtPromo(lines: PromoLine[]): PromoResult {
       : `Añade ${need} ${word} más y llévate las ${P.qty} por ${promoMoney(P.price)}`;
   }
   return { units: prices.length, sets, discount: round2(discount), hint };
+}
+
+// ─── 2nd item 50% off ───────────────────────────────────────────────────────
+
+/**
+ * "Compra 1 y llévate el 2.º al 50%": for every 2 items at full price, the
+ * cheaper one is 50% off. Items are paired from the most expensive down
+ * (1st with 2nd, 3rd with 4th…). Not for items already discounted: on sale,
+ * or in a 3 x $119.99 shirt set. Optional dates (Panamá, YYYY-MM-DD, both
+ * included) switch it on and off by themselves; `active: false` turns it off.
+ */
+export const BOGO_PROMO = {
+  active: true,
+  id: 'bogo-50',               // change it to show the welcome pop-up again to everyone
+  percent: 50,
+  label: '2.º artículo al 50%',
+  banner: 'Compra 1 y llévate el 2.º al 50%',
+  detail: 'En artículos a precio regular, el de menor precio va al 50%. No aplica a artículos en oferta ni a camisas de la promoción 3 x $119.99.',
+  startsOn: null as string | null,
+  endsOn: null as string | null,
+};
+
+export function bogoOn(now = Date.now()): boolean {
+  const P = BOGO_PROMO;
+  if (!P.active) return false;
+  if (P.startsOn && now < Date.parse(`${P.startsOn}T00:00:00-05:00`)) return false;
+  if (P.endsOn && now > Date.parse(`${P.endsOn}T23:59:59-05:00`)) return false;
+  return true;
+}
+
+export interface BogoResult { pairs: number; discount: number; hint: string | null }
+
+export function applyBogo(lines: PromoLine[], now = Date.now()): BogoResult {
+  if (!bogoOn(now)) return { pairs: 0, discount: 0, hint: null };
+  // Shirts used in 3 x $119.99 sets are already discounted: the most expensive
+  // shirts go into the sets (same as applyShirtPromo), so those leave the pool.
+  let inSets = applyShirtPromo(lines).sets * SHIRT_PROMO.qty;
+  const units = lines
+    .flatMap(l => Array.from({ length: Math.max(0, l.qty) }, () => ({ price: l.price, shirt: !!promoFor(l.category), onSale: !!l.onSale })))
+    .sort((a, b) => b.price - a.price);
+  const eligible: number[] = [];
+  for (const u of units) {
+    if (u.shirt && inSets > 0) { inSets--; continue; }
+    if (!u.onSale) eligible.push(u.price);
+  }
+  const pairs = Math.floor(eligible.length / 2);
+  let discount = 0;
+  // in cents, so half a cent rounds up exactly (half of $79.99 = $40.00)
+  for (let i = 0; i < pairs; i++) discount += Math.round(Math.round(eligible[i * 2 + 1] * 100) * BOGO_PROMO.percent / 100) / 100;
+  const hint = eligible.length % 2 === 1
+    ? `Añade otro artículo a precio regular y el de menor precio va al ${BOGO_PROMO.percent}% · ${BOGO_PROMO.label}`
+    : null;
+  return { pairs, discount: round2(discount), hint };
 }

@@ -44,7 +44,7 @@ export async function insertOrder(c: CustomerInput, cart: PricedCart, env: PfCon
   const row: Record<string, unknown> = {
     customer_name: c.name, email: c.email, phone: c.phone, delivery: c.delivery,
     address: c.delivery === 'shipping' ? c.address ?? null : null, notes: c.notes ?? null,
-    items: cart.items, subtotal: cart.subtotal, discount: cart.discount, shipping: cart.shipping, tax: cart.tax, total: cart.total,
+    items: cart.items, subtotal: cart.subtotal, discount: Math.round((cart.discount + cart.bogoDiscount) * 100) / 100, shipping: cart.shipping, tax: cart.tax, total: cart.total,
     promo_code: cart.code, code_discount: cart.codeDiscount,
     pf_env: env,
   };

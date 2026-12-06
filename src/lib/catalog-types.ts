@@ -31,6 +31,7 @@ export interface SuitPart {
   role: SuitRole;
   styleCode: string;
   sizes: SizeOption[];
+  onSale?: boolean;
 }
 
 export interface CardProduct {

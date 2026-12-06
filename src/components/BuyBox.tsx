@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { CardProduct } from '@/lib/catalog-types';
-import { promoFor, promoMoney } from '@/config/promos';
+import { BOGO_PROMO, bogoOn, promoFor, promoMoney } from '@/config/promos';
 import { STORE, freeShippingText, money, whatsappUrl, withItbms } from '@/config/store';
 import { ExchangeIcon, PinIcon, TruckIcon, WhatsAppIcon } from './icons';
 import { FavButton } from './FavButton';
@@ -26,7 +26,7 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
 
   const add = () => {
     if (!size) { setNudge(true); return; }
-    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode, image: p.image, category: p.category, refs: p.sizes.find(s => s.size === size)?.refs });
+    addToCart({ slug: p.slug, name: p.name, size, price: p.price, styleCode: p.styleCode, image: p.image, category: p.category, refs: p.sizes.find(s => s.size === size)?.refs, onSale: !!p.compareAt });
     setCartOpen(true);
   };
   const waText = p.inStock
@@ -58,6 +58,9 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
           <Link href={`/coleccion/${promo.collection}`} className="self-start text-[13px] font-semibold text-sale">
             {promo.label} · Llévate {promo.qty} camisas por {promoMoney(promo.price)}
           </Link>
+        )}
+        {!p.compareAt && bogoOn() && (
+          <span className="text-[13px] font-semibold text-sale">{BOGO_PROMO.banner} · en artículos a precio regular</span>
         )}
       </div>
 

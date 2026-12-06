@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SHIRT_PROMO } from '@/config/promos';
+import { BOGO_PROMO, SHIRT_PROMO, bogoOn } from '@/config/promos';
 import { STORE, storeAddress, whatsappUrl } from '@/config/store';
 
 // Basic texts written for launch. Review with a Panamanian lawyer when possible
@@ -55,6 +55,7 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
     `Retiro en tienda sin costo en ${storeAddress()} Envío a domicilio solo dentro de ${STORE.shippingArea}: ${delivery}.`,
     '## Promociones',
     `Las promociones aplican mientras haya existencias y según sus condiciones. "${SHIRT_PROMO.banner}": cada grupo de ${SHIRT_PROMO.qty} camisas del carrito cuesta $${SHIRT_PROMO.price.toFixed(2)} más ITBMS; si las camisas tienen precios distintos, se agrupan las de mayor precio primero.`,
+    ...(bogoOn() ? [`"${BOGO_PROMO.banner}": por cada 2 artículos a precio regular, el de menor precio tiene ${BOGO_PROMO.percent}% de descuento; los artículos se emparejan del de mayor al de menor precio. No aplica a artículos en oferta ni a las camisas incluidas en la promoción ${SHIRT_PROMO.label}, y no se combina con otras promociones en el mismo artículo.`] : []),
     '## Cambios y devoluciones',
     'Consulta nuestra política de cambios y devoluciones en la sección de Ayuda.',
     '## Propiedad intelectual',

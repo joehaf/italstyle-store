@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { sized } from '@/lib/img';
 import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
-import { SHIRT_PROMO, applyShirtPromo } from '@/config/promos';
+import { BOGO_PROMO, SHIRT_PROMO, applyBogo, applyShirtPromo } from '@/config/promos';
 import { allocate, picksLabel } from '@/lib/allocate';
 import { itbmsOf, money, whatsappUrl } from '@/config/store';
 
@@ -19,9 +19,9 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
   const close = () => setCartOpen(false);
 
   // Lines saved before the cart stored a photo (or added before the product had one): look them up.
-  type Found = { image: string | null; category: string | null };
+  type Found = { image: string | null; category: string | null; onSale?: boolean };
   const [found, setFound] = useState<Record<string, Found>>({});
-  const missing = [...new Set(cart.filter(i => (!i.image || !i.category) && !(i.slug in found)).map(i => i.slug))].join(',');
+  const missing = [...new Set(cart.filter(i => (!i.image || !i.category || i.onSale === undefined) && !(i.slug in found)).map(i => i.slug))].join(',');
   useEffect(() => {
     if (!cartOpen || !missing) return;
     let live = true;
@@ -35,9 +35,10 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
 
   // 3 x $119 on shirts
   const promo = applyShirtPromo(cart.map(i => ({ category: i.category ?? found[i.slug]?.category, price: i.price, qty: i.qty })));
+  const bogo = applyBogo(cart.map(i => ({ category: i.category ?? found[i.slug]?.category, price: i.price, qty: i.qty, onSale: i.onSale ?? found[i.slug]?.onSale })));
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const tax = itbmsOf(subtotal - promo.discount);
-  const total = Math.round((subtotal - promo.discount + tax) * 100) / 100;
+  const tax = itbmsOf(subtotal - promo.discount - bogo.discount);
+  const total = Math.round((subtotal - promo.discount - bogo.discount + tax) * 100) / 100;
 
   const message = () => {
     // Merged products: name the code(s) the units come from (oldest stock first).
@@ -46,7 +47,10 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
       return picks.length ? picksLabel(picks) : i.styleCode;
     };
     const lines = cart.map(i => `• ${i.qty} × ${i.name} (Ref. ${ref(i)}), talla ${i.size}: ${money(i.price * i.qty)}`);
-    const promoLine = promo.discount > 0 ? [`Promoción ${SHIRT_PROMO.label} en camisas: −${money(promo.discount)}`] : [];
+    const promoLine = [
+      ...(promo.discount > 0 ? [`Promoción ${SHIRT_PROMO.label} en camisas: −${money(promo.discount)}`] : []),
+      ...(bogo.discount > 0 ? [`Promoción ${BOGO_PROMO.label}: −${money(bogo.discount)}`] : []),
+    ];
     return ['Hola, quiero hacer este pedido:', ...lines, ...promoLine, `ITBMS (7%): ${money(tax)}`, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');
   };
 
@@ -100,6 +104,9 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
               {promo.hint && (
                 <p className="m-0 bg-off px-3 py-2.5 text-[13px] font-semibold text-sale">{promo.hint}</p>
               )}
+              {bogo.hint && (
+                <p className="m-0 bg-off px-3 py-2.5 text-[13px] font-semibold text-sale">{bogo.hint}</p>
+              )}
               <div className="flex justify-between text-[13px] text-muted"><span>Subtotal</span><span>{money(subtotal)}</span></div>
               {promo.discount > 0 && (
                 <>
@@ -107,6 +114,11 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
                     <span>Promoción {SHIRT_PROMO.label}{promo.sets > 1 ? ` (×${promo.sets})` : ''}</span><span>−{money(promo.discount)}</span>
                   </div>
                 </>
+              )}
+              {bogo.discount > 0 && (
+                <div className="flex justify-between text-[13px] font-semibold text-sale">
+                  <span>Promoción {BOGO_PROMO.label}{bogo.pairs > 1 ? ` (×${bogo.pairs})` : ''}</span><span>−{money(bogo.discount)}</span>
+                </div>
               )}
               <div className="flex justify-between text-[13px] text-muted"><span>ITBMS (7%)</span><span>{money(tax)}</span></div>
               <div className="flex justify-between text-sm"><span>Total</span><span>{money(total)}</span></div>

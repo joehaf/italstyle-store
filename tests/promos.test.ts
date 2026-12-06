@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyShirtPromo, collectionPromo, promoFor } from '../src/config/promos';
+import { BOGO_PROMO, applyBogo, applyShirtPromo, bogoOn, collectionPromo, promoFor } from '../src/config/promos';
 import { itbmsOf } from '../src/config/store';
 
 const shirt = (price: number, qty = 1) => ({ category: 'Shirt', price, qty });
@@ -32,4 +32,39 @@ test('ITBMS is 7% on top, rounded to cents', () => {
   assert.equal(itbmsOf(119.99), 8.4);
   assert.equal(itbmsOf(54.99), 3.85);
   assert.equal(itbmsOf(0), 0);
+});
+
+const item = (price: number, qty = 1, onSale = false) => ({ category: 'Trousers', price, qty, onSale });
+
+test('2nd item at 50%: the cheaper of each pair of full-price items', () => {
+  assert.deepEqual(applyBogo([item(100)]), { pairs: 0, discount: 0, hint: 'Añade otro artículo a precio regular y el de menor precio va al 50% · 2.º artículo al 50%' });
+  assert.deepEqual(applyBogo([item(100), item(60)]), { pairs: 1, discount: 30, hint: null });
+  assert.deepEqual(applyBogo([item(79.99, 2)]), { pairs: 1, discount: 40, hint: null }, 'rounded to cents');
+  // 4 items: pairs are made most expensive first (200+150, 100+50): 75 + 25 off
+  assert.equal(applyBogo([item(50), item(200), item(100), item(150)]).discount, 100);
+  const three = applyBogo([item(200), item(100), item(80)]);
+  assert.equal(three.discount, 50, 'the third item is not discounted');
+  assert.ok(three.hint);
+});
+
+test('2nd item at 50%: sale items and shirts in 3 x $119.99 sets never count', () => {
+  assert.deepEqual(applyBogo([item(100), item(60, 1, true)]).pairs, 0, 'one full-price + one sale item: no discount');
+  assert.equal(applyBogo([item(100, 2, true)]).discount, 0);
+  assert.equal(applyBogo([item(100), item(60, 1, true), item(80)]).discount, 40, 'sale item skipped, the two full-price ones pair');
+  assert.equal(applyBogo([shirt(59.99, 3), item(100)]).pairs, 0, '3 shirts are in the set');
+  assert.equal(applyBogo([shirt(59.99, 4), item(100)]).discount, 30, 'the 4th shirt pairs with the trousers');
+  assert.equal(applyBogo([shirt(59.99, 2)]).discount, 30, '2 shirts (no set) pair with each other');
+});
+
+test('2nd item at 50%: optional dates (Panamá time)', () => {
+  const P = BOGO_PROMO as { startsOn: string | null; endsOn: string | null };
+  const saved = [P.startsOn, P.endsOn];
+  try {
+    P.startsOn = '2026-12-10'; P.endsOn = '2026-12-31';
+    assert.equal(bogoOn(Date.parse('2026-12-10T04:59:00Z')), false, '11:59 pm on the 9th in Panamá');
+    assert.equal(bogoOn(Date.parse('2026-12-10T05:00:00Z')), true);
+    assert.equal(bogoOn(Date.parse('2027-01-01T04:59:00Z')), true, 'last day included');
+    assert.equal(bogoOn(Date.parse('2027-01-01T05:00:00Z')), false);
+    assert.equal(applyBogo([item(100), item(60)], Date.parse('2027-02-01T12:00:00Z')).discount, 0);
+  } finally { [P.startsOn, P.endsOn] = saved; }
 });

@@ -222,7 +222,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       m.suitRole = suitKey(m.styleCode, m.colorLabel, m.category)!.role;
       // Only the OTHER pieces: a jacket suggests trousers and waistcoats, never another jacket.
       m.suit = members.filter(o => o !== m && suitKey(o.styleCode, o.colorLabel, o.category)!.role !== m.suitRole).map(o => ({
-        slug: o.slug, name: o.name, price: o.price, image: o.image, styleCode: o.styleCode, sizes: o.sizes,
+        slug: o.slug, name: o.name, price: o.price, image: o.image, styleCode: o.styleCode, sizes: o.sizes, onSale: !!o.compareAt,
         role: suitKey(o.styleCode, o.colorLabel, o.category)!.role,
       })).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
     }

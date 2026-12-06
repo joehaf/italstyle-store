@@ -8,8 +8,9 @@ import { CartDrawer } from '@/components/CartDrawer';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
+import { PromoPopup } from '@/components/PromoPopup';
 import { Providers } from '@/components/providers';
-import { collectionPromo } from '@/config/promos';
+import { bogoOn, collectionPromo } from '@/config/promos';
 import { HOME_SEO } from '@/config/seo';
 import { STORE } from '@/config/store';
 import { activeCollections, collectionView, getCatalog } from '@/lib/catalog';
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <CartDrawer cardPayments={cardPaymentsReady()} />
           <main id="main">{children}</main>
           <Footer />
+          <PromoPopup active={bogoOn()} />
         </Providers>
         <Analytics />
       </body>
