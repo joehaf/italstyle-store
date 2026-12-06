@@ -15,7 +15,10 @@ export function AnnouncementBar() {
   return (
     <>
       <div className="ann-static flex h-9 items-center justify-center bg-black px-4 text-center text-[11px] font-medium uppercase tracking-[0.16em] text-white">
-        {[bogo, promo, ship].filter(Boolean).join(' · ')}
+        {/* phones: only the first message fits on one line */}
+        {(() => { const all = [bogo, promo, ship].filter(Boolean) as string[]; return all.map((m, i) => (
+          <span key={m} className={i ? 'hidden md:inline' : undefined}>{i ? ` · ${m}` : m}</span>
+        )); })()}
       </div>
       <div className="ann-marquee hidden h-9 items-center overflow-hidden bg-black text-white" aria-label="Avisos">
         <div className="marquee text-[11px] font-medium uppercase tracking-[0.16em]">
