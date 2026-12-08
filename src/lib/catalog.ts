@@ -451,7 +451,9 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
   const v = baseCollectionView(c, slug);
   if (!v) return null;
   const pool = listable(c);
-  return { ...v, products: applyOverrides(c, slug, v.products, pool as typeof v.products) };
+  const products = applyOverrides(c, slug, v.products, pool as typeof v.products);
+  // Hand edits shift places: line suit pairs up on grid rows again (only with what's left).
+  return { ...v, products: slug === 'nuevos' ? keepSetsTogether(products, products) : products };
 }
 
 function baseCollectionView(c: Catalog, slug: string): CollectionView | null {

@@ -263,6 +263,10 @@ test('Nuevos ingresos: newest first, a modular jacket with its trousers on one r
   assert.deepEqual(view.products.map(p => p.slug), ['polo', 'shoes', 'jacket', 'pants', 'tee'],
     'the trousers come with the jacket, and the pair starts a row (shoes moved up one place)');
   assert.equal(view.keepOrder, true);
+
+  // A product hand-added to the section goes first; the pair still starts a row.
+  const edited = buildCatalog({ ...rows, overrides: [{ section: 'nuevos', product_slug: 'blazer', mode: 'add' }] }, 'supabase');
+  assert.deepEqual(collectionView(edited, 'nuevos')!.products.map(p => p.slug), ['blazer', 'polo', 'shoes', 'tee', 'jacket', 'pants']);
 });
 
 test('categories: new arrivals mixed in every other place; featured stay on top', () => {
