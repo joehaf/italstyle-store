@@ -13,7 +13,7 @@ import { useStore } from './providers';
 export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; href: string } | null }) {
   const params = useSearchParams();
   const { addToCart, setCartOpen } = useStore();
-  const promo = promoFor(p.category);
+  const promo = promoFor(p.category, p.styleCode);
   const pre = params.get('talla');
   const only = p.sizes.length === 1 && p.sizes[0].inStock ? p.sizes[0].size : null;
   const [size, setSize] = useState<string | null>(p.sizes.find(s => s.size === pre && s.inStock)?.size ?? only);
@@ -54,11 +54,15 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
           </span>
         ) : <span className="text-lg">{money(p.price)}</span>}
         <span className="text-[11px] text-muted">Precio + ITBMS (7%) · {money(withItbms(p.price))} con ITBMS</span>
-        {promo && (
+        {promo && (promo.collection ? (
           <Link href={`/coleccion/${promo.collection}`} className="self-start text-[13px] font-semibold text-sale">
-            {promo.label} · Llévate {promo.qty} camisas por {promoMoney(promo.price)}
+            {promo.label} · Llévate {promo.qty} {promo.unit[1]} por {promoMoney(promo.price)}
           </Link>
-        )}
+        ) : (
+          <span className="text-[13px] font-semibold text-sale">
+            {promo.label} · Llévate {promo.qty} {promo.unit[1]} por {promoMoney(promo.price)}{promo.styles ? ' · combina los colores' : ''}
+          </span>
+        ))}
         {!p.compareAt && bogoOn() && (
           <span className="text-[13px] font-semibold text-sale">{BOGO_PROMO.banner} · en artículos a precio regular</span>
         )}

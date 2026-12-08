@@ -5,11 +5,10 @@ name: Sync InterFuerza inventory
 
 on:
   schedule:
-    - cron: '0 11 * * *'                 # 6:00 AM Panama: full sync
-    - cron: '0 12 * * *'                 # 7:00 AM Panama: retry, only if the 6:00 run failed
-    - cron: '0 15,18,21,0 * * *'         # 10 AM, 1 PM, 4 PM, 7 PM Panama: stock + price refresh
-    # Fixie Tricycle = 500 requests + 100 MB a month. Measured: ~1 request and
-    # ~0.33 MB per sync, so 5 syncs a day ≈ 150 requests + 50 MB a month.
+    - cron: '17 11 */3 * *'              # 6:17 AM Panama every 3 days (1st, 4th, 7th…): full sync
+    - cron: '17 12 */3 * *'              # 7:17 AM the same days: retry, only if the 6:17 run failed
+    # Fixie Tricycle = 500 requests + 100 MB a month. Every 3 days ≈ 10 syncs
+    # ≈ 5 MB a month. Need fresher stock? Actions → this workflow → Run workflow.
   workflow_dispatch:                     # "Run workflow" button = Run now
     inputs:
       kind:
@@ -49,14 +48,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           ALLOWED_BODEGAS: ${{ vars.ALLOWED_BODEGAS }}
-          KIND: ${{ github.event.inputs.kind || (github.event.schedule == '0 11 * * *' && 'full') || (github.event.schedule == '0 12 * * *' && 'retry') || 'stock' }}
+          KIND: ${{ github.event.inputs.kind || (github.event.schedule == '17 11 */3 * *' && 'full') || (github.event.schedule == '17 12 */3 * *' && 'retry') || 'stock' }}
           DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
         run: npx tsx scripts/sync-inventory.ts "$KIND" $DRY_RUN
-      # After the daily full sync: new products get Dan John photos, Spanish
+      # After each scheduled full sync: new products get Dan John photos, Spanish
       # names and descriptions automatically (only empty fields are filled), so
       # they show on the website without anyone pressing a button.
       - name: Photos and texts for new products
-        if: ${{ github.event.inputs.dry_run != 'true' && (github.event.inputs.kind == 'full' || github.event.schedule == '0 11 * * *') }}
+        if: ${{ github.event.inputs.dry_run != 'true' && (github.event.inputs.kind == 'full' || github.event.schedule == '17 11 */3 * *') }}
         env:
           INTERFUERZA_TOKEN: ${{ secrets.INTERFUERZA_TOKEN }}
           FIXIE_URL: ${{ secrets.FIXIE_URL }}

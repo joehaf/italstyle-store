@@ -346,9 +346,11 @@ Panama is UTC-5 all year, with no daylight saving. Cron runs in UTC.
 
 | Job | Panama time | Cron (UTC) |
 |---|---|---|
-| Full sync | 6:00 AM daily | `0 11 * * *` |
-| Retry (only if 6:00 failed) | 7:00 AM | `0 12 * * *` |
-| Stock + price refresh | 10 AM, 1 PM, 4 PM, 7 PM | `0 15,18,21,0 * * *` |
+| Full sync | 6:17 AM every 3 days (1st, 4th, 7th… of the month) | `17 11 */3 * *` |
+| Retry (only if 6:17 failed) | 7:17 AM the same days | `17 12 */3 * *` |
+
+Every 3 days keeps Fixie well inside its free plan (about 10 syncs, ~5 MB a
+month). For fresher stock, run it by hand (Actions → Run workflow).
 
 GitHub can start scheduled runs 5 to 15 minutes late, which is fine here. Only
 one sync runs at a time (`concurrency: ifx-sync`). A full sync takes about

@@ -3,7 +3,7 @@
  * tests. Prices, stock and the 3 x $119 discount come from the catalog,
  * never from what the browser sends.
  */
-import { applyBogo, applyShirtPromo } from '@/config/promos';
+import { applyBogo, applyBundles } from '@/config/promos';
 import { STORE, itbmsOf } from '@/config/store';
 import type { Catalog } from './catalog-types';
 import { allocate, type Pick } from './allocate';
@@ -24,8 +24,10 @@ export interface Coupon { code: string; percent: number; maxDiscount: number | n
 export interface PricedCart {
   items: OrderItem[];
   subtotal: number;
-  /** 3 x $119.99 shirts promo. */
+  /** Bundle promotions (3 x $119.99 shirts, 2 x $99 chinos…), all together. */
   discount: number;
+  /** The same, one line per promotion, for the order summary. */
+  promos: Array<{ label: string; discount: number }>;
   /** 2nd item 50% off (full-price items only). */
   bogoDiscount: number;
   /** Promo code applied (after the 3 x $119.99 promo, before ITBMS). */
@@ -69,10 +71,12 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
   }
   if (!items.length && !errors.length) errors.push('Tu carrito está vacío.');
   const subtotal = r2(items.reduce((s, i) => s + i.price * i.qty, 0));
-  const { discount } = applyShirtPromo(items);
+  const bundles = applyBundles(items);
+  const { discount } = bundles;
+  const promos = bundles.results.filter(r => r.discount > 0).map(r => ({ label: r.promo.label, discount: r.discount }));
   // 2nd item 50%: only items at full price (the catalog says which are on sale).
   const onSale = (slug: string) => !!catalog.products.find(x => x.slug === slug)?.compareAt;
-  const { discount: bogoDiscount } = applyBogo(items.map(i => ({ category: i.category, price: i.price, qty: i.qty, onSale: onSale(i.slug) })));
+  const { discount: bogoDiscount } = applyBogo(items.map(i => ({ category: i.category, styleCode: i.styleCode, price: i.price, qty: i.qty, onSale: onSale(i.slug) })));
   // Promo code: % of what's left after the shirts promo, capped, optionally not on sale items.
   let codeDiscount = 0;
   let codeError: string | null = null;
@@ -100,7 +104,7 @@ export function priceCart(catalog: Catalog, lines: CheckoutLine[], delivery: Del
   const total = r2(afterDiscount + tax + shipping);
   if (items.length && total < 1) errors.push('El monto mínimo para pagar con tarjeta es $1.00.');
   const code = coupon && codeDiscount > 0 ? coupon.code : null;
-  return { items, subtotal, discount, bogoDiscount, code, codeDiscount: code ? codeDiscount : 0, codeError, shipping, tax, total, errors };
+  return { items, subtotal, discount, promos, bogoDiscount, code, codeDiscount: code ? codeDiscount : 0, codeError, shipping, tax, total, errors };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

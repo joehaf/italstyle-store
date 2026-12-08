@@ -1,12 +1,33 @@
 /**
- * "3 x $119.99" on shirts: every 3 shirts in the cart cost $119.99 together (+ ITBMS).
- * Shirts are grouped from the most expensive down, so the customer always
- * gets the biggest saving; a group is only discounted when it costs more
- * than the promo price. Set `active: false` to switch it off everywhere.
+ * "N x $X" bundles: every N matching items in the cart cost $X together (+ ITBMS).
+ * Items are grouped from the most expensive down, so the customer always gets
+ * the biggest saving; a group is only discounted when it costs more than the
+ * bundle price. A bundle matches by category (all shirts) or by style code
+ * (one model, any colour). Set `active: false` to switch one off everywhere.
  */
 import { money } from './store';
 
-export const SHIRT_PROMO = {
+export interface BundlePromo {
+  id: string;
+  active: boolean;
+  /** InterFuerza categories that count (e.g. every Shirt)… */
+  categories?: string[];
+  /** …or specific style codes, any colour. */
+  styles?: string[];
+  /** Collection whose menu link and page show the label. */
+  collection?: string;
+  qty: number;
+  price: number;
+  label: string;
+  banner: string;
+  /** singular, plural, article: "camisa", "camisas", "las" */
+  unit: [string, string, string];
+  /** One or two sentences for the welcome pop-up. */
+  detail?: string;
+}
+
+export const SHIRT_PROMO: BundlePromo = {
+  id: '3x119-camisas',
   active: true,
   collection: 'camisas',
   categories: ['Shirt'],
@@ -14,17 +35,53 @@ export const SHIRT_PROMO = {
   price: 119.99,
   label: '3 x $119.99',
   banner: '3 camisas por $119.99',
+  unit: ['camisa', 'camisas', 'las'],
 };
 
-export const promoFor = (category?: string | null) =>
-  SHIRT_PROMO.active && !!category && SHIRT_PROMO.categories.includes(category) ? SHIRT_PROMO : null;
-export const collectionPromo = (slug: string) =>
-  SHIRT_PROMO.active && slug === SHIRT_PROMO.collection ? SHIRT_PROMO : null;
+export const TROUSER_PROMO: BundlePromo = {
+  id: '2x99-chinos',
+  active: true,
+  styles: ['CPEP01-2600'],
+  qty: 2,
+  price: 99,
+  label: '2 x $99',
+  banner: '2 pantalones chinos por $99',
+  unit: ['pantalón chino', 'pantalones chinos', 'los'],
+  detail: 'Nuestro pantalón chino de algodón en 10 colores. Combina los que quieras: 2 por $99 + ITBMS.',
+};
 
-export interface PromoLine { category?: string | null; price: number; qty: number; /** already discounted (sale price) */ onSale?: boolean }
+/** Style-specific bundles first, so they win over a category bundle. */
+export const BUNDLE_PROMOS: BundlePromo[] = [TROUSER_PROMO, SHIRT_PROMO];
+
+/**
+ * The pop-up shown once per browser when someone enters the site (OK to close).
+ * null = no pop-up. A new id shows it again to everyone.
+ */
+export const WELCOME_POPUP: { id: string; title: string; text: string } | null = TROUSER_PROMO.active
+  ? { id: TROUSER_PROMO.id, title: TROUSER_PROMO.banner, text: TROUSER_PROMO.detail ?? '' }
+  : null;
+
+const matches = (P: BundlePromo, category?: string | null, styleCode?: string | null) =>
+  P.active && (
+    (!!styleCode && !!P.styles?.includes(styleCode.toUpperCase())) ||
+    (!!category && !!P.categories?.includes(category)));
+
+export const promoFor = (category?: string | null, styleCode?: string | null) =>
+  BUNDLE_PROMOS.find(P => matches(P, category, styleCode)) ?? null;
+export const collectionPromo = (slug: string) =>
+  BUNDLE_PROMOS.find(P => P.active && P.collection === slug) ?? null;
+
+export interface PromoLine {
+  category?: string | null;
+  styleCode?: string | null;
+  price: number;
+  qty: number;
+  /** already discounted (sale price) */
+  onSale?: boolean;
+}
 export interface PromoResult {
-  units: number;          // shirts in the cart
-  sets: number;           // full groups of 3
+  units: number;          // matching items in the cart
+  sets: number;           // full groups
   discount: number;       // money off, ≥ 0
   hint: string | null;    // nudge towards the next full group
 }
@@ -33,11 +90,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /** $119 rather than $119.00 for round prices. */
 export const promoMoney = (n: number) => (Number.isInteger(n) ? `$${n}` : money(n));
 
-export function applyShirtPromo(lines: PromoLine[]): PromoResult {
-  const P = SHIRT_PROMO;
-  const prices = lines.filter(l => promoFor(l.category))
-    .flatMap(l => Array<number>(Math.max(0, l.qty)).fill(l.price))
-    .sort((a, b) => b - a);
+/** Prices of the units that count for P (each line counts for the first bundle it matches), most expensive first. */
+const unitsFor = (lines: PromoLine[], P: BundlePromo) => lines
+  .filter(l => promoFor(l.category, l.styleCode) === P)
+  .flatMap(l => Array<number>(Math.max(0, l.qty)).fill(l.price))
+  .sort((a, b) => b - a);
+
+export function applyPromo(lines: PromoLine[], P: BundlePromo): PromoResult {
+  const prices = unitsFor(lines, P);
   const sets = Math.floor(prices.length / P.qty);
   let discount = 0;
   for (let s = 0; s < sets; s++) {
@@ -49,12 +109,22 @@ export function applyShirtPromo(lines: PromoLine[]): PromoResult {
   if (rest.length) {
     const need = P.qty - rest.length;
     const more = round2(P.price - rest.reduce((a, b) => a + b, 0));
-    const word = need === 1 ? 'camisa' : 'camisas';
+    const word = need === 1 ? P.unit[0] : P.unit[1];
     hint = more > 0
       ? `Añade ${need} ${word} más por solo ${money(more)} más · ${P.label}`
-      : `Añade ${need} ${word} más y llévate las ${P.qty} por ${promoMoney(P.price)}`;
+      : `Añade ${need} ${word} más y llévate ${P.unit[2]} ${P.qty} por ${promoMoney(P.price)}`;
   }
   return { units: prices.length, sets, discount: round2(discount), hint };
+}
+
+export const applyShirtPromo = (lines: PromoLine[]) => applyPromo(lines, SHIRT_PROMO);
+
+/** Every active bundle: total money off, and one result per bundle that has items in the cart. */
+export function applyBundles(lines: PromoLine[]) {
+  const results = BUNDLE_PROMOS.filter(P => P.active)
+    .map(promo => ({ promo, ...applyPromo(lines, promo) }))
+    .filter(r => r.units > 0);
+  return { discount: round2(results.reduce((s, r) => s + r.discount, 0)), results };
 }
 
 // ─── 2nd item 50% off ───────────────────────────────────────────────────────
@@ -67,7 +137,7 @@ export function applyShirtPromo(lines: PromoLine[]): PromoResult {
  * included) switch it on and off by themselves; `active: false` turns it off.
  */
 export const BOGO_PROMO = {
-  active: true,
+  active: false,               // switched off: replaced by 2 x $99 on chinos
   id: 'bogo-50',               // change it to show the welcome pop-up again to everyone
   percent: 50,
   label: '2.º artículo al 50%',
@@ -89,15 +159,16 @@ export interface BogoResult { pairs: number; discount: number; hint: string | nu
 
 export function applyBogo(lines: PromoLine[], now = Date.now()): BogoResult {
   if (!bogoOn(now)) return { pairs: 0, discount: 0, hint: null };
-  // Shirts used in 3 x $119.99 sets are already discounted: the most expensive
-  // shirts go into the sets (same as applyShirtPromo), so those leave the pool.
-  let inSets = applyShirtPromo(lines).sets * SHIRT_PROMO.qty;
+  // Items used in bundle sets (3 x $119.99…) are already discounted: the most
+  // expensive ones go into the sets (same as applyPromo), so those leave the pool.
+  const inSets = new Map(BUNDLE_PROMOS.map(P => [P, applyPromo(lines, P).sets * P.qty]));
   const units = lines
-    .flatMap(l => Array.from({ length: Math.max(0, l.qty) }, () => ({ price: l.price, shirt: !!promoFor(l.category), onSale: !!l.onSale })))
+    .flatMap(l => Array.from({ length: Math.max(0, l.qty) }, () => ({ price: l.price, bundle: promoFor(l.category, l.styleCode), onSale: !!l.onSale })))
     .sort((a, b) => b.price - a.price);
   const eligible: number[] = [];
   for (const u of units) {
-    if (u.shirt && inSets > 0) { inSets--; continue; }
+    const left = u.bundle ? inSets.get(u.bundle) ?? 0 : 0;
+    if (u.bundle && left > 0) { inSets.set(u.bundle, left - 1); continue; }
     if (!u.onSale) eligible.push(u.price);
   }
   const pairs = Math.floor(eligible.length / 2);

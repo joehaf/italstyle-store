@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { BOGO_PROMO, SHIRT_PROMO, bogoOn } from '@/config/promos';
+import { BOGO_PROMO, BUNDLE_PROMOS, bogoOn } from '@/config/promos';
 import { STORE, storeAddress, whatsappUrl } from '@/config/store';
 
 // Basic texts written for launch. Review with a Panamanian lawyer when possible
@@ -46,7 +46,7 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
     '## Precios e impuestos',
     `Los precios están en dólares estadounidenses (USD) y no incluyen el ITBMS (${tax}), que se suma en el carrito y en el pago. Los precios y promociones pueden cambiar sin previo aviso; se aplica el precio vigente al momento de tu compra.`,
     '## Disponibilidad',
-    'Nuestro inventario se comparte con la tienda física y se actualiza varias veces al día. Si un artículo que pagaste ya no está disponible, te contactamos para ofrecerte otra talla o color o el reembolso total.',
+    'Nuestro inventario se comparte con la tienda física y se actualiza periódicamente. Si un artículo que pagaste ya no está disponible, te contactamos para ofrecerte otra talla o color o el reembolso total.',
     '## Pago',
     'Aceptamos tarjetas de crédito y débito Visa y Mastercard a través de PagueloFácil, una pasarela de pago segura. Nosotros no vemos ni guardamos los datos de tu tarjeta. También puedes hacer tu pedido por WhatsApp.',
     '## Confirmación del pedido',
@@ -54,8 +54,9 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
     '## Entrega',
     `Retiro en tienda sin costo en ${storeAddress()} Envío a domicilio solo dentro de ${STORE.shippingArea}: ${delivery}.`,
     '## Promociones',
-    `Las promociones aplican mientras haya existencias y según sus condiciones. "${SHIRT_PROMO.banner}": cada grupo de ${SHIRT_PROMO.qty} camisas del carrito cuesta $${SHIRT_PROMO.price.toFixed(2)} más ITBMS; si las camisas tienen precios distintos, se agrupan las de mayor precio primero.`,
-    ...(bogoOn() ? [`"${BOGO_PROMO.banner}": por cada 2 artículos a precio regular, el de menor precio tiene ${BOGO_PROMO.percent}% de descuento; los artículos se emparejan del de mayor al de menor precio. No aplica a artículos en oferta ni a las camisas incluidas en la promoción ${SHIRT_PROMO.label}, y no se combina con otras promociones en el mismo artículo.`] : []),
+    'Las promociones aplican mientras haya existencias y según sus condiciones, y no se combinan entre sí en el mismo artículo.',
+    ...BUNDLE_PROMOS.filter(P => P.active).map(P => `"${P.banner}": cada grupo de ${P.qty} ${P.unit[1]}${P.styles ? ` (Ref. ${P.styles.join(', ')}, cualquier color)` : ''} del carrito cuesta $${P.price.toFixed(2)} más ITBMS; si ${P.unit[2]} ${P.unit[1]} tienen precios distintos, se agrupan ${P.unit[2]} de mayor precio primero.`),
+    ...(bogoOn() ? [`"${BOGO_PROMO.banner}": por cada 2 artículos a precio regular, el de menor precio tiene ${BOGO_PROMO.percent}% de descuento; los artículos se emparejan del de mayor al de menor precio. No aplica a artículos en oferta ni a los incluidos en otra promoción.`] : []),
     '## Cambios y devoluciones',
     'Consulta nuestra política de cambios y devoluciones en la sección de Ayuda.',
     '## Propiedad intelectual',

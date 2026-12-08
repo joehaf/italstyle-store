@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOGO_PROMO, applyBogo, applyShirtPromo, bogoOn, collectionPromo, promoFor } from '../src/config/promos';
+import { BOGO_PROMO, TROUSER_PROMO, applyBogo, applyBundles, applyShirtPromo, bogoOn, collectionPromo, promoFor } from '../src/config/promos';
 import { itbmsOf } from '../src/config/store';
 
 const shirt = (price: number, qty = 1) => ({ category: 'Shirt', price, qty });
@@ -35,8 +35,20 @@ test('ITBMS is 7% on top, rounded to cents', () => {
 });
 
 const item = (price: number, qty = 1, onSale = false) => ({ category: 'Trousers', price, qty, onSale });
+/** The 50% offer is switched off on the site; run its tests with it on. */
+const withBogo = (fn: () => void) => () => {
+  const P = BOGO_PROMO as { active: boolean };
+  const was = P.active;
+  P.active = true;
+  try { fn(); } finally { P.active = was; }
+};
 
-test('2nd item at 50%: the cheaper of each pair of full-price items', () => {
+test('2nd item at 50% is switched off', () => {
+  assert.equal(bogoOn(), false);
+  assert.deepEqual(applyBogo([item(100), item(60)]), { pairs: 0, discount: 0, hint: null });
+});
+
+test('2nd item at 50%: the cheaper of each pair of full-price items', withBogo(() => {
   assert.deepEqual(applyBogo([item(100)]), { pairs: 0, discount: 0, hint: 'Añade otro artículo a precio regular y el de menor precio va al 50% · 2.º artículo al 50%' });
   assert.deepEqual(applyBogo([item(100), item(60)]), { pairs: 1, discount: 30, hint: null });
   assert.deepEqual(applyBogo([item(79.99, 2)]), { pairs: 1, discount: 40, hint: null }, 'rounded to cents');
@@ -45,18 +57,18 @@ test('2nd item at 50%: the cheaper of each pair of full-price items', () => {
   const three = applyBogo([item(200), item(100), item(80)]);
   assert.equal(three.discount, 50, 'the third item is not discounted');
   assert.ok(three.hint);
-});
+}));
 
-test('2nd item at 50%: sale items and shirts in 3 x $119.99 sets never count', () => {
+test('2nd item at 50%: sale items and shirts in 3 x $119.99 sets never count', withBogo(() => {
   assert.deepEqual(applyBogo([item(100), item(60, 1, true)]).pairs, 0, 'one full-price + one sale item: no discount');
   assert.equal(applyBogo([item(100, 2, true)]).discount, 0);
   assert.equal(applyBogo([item(100), item(60, 1, true), item(80)]).discount, 40, 'sale item skipped, the two full-price ones pair');
   assert.equal(applyBogo([shirt(59.99, 3), item(100)]).pairs, 0, '3 shirts are in the set');
   assert.equal(applyBogo([shirt(59.99, 4), item(100)]).discount, 30, 'the 4th shirt pairs with the trousers');
   assert.equal(applyBogo([shirt(59.99, 2)]).discount, 30, '2 shirts (no set) pair with each other');
-});
+}));
 
-test('2nd item at 50%: optional dates (Panamá time)', () => {
+test('2nd item at 50%: optional dates (Panamá time)', withBogo(() => {
   const P = BOGO_PROMO as { startsOn: string | null; endsOn: string | null };
   const saved = [P.startsOn, P.endsOn];
   try {
@@ -67,4 +79,21 @@ test('2nd item at 50%: optional dates (Panamá time)', () => {
     assert.equal(bogoOn(Date.parse('2027-01-01T05:00:00Z')), false);
     assert.equal(applyBogo([item(100), item(60)], Date.parse('2027-02-01T12:00:00Z')).discount, 0);
   } finally { [P.startsOn, P.endsOn] = saved; }
+}));
+
+const chino = (price = 59.99, qty = 1) => ({ category: 'Trousers', styleCode: 'CPEP01-2600', price, qty });
+
+test('2 x $99 on the CPEP01-2600 chinos, any colour', () => {
+  assert.equal(promoFor('Trousers', 'CPEP01-2600'), TROUSER_PROMO);
+  assert.equal(promoFor('Trousers', 'XUTP02-5035'), null, 'other trousers are not in the promotion');
+  assert.equal(collectionPromo('pantalones'), null, 'one model only: no label on the whole Pantalones collection');
+  assert.deepEqual(applyBundles([chino()]).results.map(r => [r.discount, r.hint]), [[0, 'Añade 1 pantalón chino más por solo $39.01 más · 2 x $99']]);
+  const two = applyBundles([chino(), chino()]);
+  assert.equal(two.discount, 20.98);
+  assert.deepEqual(two.results.map(r => [r.promo.label, r.sets, r.hint]), [['2 x $99', 1, null]]);
+  assert.equal(applyBundles([chino(59.99, 3)]).discount, 20.98, 'the 3rd one is at full price');
+  // Both bundles at once: 3 shirts + 2 chinos
+  const both = applyBundles([chino(59.99, 2), shirt(59.99, 3), { category: 'Trousers', styleCode: 'XUTP02-5035', price: 89.99, qty: 1 }]);
+  assert.equal(both.discount, 80.96, '2 x $99 (20.98) + 3 x $119.99 (59.98)');
+  assert.deepEqual(both.results.map(r => r.promo.label), ['2 x $99', '3 x $119.99']);
 });

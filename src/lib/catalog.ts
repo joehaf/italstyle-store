@@ -374,6 +374,61 @@ export function suitOrder(list: FullProduct[]): FullProduct[] {
     .flat();
 }
 
+const inStockSizes = (p: FullProduct) => p.sizes.filter(s => s.inStock).length;
+/** "Destacados": featured first, then the most sizes in stock, then the most units. */
+const byStock = (a: FullProduct, b: FullProduct) =>
+  Number(b.featured) - Number(a.featured) || inStockSizes(b) - inStockSizes(a) || b.units - a.units;
+
+/**
+ * Default order of a category: best stocked first, with new arrivals mixed in
+ * every other place, so they aren't buried under the basics that always have
+ * more stock. Featured products stay on top.
+ */
+export function mixNew(list: FullProduct[]): FullProduct[] {
+  const sorted = list.slice().sort(byStock);
+  const fresh = sorted.filter(p => !p.featured && p.isNew);
+  const rest = sorted.filter(p => !p.featured && !p.isNew);
+  const out = sorted.filter(p => p.featured);
+  while (fresh.length || rest.length) {
+    if (rest.length) out.push(rest.shift()!);
+    if (fresh.length) out.push(fresh.shift()!);
+  }
+  return out;
+}
+
+/**
+ * Keep the pieces of a modular suit side by side (jacket → trousers → waistcoat)
+ * in a list sorted some other way, e.g. newest first. Matching pieces missing
+ * from the list are brought in from `pool`. A jacket + trousers pair starts on
+ * an even place, so it sits on one row of the 2- and 4-column grids.
+ */
+export function keepSetsTogether(list: FullProduct[], pool: FullProduct[]): FullProduct[] {
+  const keyOf = (p: FullProduct) => (p.suitRole ? suitKey(p.styleCode, p.colorLabel, p.category)?.key ?? null : null);
+  const sets = new Map<string, FullProduct[]>();
+  for (const p of [...list, ...pool]) {
+    const k = keyOf(p);
+    if (!k) continue;
+    const g = sets.get(k) ?? sets.set(k, []).get(k)!;
+    if (!g.some(x => x.slug === p.slug)) g.push(p);
+  }
+  const used = new Set<string>();
+  const out: FullProduct[] = [];
+  const queue = list.slice();
+  while (queue.length) {
+    const p = queue.shift()!;
+    if (used.has(p.slug)) continue;
+    const k = keyOf(p);
+    const set = (k ? sets.get(k)! : [p]).filter(x => !used.has(x.slug))
+      .sort((a, b) => ROLE_ORDER.indexOf(a.suitRole ?? 'jacket') - ROLE_ORDER.indexOf(b.suitRole ?? 'jacket'));
+    if (set.length === 2 && out.length % 2 === 1) {
+      const i = queue.findIndex(q => !used.has(q.slug) && !keyOf(q));
+      if (i >= 0) { const [single] = queue.splice(i, 1); out.push(single); used.add(single.slug); }
+    }
+    for (const x of set) { out.push(x); used.add(x.slug); }
+  }
+  return out;
+}
+
 export const GROUP_TITLES: Record<string, string> = { ropa: 'Ropa', accesorios: 'Accesorios' };
 
 /**
@@ -401,7 +456,7 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
 
 function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
   const items = listable(c);
-  if (slug === 'todo') return { slug, title: 'Todo', crumb: null, products: items, categories: [] };
+  if (slug === 'todo') return { slug, title: 'Todo', crumb: null, products: mixNew(items), categories: [], keepOrder: true };
   if (slug === CEREMONIA.slug) {
     // Curated: tuxedos → shirt → bow ties → braces (src/config/ceremonia.ts)
     const products: FullProduct[] = [];
@@ -418,12 +473,14 @@ function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
     return { slug, title: 'Rebajas', crumb: null, products: onSale, categories: [] };
   }
   if (slug === 'nuevos') {
+    // Newest first, with the jacket and trousers of a modular suit side by side.
     const fresh = items.filter(p => p.isNew).sort(newest);
-    return { slug, title: 'Nuevos ingresos', crumb: null, products: fresh.length ? fresh : items.slice().sort(newest).slice(0, 48), categories: [] };
+    const list = fresh.length ? fresh : items.slice().sort(newest).slice(0, 48);
+    return { slug, title: 'Nuevos ingresos', crumb: null, products: keepSetsTogether(list, items), categories: [], keepOrder: true };
   }
   if (slug === 'ropa' || slug === 'accesorios') {
     const defs = COLLECTIONS.filter(k => k.group === slug);
-    return { slug, title: GROUP_TITLES[slug], crumb: null, products: items.filter(p => defs.some(d => inCollection(d, p))), categories: [] };
+    return { slug, title: GROUP_TITLES[slug], crumb: null, products: mixNew(items.filter(p => defs.some(d => inCollection(d, p)))), categories: [], keepOrder: true };
   }
   const def = COLLECTIONS.find(k => k.slug === slug);
   if (!def) return null;
@@ -434,7 +491,7 @@ function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
     const chips = SUIT_CHIPS.filter(([k]) => products.some(p => p.chip === k));
     return { slug, title: def.title, crumb: { label: 'Ropa', href: '/coleccion/ropa' }, products, categories: chips.length > 1 ? chips : [], keepOrder: true };
   }
-  const products = items.filter(p => inCollection(def, p));
+  const products = mixNew(items.filter(p => inCollection(def, p)));
   const present = def.categories.filter(cat => products.some(p => p.category === cat));
   return {
     slug,
@@ -442,6 +499,7 @@ function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
     crumb: { label: GROUP_TITLES[def.group], href: `/coleccion/${def.group}` },
     products,
     categories: present.length > 1 ? present.map(cat => [cat, CATEGORY_PLURAL_ES[cat] ?? cat]) : [],
+    keepOrder: true,
   };
 }
 

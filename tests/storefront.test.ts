@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalog, collectionView, getProduct, searchProducts, type CatalogRows } from '../src/lib/catalog';
+import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, searchProducts, type CatalogRows } from '../src/lib/catalog';
+import type { FullProduct } from '../src/lib/catalog-types';
 import { displayName, colorLabel } from '../src/lib/naming';
 
 test('Spanish display names agree in gender and number', () => {
@@ -249,4 +250,25 @@ test('a product that exists without a photo has a page (Agotado), never a list e
   assert.ok(page.sizes.every(s => !s.inStock), 'nothing can be bought from it');
   assert.equal(page.collectionSlug, 'blazers');
   assert.equal(getProduct(c, 'hidden'), null, 'hidden stays 404');
+});
+
+test('Nuevos ingresos: newest first, a modular jacket with its trousers on one row', () => {
+  const rows = suitRows();
+  rows.products = rows.products.filter(p => p.id !== 'vest');
+  rows.variants = rows.variants.filter(v => v.product_id !== 'vest');
+  const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const created: Record<string, number> = { polo: 1, jacket: 2, shoes: 3, tee: 4 };   // the trousers are older
+  for (const v of rows.variants) v.ifx_created_at = created[v.product_id] ? daysAgo(created[v.product_id]) : '2024-01-01T00:00:00Z';
+  const view = collectionView(buildCatalog(rows, 'supabase'), 'nuevos')!;
+  assert.deepEqual(view.products.map(p => p.slug), ['polo', 'shoes', 'jacket', 'pants', 'tee'],
+    'the trousers come with the jacket, and the pair starts a row (shoes moved up one place)');
+  assert.equal(view.keepOrder, true);
+});
+
+test('categories: new arrivals mixed in every other place; featured stay on top', () => {
+  const p = (slug: string, units: number, isNew = false, featured = false) =>
+    ({ slug, units, isNew, featured, sizes: [{ size: '50', inStock: true }], suitRole: null }) as unknown as FullProduct;
+  const list = [p('basic-1', 90), p('basic-2', 80), p('basic-3', 70), p('new-1', 3, true), p('new-2', 2, true), p('star', 1, false, true)];
+  assert.deepEqual(mixNew(list).map(x => x.slug), ['star', 'basic-1', 'new-1', 'basic-2', 'new-2', 'basic-3']);
+  assert.deepEqual(keepSetsTogether(list, list).map(x => x.slug), list.map(x => x.slug), 'no suits: order unchanged');
 });

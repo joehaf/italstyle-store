@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { BOGO_PROMO, SHIRT_PROMO } from '@/config/promos';
+import { BOGO_PROMO } from '@/config/promos';
 import { sized } from '@/lib/img';
 import { money } from '@/config/store';
 import type { PricedCart } from '@/lib/checkout';
@@ -134,7 +134,7 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
         </div>
         <div className="flex flex-col gap-2 border-t border-line pt-4 text-[13px]">
           <Row label="Subtotal" value={quote ? money(quote.subtotal) : '…'} />
-          {!!quote?.discount && <Row label={`Promoción ${SHIRT_PROMO.label}`} value={`−${money(quote.discount)}`} sale />}
+          {quote?.promos?.map(p => <Row key={p.label} label={`Promoción ${p.label}`} value={`−${money(p.discount)}`} sale />)}
           {!!quote?.bogoDiscount && <Row label={`Promoción ${BOGO_PROMO.label}`} value={`−${money(quote.bogoDiscount)}`} sale />}
           {!!quote?.codeDiscount && <Row label={`Código ${quote.code}`} value={`−${money(quote.codeDiscount)}`} sale />}
           <Row label="ITBMS (7%)" value={quote ? money(quote.tax) : '…'} />

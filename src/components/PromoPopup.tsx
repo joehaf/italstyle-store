@@ -2,9 +2,9 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { BOGO_PROMO } from '@/config/promos';
+import { WELCOME_POPUP } from '@/config/promos';
 
-const KEY = `dj-promo-${BOGO_PROMO.id}`;
+const KEY = `dj-promo-${WELCOME_POPUP?.id ?? 'none'}`;
 const SKIP = /^\/(admin|checkout|pedido)(\/|$)/;
 
 /**
@@ -18,11 +18,11 @@ export function PromoPopup({ active }: { active: boolean }) {
   const btn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!active || SKIP.test(path)) return;
+    if (!active || !WELCOME_POPUP || SKIP.test(path)) return;
     let seen = false;
     try { seen = !!localStorage.getItem(KEY); } catch { seen = true; /* blocked storage: don't nag every page */ }
     if (seen) return;
-    const t = setTimeout(() => setOpen(true), 1200);
+    const t = setTimeout(() => setOpen(true), 0); // as soon as the page opens
     return () => clearTimeout(t);
   }, [active, path]);
 
@@ -39,16 +39,16 @@ export function PromoPopup({ active }: { active: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  if (!open) return null;
+  if (!open || !WELCOME_POPUP) return null;
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={close}>
       <div role="dialog" aria-modal="true" aria-labelledby="promo-title" onClick={e => e.stopPropagation()}
         className="relative flex w-full max-w-[420px] flex-col gap-4 bg-white p-8 text-center">
         <button onClick={close} aria-label="Cerrar" className="absolute right-3 top-3 h-9 w-9 text-xl leading-none">×</button>
         <span className="eyebrow">Promoción</span>
-        <h2 id="promo-title" className="display m-0 text-[clamp(28px,7vw,40px)] leading-[1.05]">{BOGO_PROMO.banner}</h2>
-        <p className="m-0 text-[14px] leading-relaxed text-muted">{BOGO_PROMO.detail}</p>
-        <button ref={btn} onClick={close} className="btn btn-dark">Ver la tienda</button>
+        <h2 id="promo-title" className="display m-0 text-[clamp(28px,7vw,40px)] leading-[1.05]">{WELCOME_POPUP.title}</h2>
+        <p className="m-0 text-[14px] leading-relaxed text-muted">{WELCOME_POPUP.text}</p>
+        <button ref={btn} onClick={close} className="btn btn-dark">OK</button>
       </div>
     </div>
   );
