@@ -10,7 +10,7 @@ import { SuitParts } from '@/components/SuitParts';
 import { STORE, money, withItbms } from '@/config/store';
 import { JsonLd, siteUrl } from '@/components/JsonLd';
 import { returnPolicyJsonLd, shippingDetailsJsonLd } from '@/config/seo';
-import { completeTheLook, getCatalog, getProduct, toCard } from '@/lib/catalog';
+import { completeTheLook, getCatalog, getProduct, toBuyBox, toCard } from '@/lib/catalog';
 
 export const revalidate = 300;
 
@@ -80,7 +80,7 @@ export default async function ProductPage({ params }: Props) {
 
         <div className="box-border min-w-0 flex-[1_1_420px] px-4 pb-14 pt-8 md:sticky md:top-[72px] md:max-w-[560px] md:px-12 md:pt-10">
           <Suspense fallback={null}>
-            <BuyBox p={toCard(p)} crumb={crumb} />
+            <BuyBox p={toBuyBox(p)} crumb={crumb} />
           </Suspense>
           {p.suitRole && p.suit.length > 0 && <div className="mt-6"><SuitParts parts={p.suit} role={p.suitRole} /></div>}
           <div className="mt-6">

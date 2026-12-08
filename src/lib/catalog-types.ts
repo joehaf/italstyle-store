@@ -18,6 +18,8 @@ export interface Swatch {
   label: string;
   hex: string;
   current: boolean;
+  /** Sizes in stock in this colour (product page only; lists leave it out). */
+  sizes?: string[];
 }
 
 export type SuitRole = 'jacket' | 'pants' | 'vest';

@@ -71,11 +71,19 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
       <div className="flex flex-col gap-3">
         <span className="label !text-[11px]">Color: <span className="font-normal normal-case tracking-[0.04em]">{p.colorLabel}</span></span>
         <div className="flex gap-2.5">
-          {p.swatches.map(s => (
-            <Link key={s.slug} href={`/producto/${s.slug}`} aria-label={s.label} title={s.label} aria-current={s.current ? 'true' : undefined}
-              className="h-8 w-8 rounded-full border"
-              style={{ background: s.hex, borderColor: s.current ? '#fff' : '#DDDDDD', boxShadow: s.current ? '0 0 0 1px #1C1C1C' : undefined }} />
-          ))}
+          {p.swatches.map(s => {
+            // With a size chosen: colours that don't come in that size are greyed out and crossed.
+            const has = !size || s.current || !s.sizes || s.sizes.includes(size);
+            const label = has ? s.label : `${s.label} · no hay talla ${size}`;
+            return (
+              <Link key={s.slug} href={`/producto/${s.slug}${size && has && !s.current ? `?talla=${encodeURIComponent(size)}` : ''}`}
+                aria-label={label} title={label} aria-current={s.current ? 'true' : undefined}
+                className={`relative h-8 w-8 overflow-hidden rounded-full border ${has ? '' : 'opacity-35'}`}
+                style={{ background: s.hex, borderColor: s.current ? '#fff' : '#DDDDDD', boxShadow: s.current ? '0 0 0 1px #1C1C1C' : undefined }}>
+                {!has && <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-px w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-ink" />}
+              </Link>
+            );
+          })}
         </div>
       </div>
 

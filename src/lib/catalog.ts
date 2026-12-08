@@ -243,7 +243,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
   for (const p of built) {
     p.swatches = (byStyle.get(p.styleCode) ?? [])
       .filter(o => o.inStock || o.slug === p.slug)
-      .map(o => ({ slug: o.slug, label: o.colorLabel, hex: o.hex, current: o.slug === p.slug }));
+      .map(o => ({ slug: o.slug, label: o.colorLabel, hex: o.hex, current: o.slug === p.slug, sizes: o.sizes.filter(s => s.inStock).map(s => s.size) }));
   }
   // Old pages of merged codes (e.g. CONA14-R300) send visitors to the merged product.
   const colorOf = new Map(rows.products.map(p => [p.slug, p.color]));
@@ -332,8 +332,15 @@ export function setupStatus(c: Catalog): string | null {
 
 // ─── Queries ────────────────────────────────────────────────────────────────
 
-/** Strip editorial fields for cards (smaller client payload). */
+/**
+ * Strip editorial fields for cards (smaller client payload). The product page
+ * keeps each colour's sizes, to grey out colours without the chosen size.
+ */
 export function toCard(p: FullProduct): CardProduct {
+  const card = toBuyBox(p);
+  return { ...card, swatches: card.swatches.map(({ sizes: _z, ...s }) => s) };
+}
+export function toBuyBox(p: FullProduct): CardProduct {
   const { images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, suit: _suit, ...card } = p;
   return card;
 }

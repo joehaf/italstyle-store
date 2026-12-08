@@ -38,7 +38,11 @@ export default async function ProductsAdmin({ searchParams }: Props) {
 
   return (
     <section className="gutter flex flex-col gap-6 py-8 md:px-10">
-      <h1 className="display m-0 text-4xl leading-none">Productos y ofertas</h1>
+      <div className="flex flex-wrap items-baseline gap-4">
+        <h1 className="display m-0 text-4xl leading-none">Productos y ofertas</h1>
+        <Link href="/admin/productos/fotos" className="chip bg-white">Con fotos</Link>
+        <span className="chip chip-on">Tabla</span>
+      </div>
       {sp.msg && <p className="m-0 bg-white px-4 py-3 text-sm font-semibold" role="status">{sp.msg}</p>}
       {error && <p className="m-0 text-sm font-semibold text-sale">{error}</p>}
       {!saleColumns && <p className="m-0 text-sm font-semibold text-sale">Ejecuta <code>supabase/migrations/0004_admin.sql</code> en Supabase para poder poner ofertas.</p>}

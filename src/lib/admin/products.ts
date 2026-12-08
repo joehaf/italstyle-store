@@ -1,7 +1,7 @@
 import 'server-only';
 import { manualImages } from '@/config/manual-images';
 import { STYLE_ALIASES } from '@/config/sync';
-import { colorLabel, displayName } from '../naming';
+import { colorHex, colorLabel, displayName, fixColorInName } from '../naming';
 import { ordersDb } from '../orders';
 import { buildDemoRows } from '../demo-catalog';
 import { salePrice } from '../sale';
@@ -12,6 +12,12 @@ export interface AdminProduct {
   status: string; image: string | null;
   stock: number; sizes: Array<{ size: string; stock: number }>;
   regular: number; price: number; salePercent: number | null; salePrice: number | null;
+  /** Swatch colour (CSS background). */
+  hex: string;
+  /** Why it was hidden ("PV 2026 retirado"); needs migration 0008. */
+  hiddenLabel: string | null;
+  /** First time InterFuerza had it (oldest size), ISO date. */
+  createdAt: string | null;
 }
 
 export interface AdminFilters { q: string; maxStock: number | null; withZero: boolean; sale: 'all' | 'yes' | 'no'; category: string; visibility?: 'all' | 'shown' | 'hidden' | 'nophoto' }
@@ -28,8 +34,8 @@ async function all<T>(db: Db, table: string, cols: string): Promise<T[]> {
   }
 }
 
-type P = { id: string; style_code: string; color: string; category: string; slug: string; name_es: string | null; status: string; sale_percent?: number | null; sale_price?: number | null };
-type V = { product_id: string; size: string; size_sort: number | null; stock_online: number; price: number | string | null };
+type P = { id: string; style_code: string; color: string; category: string; slug: string; name_es: string | null; status: string; sale_percent?: number | null; sale_price?: number | null; hidden_label?: string | null };
+type V = { product_id: string; size: string; size_sort: number | null; stock_online: number; price: number | string | null; ifx_created_at?: string | null };
 type I = { product_id: string; url: string; position: number | null };
 
 /** Merged codes have their own rows per size: add them up. */
@@ -48,19 +54,25 @@ export async function loadPreview(): Promise<boolean | null> {
   return data ? !!data.catalog_preview : null;
 }
 
-export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleColumns: boolean }> {
+export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleColumns: boolean; labelColumn: boolean }> {
   const db = ordersDb();
   if (!db && process.env.NODE_ENV !== 'production') return demoRows();   // local design work only
   if (!db) throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY en Vercel.');
   const base = 'id, style_code, color, category, slug, name_es, status';
+  // Newer columns come from migrations 0004 (sales) and 0008 (hide labels): read what exists.
   let saleColumns = true;
-  const products = await all<P>(db, 'products', `${base}, sale_percent, sale_price`).catch(async e => {
-    if (!/sale_/.test(String(e))) throw e;
-    saleColumns = false;
-    return all<P>(db, 'products', base);
-  });
+  let labelColumn = true;
+  let products: P[] | null = null;
+  for (const cols of [`${base}, sale_percent, sale_price, hidden_label`, `${base}, sale_percent, sale_price`, base]) {
+    try { products = await all<P>(db, 'products', cols); break; } catch (e) {
+      if (!/sale_|hidden_label/.test(String(e))) throw e;
+    }
+    if (cols.includes('hidden_label')) labelColumn = false; else saleColumns = false;
+  }
+  if (!products) throw new Error('products: no se pudo leer.');
   const [variants, images] = await Promise.all([
-    all<V>(db, 'variants', 'id, product_id, size, size_sort, stock_online, price'),
+    all<V>(db, 'variants', 'id, product_id, size, size_sort, stock_online, price, ifx_created_at')
+      .catch(() => all<V>(db, 'variants', 'id, product_id, size, size_sort, stock_online, price')),
     all<I>(db, 'product_images', 'id, product_id, url, position'),
   ]);
   const vBy = new Map<string, V[]>();
@@ -78,17 +90,20 @@ export async function loadAdminProducts(): Promise<{ rows: AdminProduct[]; saleC
     const manual = manualImages(p.style_code, label);
     rows.push({
       id: p.id, slug: p.slug, style: p.style_code, color: p.color, colorLabel: label, category: p.category,
-      name: (manual?.replace && manual.name) || p.name_es?.trim() || manual?.name || displayName(p.category, p.color), status: p.status,
+      name: (manual?.replace && manual.name) || fixColorInName(p.name_es?.trim() ?? '', p.color, p.category) || manual?.name || displayName(p.category, p.color), status: p.status,
       image: (manual?.replace ? manual.images[0] : null) ?? img.get(p.id)?.url ?? manual?.images[0] ?? null,
       stock: vs.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
       sizes: perSize(vs),
       regular, price: regular > 0 ? salePrice(regular, p) : 0,
       salePercent: p.sale_percent != null ? Number(p.sale_percent) : null,
       salePrice: p.sale_price != null ? Number(p.sale_price) : null,
+      hex: colorHex(p.color),
+      hiddenLabel: p.hidden_label?.trim() || null,
+      createdAt: vs.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null,
     });
   }
   rows.sort((a, b) => a.style.localeCompare(b.style) || a.colorLabel.localeCompare(b.colorLabel));
-  return { rows, saleColumns };
+  return { rows, saleColumns, labelColumn };
 }
 
 /** Search words must all appear in code, name, colour or category ("cong50", "camisa azul"). */
@@ -111,7 +126,7 @@ export function filterProducts(rows: AdminProduct[], f: AdminFilters): AdminProd
 }
 
 /** Local dev without Supabase: the demo catalog, so the page can be designed. */
-async function demoRows(): Promise<{ rows: AdminProduct[]; saleColumns: boolean }> {
+async function demoRows(): Promise<{ rows: AdminProduct[]; saleColumns: boolean; labelColumn: boolean }> {
   const d = buildDemoRows();
   const rows: AdminProduct[] = d.products.map(p => {
     const vs = d.variants.filter(v => v.product_id === p.id);
@@ -121,7 +136,8 @@ async function demoRows(): Promise<{ rows: AdminProduct[]; saleColumns: boolean 
       name: displayName(p.category, p.color), status: p.status, image: null,
       stock: vs.reduce((s, v) => s + v.stock_online, 0), sizes: perSize(vs),
       regular, price: regular, salePercent: null, salePrice: null,
+      hex: colorHex(p.color), hiddenLabel: null, createdAt: vs.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null,
     };
   });
-  return { rows, saleColumns: true };
+  return { rows, saleColumns: true, labelColumn: true };
 }

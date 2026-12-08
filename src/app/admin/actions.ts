@@ -200,3 +200,86 @@ export async function sectionUndo(form: FormData) {
   invalidateCatalog(); revalidatePath('/', 'layout');
   redirect(withMsg(`/admin/secciones?s=${encodeURIComponent(section)}`, 'Cambio deshecho.'));
 }
+
+// ─── Photo grid (/admin/productos/fotos): called from the browser, no redirect ──
+
+export interface GridResult { ok: boolean; msg: string }
+export interface GridSnapshot { id: string; status: string; hiddenLabel: string | null; salePercent: number | null; salePrice: number | null }
+type Patch = Record<string, string | number | null>;
+
+/** Update products in batches. Without migration 0008 the label is dropped and the change still applies. */
+async function patchProducts(ids: string[], patch: Patch): Promise<{ error: string | null; noLabels: boolean }> {
+  const db = ordersDb();
+  if (!db) return { error: 'Falta SUPABASE_SERVICE_ROLE_KEY.', noLabels: false };
+  let p = patch;
+  let noLabels = false;
+  for (let i = 0; i < ids.length; i += 100) {
+    let { error } = await db.from('products').update(p).in('id', ids.slice(i, i + 100));
+    if (error && /hidden_(label|at)/.test(error.message) && ('hidden_label' in p || 'hidden_at' in p)) {
+      const { hidden_label: _l, hidden_at: _a, ...rest } = p;
+      p = rest; noLabels = true;
+      ({ error } = await db.from('products').update(p).in('id', ids.slice(i, i + 100)));
+    }
+    if (error) return { error: /sale_/.test(error.message) ? 'Falta ejecutar la migración 0004_admin.sql en Supabase.' : error.message, noLabels };
+  }
+  return { error: null, noLabels };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export async function gridUpdate(
+  ids: string[],
+  op: 'hide' | 'show' | 'sale' | 'unsale',
+  opts: { label?: string; mode?: 'percent' | 'price'; value?: number } = {},
+): Promise<GridResult> {
+  await requireAdmin();
+  ids = [...new Set(ids.map(String).filter(Boolean))];
+  if (!ids.length) return { ok: false, msg: 'Selecciona al menos un producto.' };
+  let patch: Patch;
+  if (op === 'hide') {
+    const label = (opts.label ?? '').trim().slice(0, 60);
+    patch = { status: 'hidden', hidden_label: label || null, hidden_at: new Date().toISOString() };
+  } else if (op === 'show') {
+    patch = { status: 'draft', hidden_label: null, hidden_at: null };
+  } else if (op === 'sale') {
+    const v = Number(opts.value);
+    if (!Number.isFinite(v) || v <= 0 || (opts.mode !== 'price' && v >= 100)) {
+      return { ok: false, msg: opts.mode === 'price' ? 'Escribe un precio de oferta válido.' : 'El descuento debe estar entre 1 y 99 %.' };
+    }
+    patch = opts.mode === 'price' ? { sale_price: Math.round(v * 100) / 100, sale_percent: null } : { sale_percent: Math.round(v * 100) / 100, sale_price: null };
+  } else {
+    patch = { sale_percent: null, sale_price: null };
+  }
+  const { error, noLabels } = await patchProducts(ids, patch);
+  if (error) return { ok: false, msg: error };
+  invalidateCatalog();
+  revalidatePath('/', 'layout');
+  const n = plural(ids.length, 'color', 'colores');
+  const msg = op === 'hide' ? `${n} ${ids.length === 1 ? 'ocultado' : 'ocultados'} de la web${patch.hidden_label && !noLabels ? ` con la etiqueta "${patch.hidden_label}"` : ''}.`
+    : op === 'show' ? `${n} ${ids.length === 1 ? 'visible' : 'visibles'} otra vez en la web (si tienen foto y stock).`
+    : op === 'sale' ? `Oferta aplicada a ${n}.`
+    : `Oferta quitada de ${n}.`;
+  return { ok: true, msg: msg + (noLabels && op === 'hide' && patch.hidden_label ? ' (La etiqueta no se guardó: ejecuta supabase/migrations/0008_hidden_labels.sql en Supabase.)' : '') + ' Se verá en la web en 1–2 minutos.' };
+}
+
+/** Undo: put the products back exactly as they were before the last change. */
+export async function gridRestore(prev: GridSnapshot[]): Promise<GridResult> {
+  await requireAdmin();
+  const groups = new Map<string, { patch: Patch; ids: string[] }>();
+  for (const s of prev.slice(0, 5000)) {
+    const patch: Patch = {
+      status: s.status === 'hidden' ? 'hidden' : s.status === 'published' ? 'published' : 'draft',
+      hidden_label: s.hiddenLabel ?? null,
+      sale_percent: s.salePercent ?? null, sale_price: s.salePrice ?? null,
+    };
+    const k = JSON.stringify(patch);
+    (groups.get(k) ?? groups.set(k, { patch, ids: [] }).get(k)!).ids.push(String(s.id));
+  }
+  for (const { patch, ids } of groups.values()) {
+    const { error } = await patchProducts(ids, patch);
+    if (error) return { ok: false, msg: error };
+  }
+  invalidateCatalog();
+  revalidatePath('/', 'layout');
+  return { ok: true, msg: 'Cambio deshecho.' };
+}

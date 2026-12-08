@@ -19,7 +19,7 @@ test('sale price: % off or fixed price, never above the regular price', () => {
 const row = (style: string, color: string, stock: number, extra: Partial<AdminProduct> = {}): AdminProduct => ({
   id: `${style}-${color}`, slug: `${style}-${color}`.toLowerCase(), style, color, colorLabel: color, category: 'Modular Jacket',
   name: `Saco cruzado ${color.toLowerCase()}`, status: 'draft', image: null, stock, sizes: [], regular: 199, price: 199,
-  salePercent: null, salePrice: null, ...extra,
+  salePercent: null, salePrice: null, hex: '#22305A', hiddenLabel: null, createdAt: null, ...extra,
 });
 
 test('admin search: code fragment, words, stock below X, sold out hidden unless asked', () => {
@@ -128,4 +128,31 @@ test('0007 migration: promo codes private, uses counter, section overrides reada
   assert.equal((await db.query('select * from section_overrides')).rows.length, 1);
   await assert.rejects(db.query('select * from promo_codes'), /permission denied/i);
   await db.close();
+});
+
+test('photo grid: one card per model; filters pick the colours a click selects', async () => {
+  const { DEFAULT_FILTER, filterModels, hideLabels, toModels, arrivalMonths } = await import('../src/lib/admin/grid');
+  const chino = (color: string, extra: Partial<AdminProduct> = {}) => row('CPEP01-2600', color, 5, {
+    category: 'Trousers', name: `Pantalón chino ${color.toLowerCase()}`, image: 'https://x/1.jpg', regular: 59.99, price: 59.99, createdAt: '2026-03-10T00:00:00Z', ...extra,
+  });
+  const rows = [
+    chino('Azul'), chino('Negro', { price: 41.99, salePercent: 30 }),
+    chino('Verde', { status: 'hidden', hiddenLabel: 'PV 2026 retirado' }),
+    chino('Crema', { stock: 0 }),
+    row('YUOM48-1401', 'Blu', 9, { colorLabel: 'Azul', category: 'Knitwear', name: 'Polo de punto azul', image: 'https://x/2.jpg', createdAt: '2026-11-02T00:00:00Z' }),
+  ];
+  const models = toModels(rows);
+  assert.deepEqual(models.map(m => [m.style, m.name, m.colours.length]), [['CPEP01-2600', 'Pantalón chino', 4], ['YUOM48-1401', 'Polo de punto', 1]]);
+
+  const ids = (f: Partial<typeof DEFAULT_FILTER>) => filterModels(models, { ...DEFAULT_FILTER, ...f }).map(m => `${m.style}:${m.shown.map(c => c.colorLabel).join('+')}`);
+  assert.deepEqual(ids({}), ['YUOM48-1401:Azul', 'CPEP01-2600:Azul+Negro'], 'on the website: newest first; hidden and sold-out colours left out');
+  assert.deepEqual(ids({ saleOnly: true }), ['CPEP01-2600:Negro'], 'only the colour on sale');
+  assert.deepEqual(ids({ view: 'hidden' }), ['CPEP01-2600:Verde']);
+  assert.deepEqual(ids({ view: 'all', label: 'PV 2026 retirado' }), ['CPEP01-2600:Verde']);
+  assert.deepEqual(ids({ view: 'all', soldOut: true, category: 'Trousers' }), ['CPEP01-2600:Azul+Negro+Verde+Crema']);
+  assert.deepEqual(ids({ until: '2026-06' }), ['CPEP01-2600:Azul+Negro'], 'arrived in June 2026 or before');
+  assert.deepEqual(ids({ q: 'polo' }), ['YUOM48-1401:Azul']);
+  assert.deepEqual(ids({ sort: 'old' }), ['CPEP01-2600:Azul+Negro', 'YUOM48-1401:Azul']);
+  assert.deepEqual(hideLabels(models), [['PV 2026 retirado', 1]]);
+  assert.deepEqual(arrivalMonths(models), ['2026-11', '2026-03']);
 });
