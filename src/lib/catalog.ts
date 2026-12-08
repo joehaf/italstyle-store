@@ -10,7 +10,7 @@ import { SEARCH_SYNONYMS } from '@/config/search';
 import { percentOff, salePrice } from './sale';
 import type { RefStock } from './allocate';
 import { manualImages } from '@/config/manual-images';
-import { CATEGORY_ES, CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, type CollectionDef } from './naming';
+import { CATEGORY_ES, CATEGORY_PLURAL_ES, COLLECTIONS, collectionOfCategory, colorHex, colorLabel, displayName, fixColorInName, type CollectionDef } from './naming';
 
 // ─── Raw rows ───────────────────────────────────────────────────────────────
 
@@ -177,7 +177,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     if (unlistedPage) for (const s of sizes) s.inStock = false;   // nothing can be bought from it
     (unlistedPage ? unlisted : built).push({
       slug: p.slug,
-      name: (replace && manual?.name) || p.name_es?.trim() || manual?.name || displayName(p.category, p.color),
+      name: (replace && manual?.name) || fixColorInName(p.name_es?.trim() ?? '', p.color, p.category) || manual?.name || displayName(p.category, p.color),
       price,
       compareAt: price < regular ? regular : null,
       salePct: percentOff(regular, price),

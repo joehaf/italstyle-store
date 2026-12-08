@@ -24,6 +24,8 @@ export interface BundlePromo {
   unit: [string, string, string];
   /** One or two sentences for the welcome pop-up. */
   detail?: string;
+  /** Show the label as a red badge on the product cards. */
+  cardBadge?: boolean;
 }
 
 export const SHIRT_PROMO: BundlePromo = {
@@ -48,6 +50,7 @@ export const TROUSER_PROMO: BundlePromo = {
   banner: '2 pantalones chinos por $99',
   unit: ['pantalón chino', 'pantalones chinos', 'los'],
   detail: 'Nuestro pantalón chino de algodón en 10 colores. Combina los que quieras: 2 por $99 + ITBMS.',
+  cardBadge: true,
 };
 
 /** Style-specific bundles first, so they win over a category bundle. */
@@ -57,9 +60,7 @@ export const BUNDLE_PROMOS: BundlePromo[] = [TROUSER_PROMO, SHIRT_PROMO];
  * The pop-up shown once per browser when someone enters the site (OK to close).
  * null = no pop-up. A new id shows it again to everyone.
  */
-export const WELCOME_POPUP: { id: string; title: string; text: string } | null = TROUSER_PROMO.active
-  ? { id: TROUSER_PROMO.id, title: TROUSER_PROMO.banner, text: TROUSER_PROMO.detail ?? '' }
-  : null;
+export const WELCOME_POPUP: { id: string; title: string; text: string } | null = null;
 
 const matches = (P: BundlePromo, category?: string | null, styleCode?: string | null) =>
   P.active && (

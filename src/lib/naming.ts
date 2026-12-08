@@ -163,7 +163,23 @@ const COLORS: Record<string, ColorInfo> = {
   'turchese': C('turquesa', '#2C9A9A', 'inv'), 'turchese scuro': C('turquesa oscuro', '#1E6E70', 'inv'),
   'oro': C('dorado', '#B89B5E', 'o'), 'argento': C('plateado', '#B8B8B8', 'o'),
   'fantasia': C('estampado', '#9A9999', 'o'), 'multicolor': C('multicolor', '#9A9999', 'inv'),
+  // Chinos CPEP01-2600 (Dan John's English names), hex taken from the product photos
+  'light blu': C('azul pizarra', '#5A6380', 'inv'), 'skyblu': C('celeste', '#BCCDE6', 'e'),
+  'light grey': C('gris claro', '#C9C9CC', 'inv'), 'gesso': C('piedra', '#D6CEC6', 'inv'),
+  'cream': C('crema', '#DCCFB5', 'inv'), 'taupe': C('topo', '#A69287', 'inv'),
+  // Other colours InterFuerza sends that weren't known (they showed as grey)
+  'avion': C('azul avio', '#5C7896', 'inv'), 'denim': C('denim', '#3E5F8A', 'inv'),
+  'lightgreen': C('verde claro', '#A8C3A0', 'inv'), 'light green': C('verde claro', '#A8C3A0', 'inv'),
+  'blu medio': C('azul medio', '#34508A', 'inv'), 'blu chiaro': C('azul claro', '#7E9CC6', 'inv'),
+  'cielo': C('celeste', '#9EC3E6', 'e'), 'carta da zucchero': C('azul empolvado', '#8FA9C6', 'inv'),
+  'indaco': C('índigo', '#2E3A6E', 'inv'), 'burro': C('mantequilla', '#EFE3B8', 'inv'),
+  'mastice': C('masilla', '#C8B99A', 'inv'), 'turtle': C('gris topo', '#9E9285', 'inv'),
+  'grigiomelange': C('gris jaspeado', '#9A9A9A', 'inv'), 'grigio melange': C('gris jaspeado', '#9A9A9A', 'inv'),
+  'miele': C('miel', '#C89B4B', 'inv'), 'perla': C('perla', '#E6E3DC', 'inv'),
 };
+
+/** Two-colour items ("Blu-Bordeaux", "Bianco/grigio"): each part separately. */
+const parts = (raw: string) => raw.split(/\s*[-/]\s*/).filter(Boolean);
 
 export function colorInfo(raw: string): ColorInfo | null {
   return COLORS[raw.trim().toLowerCase()] ?? null;
@@ -172,13 +188,31 @@ export function colorInfo(raw: string): ColorInfo | null {
 /** Spanish colour name for labels ("Color: Azul marino"). Unknown → as InterFuerza sends it. */
 export function colorLabel(raw: string): string {
   const info = colorInfo(raw);
-  const s = info ? info.es : raw.trim();
+  const split = parts(raw);
+  const s = info ? info.es
+    : split.length > 1 && split.every(p => colorInfo(p)) ? split.map(p => colorInfo(p)!.es).join(' y ')
+    : raw.trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Swatch hex; unknown colours get a neutral grey. */
+/** Swatch colour (a CSS background); two colours are split half and half; unknown colours get a neutral grey. */
 export function colorHex(raw: string): string {
-  return colorInfo(raw)?.hex ?? '#BDBDBD';
+  const info = colorInfo(raw);
+  if (info) return info.hex;
+  const split = parts(raw).map(p => colorInfo(p)?.hex);
+  if (split.length === 2 && split.every(Boolean)) return `linear-gradient(135deg, ${split[0]} 50%, ${split[1]} 50%)`;
+  return '#BDBDBD';
+}
+
+/**
+ * Names stored before a colour was known end with InterFuerza's word
+ * ("Pantalón chino ligero light blu"): put the Spanish colour in its place.
+ */
+export function fixColorInName(name: string, rawColor: string, category: string): string {
+  const raw = rawColor.trim().toLowerCase();
+  if (!raw || !colorInfo(raw) || !name.toLowerCase().endsWith(` ${raw}`)) return name;
+  const es = colorPhrase(raw, CATEGORY_ES[category]?.gender ?? 'm');
+  return es === raw ? name : name.slice(0, name.length - raw.length) + es;
 }
 
 function agree(info: ColorInfo, gender: Gender, plural: boolean): string {

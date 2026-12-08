@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { CardProduct } from '@/lib/catalog-types';
+import { promoFor } from '@/config/promos';
 import { money } from '@/config/store';
 import { FavButton } from './FavButton';
 import { ProductImage } from './ProductImage';
@@ -9,6 +10,9 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
   const href = `/producto/${p.slug}`;
   const label = badge === undefined ? (p.isNew ? 'Nuevo' : null) : badge;
   const sale = p.salePct ? `-${p.salePct}%` : null;
+  // Promotions with a card badge (2 x $99 chinos): red, like a sale
+  const promo = promoFor(p.category, p.styleCode);
+  const deal = promo?.cardBadge ? promo.label : null;
   const pad = variant === 'grid' ? 'px-3' : '';
   return (
     <div className="card flex min-w-0 flex-col gap-2.5">
@@ -16,7 +20,7 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
         <Link prefetch={false} href={href} aria-label={p.name} tabIndex={-1}>
           <ProductImage src={p.image} alt2={p.image2} alt={p.name} />
         </Link>
-        {sale ? <span className="badge badge-sale">{sale}</span> : label && <span className="badge">{label}</span>}
+        {sale || deal ? <span className="badge badge-sale">{sale ?? deal}</span> : label && <span className="badge">{label}</span>}
         <FavButton className="absolute right-0 top-0" item={{ slug: p.slug, name: p.name, price: p.price, image: p.image }} />
         {variant === 'grid' && p.sizes.length > 1 && (
           <div className="quick absolute inset-x-0 bottom-0 flex flex-wrap justify-center gap-1 bg-white/95 p-2.5" aria-label="Añadir rápido – talla">

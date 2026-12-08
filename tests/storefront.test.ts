@@ -276,3 +276,17 @@ test('categories: new arrivals mixed in every other place; featured stay on top'
   assert.deepEqual(mixNew(list).map(x => x.slug), ['star', 'basic-1', 'new-1', 'basic-2', 'new-2', 'basic-3']);
   assert.deepEqual(keepSetsTogether(list, list).map(x => x.slug), list.map(x => x.slug), 'no suits: order unchanged');
 });
+
+test('chino colours (and other new ones) have their own swatch and Spanish name', async () => {
+  const { colorHex, fixColorInName } = await import('../src/lib/naming');
+  const grey = '#BDBDBD';
+  for (const c of ['Light blu', 'Skyblu', 'Light grey', 'Gesso', 'Cream', 'Taupe', 'Avion', 'Denim', 'Cielo', 'Indaco', 'Mastice']) {
+    assert.notEqual(colorHex(c), grey, c);
+  }
+  assert.deepEqual(['Light blu', 'Skyblu', 'Gesso', 'Taupe', 'Cream'].map(colorLabel), ['Azul pizarra', 'Celeste', 'Piedra', 'Topo', 'Crema']);
+  assert.equal(colorLabel('Blu-Bordeaux'), 'Azul y burdeos');
+  assert.match(colorHex('Blu-Bordeaux'), /^linear-gradient\(135deg, #22305A 50%, #5E1A24 50%\)$/, 'two-colour swatch');
+  assert.equal(fixColorInName('Pantalón chino ligero light blu', 'Light blu', 'Trousers'), 'Pantalón chino ligero azul pizarra');
+  assert.equal(fixColorInName('Pantalón chino azul', 'Blu', 'Trousers'), 'Pantalón chino azul', 'already Spanish');
+  assert.equal(fixColorInName('Camisa denim', 'Denim', 'Shirt'), 'Camisa denim');
+});
