@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CardProduct } from '@/lib/catalog-types';
 import { sizeSort } from '@/lib/interfuerza/mapping';
 import { ChevronDown, CloseIcon, FilterIcon, Grid2Icon, Grid4Icon } from './icons';
@@ -28,6 +28,18 @@ export function CollectionView({ title, crumb, products, categories, promo, keep
   const [cols, setCols] = useState<2 | 4>(4);
   const [shown, setShown] = useState(PAGE);
   const [panel, setPanel] = useState(false);
+
+  // ?tipo=camisas opens on that chip (shareable links); choosing a chip updates the address.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tipo');
+    if (t && categories.some(([c]) => c === t)) setCat(t);
+  }, [categories]);
+  const pick = (c: string | null) => {
+    setCat(c); setShown(PAGE); reset();
+    const url = new URL(window.location.href);
+    if (c) url.searchParams.set('tipo', c); else url.searchParams.delete('tipo');
+    window.history.replaceState(window.history.state, '', url);
+  };
 
   const base = useMemo(() => (cat ? products.filter(p => (p.chip ?? p.category) === cat) : products), [products, cat]);
   const allSizes = useMemo(() => [...new Set(base.flatMap(p => p.sizes.filter(s => s.inStock).map(s => s.size)))]
@@ -72,9 +84,9 @@ export function CollectionView({ title, crumb, products, categories, promo, keep
         </div>
         {categories.length > 0 && (
           <div className="no-scrollbar flex gap-2 overflow-x-auto pt-2">
-            <button className={`chip ${cat === null ? 'chip-on' : ''}`} onClick={() => { setCat(null); setShown(PAGE); reset(); }}>Todos</button>
+            <button className={`chip ${cat === null ? 'chip-on' : ''}`} onClick={() => pick(null)}>Todos</button>
             {categories.map(([c, label]) => (
-              <button key={c} className={`chip ${cat === c ? 'chip-on' : ''}`} onClick={() => { setCat(c); setShown(PAGE); reset(); }}>{label}</button>
+              <button key={c} className={`chip ${cat === c ? 'chip-on' : ''}`} onClick={() => pick(c)}>{label}</button>
             ))}
           </div>
         )}

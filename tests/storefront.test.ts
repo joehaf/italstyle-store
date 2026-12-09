@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, searchProducts, type CatalogRows } from '../src/lib/catalog';
 import type { FullProduct } from '../src/lib/catalog-types';
-import { displayName, colorLabel } from '../src/lib/naming';
+import { COLLECTIONS, displayName, colorLabel } from '../src/lib/naming';
 
 test('Spanish display names agree in gender and number', () => {
   assert.equal(displayName('Shirt', 'Bianco'), 'Camisa blanca');
@@ -267,6 +267,12 @@ test('Nuevos ingresos: newest first, a modular jacket with its trousers on one r
   // A product hand-added to the section goes first; the pair still starts a row.
   const edited = buildCatalog({ ...rows, overrides: [{ section: 'nuevos', product_slug: 'blazer', mode: 'add' }] }, 'supabase');
   assert.deepEqual(collectionView(edited, 'nuevos')!.products.map(p => p.slug), ['blazer', 'polo', 'shoes', 'tee', 'jacket', 'pants']);
+
+  // Chips by collection, in menu order; the suit pieces stay together under Trajes.
+  assert.deepEqual(view.categories.map(([k]) => k), ['trajes', 'polos', 'zapatos', 't-shirts'].sort((a, b) =>
+    COLLECTIONS.findIndex(c => c.slug === a) - COLLECTIONS.findIndex(c => c.slug === b)));
+  assert.deepEqual(view.products.filter(p => p.chip === 'trajes').map(p => p.slug), ['jacket', 'pants']);
+  assert.ok(view.products.every(p => view.categories.some(([k]) => k === p.chip)), 'every product sits under a chip');
 });
 
 test('categories: new arrivals mixed in every other place; featured stay on top', () => {

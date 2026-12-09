@@ -459,8 +459,21 @@ export function collectionView(c: Catalog, slug: string): CollectionView | null 
   if (!v) return null;
   const pool = listable(c);
   const products = applyOverrides(c, slug, v.products, pool as typeof v.products);
+  if (slug !== 'nuevos') return { ...v, products };
   // Hand edits shift places: line suit pairs up on grid rows again (only with what's left).
-  return { ...v, products: slug === 'nuevos' ? keepSetsTogether(products, products) : products };
+  return byCollectionChips({ ...v, products: keepSetsTogether(products, products) });
+}
+
+/**
+ * Chips by collection (Camisas, Pantalones, Trajes…) for pages that mix every
+ * category, e.g. Nuevos ingresos. Suit pieces go under Trajes, so a jacket and
+ * its trousers stay together when filtered.
+ */
+function byCollectionChips(v: CollectionView): CollectionView {
+  const products = v.products.map(p => ({ ...p, chip: primaryCollection(p)?.slug ?? 'otros' }));
+  const chips: Array<[string, string]> = COLLECTIONS.filter(k => products.some(p => p.chip === k.slug)).map(k => [k.slug, k.title]);
+  if (products.some(p => p.chip === 'otros')) chips.push(['otros', 'Otros']);
+  return { ...v, products, categories: chips.length > 1 ? chips : [] };
 }
 
 function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
