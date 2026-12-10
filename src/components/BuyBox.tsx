@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import type { CardProduct } from '@/lib/catalog-types';
 import { BOGO_PROMO, bogoOn, promoFor, promoMoney } from '@/config/promos';
 import { STORE, freeShippingText, money, whatsappUrl, withItbms } from '@/config/store';
+import { track, useTrackOnce } from '@/lib/analytics';
+import { ecommerceParams, gaItem } from '@/lib/tracking';
 import { ExchangeIcon, PinIcon, TruckIcon, WhatsAppIcon } from './icons';
 import { FavButton } from './FavButton';
 import { useStore } from './providers';
@@ -23,6 +25,8 @@ export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; h
   const ship = freeShippingText();
   const [url, setUrl] = useState('');
   useEffect(() => setUrl(window.location.href.split('?')[0]), []);
+  // GA4 view_item: once per product page.
+  useTrackOnce(p.slug, () => track('view_item', ecommerceParams([gaItem({ sku: p.styleCode, name: p.name, price: p.price, category: p.category })])));
 
   const add = () => {
     if (!size) { setNudge(true); return; }

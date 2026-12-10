@@ -2,14 +2,17 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOGO_PROMO } from '@/config/promos';
 import { sized } from '@/lib/img';
 import { money } from '@/config/store';
+import { track, useTrackOnce } from '@/lib/analytics';
+import { ecommerceParams, gaItem } from '@/lib/tracking';
 import type { PricedCart } from '@/lib/checkout';
 import { useStore } from './providers';
 
 type Delivery = 'pickup' | 'shipping';
+const TIER: Record<Delivery, string> = { shipping: 'domicilio', pickup: 'retiro_tienda' };
 
 /**
  * Customer details + order summary. Amounts shown come from the server
@@ -33,13 +36,37 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
   const lines = useMemo(() => cart.map(i => ({ slug: i.slug, size: i.size, qty: i.qty })), [cart]);
   const key = JSON.stringify(lines) + delivery + code;
 
+  // GA4 funnel. Items and value from the cart (prices before ITBMS, like the rest of the funnel).
+  const ecommerce = (extra: Record<string, unknown> = {}) => ecommerceParams(cart.map(i =>
+    gaItem({ sku: i.styleCode, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })), { ...extra, ...(quote?.code ? { coupon: quote.code } : {}) });
+  useTrackOnce(loaded && cart.length ? 'begin' : null, () => track('begin_checkout', ecommerce()));
+  const shippingSent = useRef<Delivery | null>(null);
+  const sendShipping = (d: Delivery) => {
+    if (shippingSent.current === d) return;
+    shippingSent.current = d;
+    track('add_shipping_info', ecommerce({ shipping_tier: TIER[d] }));
+  };
+  const chooseDelivery = (d: Delivery) => { setDelivery(d); sendShipping(d); };
+  const paymentSent = useRef(false);
+  const fail = (reason: string, extra: Record<string, unknown> = {}) => track('checkout_error', { error_reason: reason, ...extra });
+  // Items that can't be bought any more (sold out, too few units…) block the payment: once per distinct problem.
+  useTrackOnce(quote?.errors?.length ? `blocked|${quote.errors.join('|')}` : null, () => fail('cart_error'));
+  // The browser stopped the submit (empty or invalid field): once per attempt, with the field's name only.
+  const invalidAt = useRef(0);
+  const onInvalid = (e: React.FormEvent<HTMLFormElement>) => {
+    if (Date.now() - invalidAt.current < 1000) return;
+    invalidAt.current = Date.now();
+    const field = (e.target as HTMLInputElement).name;
+    fail('validation_error', field ? { error_field: field } : {});
+  };
+
   useEffect(() => {
     if (!lines.length) { setQuote(null); return; }
     let live = true;
     fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quote: true, lines, delivery, code }) })
       .then(r => r.json())
       .then(j => { if (live) setQuote(j.ok ? j.quote : null); })
-      .catch(() => {});
+      .catch(() => { if (live) fail('quote_error'); });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -48,6 +75,9 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
     e.preventDefault();
     setErrors([]);
     setBusy(true);
+    // The form passed the browser's checks: shipping (if never changed, the default) and payment step.
+    if (!shippingSent.current) sendShipping(delivery);
+    if (!paymentSent.current) { paymentSent.current = true; track('add_payment_info', ecommerce({ payment_type: 'tarjeta' })); }
     const f = new FormData(e.currentTarget);
     const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'notes'].map(k => [k, String(f.get(k) ?? '')]));
     try {
@@ -58,8 +88,10 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
       const j = await r.json();
       if (j.ok && j.url) { window.location.href = j.url; return; }
       setErrors(j.errors ?? ['No pudimos iniciar el pago.']);
+      fail(typeof j.reason === 'string' ? j.reason : `http_${r.status}`, typeof j.code === 'string' ? { error_code: j.code } : {});
     } catch {
       setErrors(['No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.']);
+      fail('network_error');
     }
     setBusy(false);
   };
@@ -81,7 +113,7 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
   const blocking = quote?.errors ?? [];
 
   return (
-    <form onSubmit={submit} className="grid gap-10 md:grid-cols-[1fr_400px] md:gap-14">
+    <form onSubmit={submit} onInvalidCapture={onInvalid} className="grid gap-10 md:grid-cols-[1fr_400px] md:gap-14">
       <div className="flex flex-col gap-8">
         <fieldset className="m-0 flex flex-col gap-5 border-0 p-0">
           <legend className="label mb-5">Tus datos</legend>
@@ -94,8 +126,8 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
 
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="label mb-5">Entrega</legend>
-          <Choice checked={delivery === 'pickup'} onChange={() => setDelivery('pickup')} title="Retiro en tienda · Gratis" text={pickup} />
-          <Choice checked={delivery === 'shipping'} onChange={() => setDelivery('shipping')} title={`Envío a domicilio · ${shippingArea}`} text={shippingNote} />
+          <Choice checked={delivery === 'pickup'} onChange={() => chooseDelivery('pickup')} title="Retiro en tienda · Gratis" text={pickup} />
+          <Choice checked={delivery === 'shipping'} onChange={() => chooseDelivery('shipping')} title={`Envío a domicilio · ${shippingArea}`} text={shippingNote} />
           {delivery === 'shipping' && (
             <div className="pt-2"><Field name="address" label={`Dirección en ${shippingArea} (barrio, calle, casa/apto)`} autoComplete="street-address" /></div>
           )}

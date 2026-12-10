@@ -11,7 +11,7 @@ export function Footer() {
     ['Instagram', STORE.social.instagram], ['TikTok', STORE.social.tiktok], ['Facebook', STORE.social.facebook],
   ].filter(([, u]) => u) as Array<[string, string]>;
   return (
-    <footer className="gutter flex flex-col gap-12 pb-8 pt-14">
+    <footer data-ga-region="footer" className="gutter flex flex-col gap-12 pb-8 pt-14">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-8">
         <div className={col}>
           <span className={head}>Descubre</span>

@@ -52,7 +52,7 @@ export default async function Home() {
       <SetupNotice message={setupStatus(catalog)} />
 
       {essentials.length > 0 && (
-        <section className="pb-16 pt-14">
+        <section data-ga-list-id="inicio-imprescindibles" data-ga-list-name="Inicio · Los imprescindibles" className="pb-16 pt-14">
           <Carousel header={
             <div className="flex flex-col gap-1.5">
               <span className="eyebrow">Selección</span>
@@ -114,7 +114,7 @@ export default async function Home() {
       </section>
 
       {fresh.length > 0 && (
-        <section className="py-16">
+        <section data-ga-list-id="inicio-nuevos" data-ga-list-name="Inicio · Nuevos ingresos" className="py-16">
           <Carousel header={<h2 className="h-section">Nuevos ingresos</h2>}>
             {[...fresh.map(p => <ProductCard key={p.slug} p={toCard(p)} badge={p.isNew ? 'Nuevo' : null} />), <SeeAll key="all" href="/coleccion/nuevos" />]}
           </Carousel>

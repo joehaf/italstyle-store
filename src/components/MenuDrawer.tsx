@@ -21,7 +21,7 @@ export function MenuDrawer({ groups }: { groups: MenuGroup[] }) {
         className={`absolute inset-0 bg-black/45 transition-opacity duration-300 ${menuOpen ? 'opacity-100' : 'opacity-0'}`}
         onClick={close}
       />
-      <aside
+      <aside data-ga-region="menu"
         aria-label="Menú principal"
         className={`absolute inset-y-0 left-0 flex w-full flex-col bg-white transition-transform duration-300 ease-out sm:w-[440px] ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'

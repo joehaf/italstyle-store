@@ -7,14 +7,15 @@ import { createPaymentLink, orderLabel, pfConfig } from '@/lib/payments/paguelof
 
 export const dynamic = 'force-dynamic';
 
-const fail = (errors: string[], status = 400) => NextResponse.json({ ok: false, errors }, { status });
+/** `reason`: a short code for analytics (checkout_error), never personal data. */
+const fail = (errors: string[], status = 400, reason = 'invalid_request') => NextResponse.json({ ok: false, errors, reason }, { status });
 
 /**
  * Creates the order (prices from the catalog, not the browser) and a one-time
  * PagueloFácil payment link; the browser then goes to that link.
  */
 export async function POST(req: NextRequest) {
-  if (!cardPaymentsReady()) return fail(['El pago con tarjeta aún no está disponible. Usa WhatsApp para completar tu pedido.'], 503);
+  if (!cardPaymentsReady()) return fail(['El pago con tarjeta aún no está disponible. Usa WhatsApp para completar tu pedido.'], 503, 'payments_unavailable');
   let body: { customer?: Record<string, unknown>; lines?: CheckoutLine[]; website?: string; quote?: boolean; delivery?: string; code?: string };
   try { body = await req.json(); } catch { return fail(['Solicitud inválida.']); }
   if (body.website) return fail(['Solicitud inválida.']);   // honeypot field: bots fill it
@@ -30,14 +31,14 @@ export async function POST(req: NextRequest) {
   }
 
   const { value: customer, errors: customerErrors } = validateCustomer(body.customer ?? {});
-  if (!customer) return fail(customerErrors);
+  if (!customer) return fail(customerErrors, 400, 'validation_error');
   const lines = Array.isArray(body.lines) ? body.lines : [];
   // A promo code is re-checked here, with the customer's email (one per customer).
   const found = codeIn ? await loadCoupon(codeIn, customer.email) : null;
-  if (found && 'error' in found) return fail([found.error], 409);
+  if (found && 'error' in found) return fail([found.error], 409, 'promo_code_error');
   const cart = priceCart(await getCatalog(), lines, customer.delivery, found?.coupon ?? null);
-  if (cart.errors.length) return fail(cart.errors, 409);
-  if (codeIn && cart.codeError) return fail([cart.codeError], 409);
+  if (cart.errors.length) return fail(cart.errors, 409, 'cart_error');
+  if (codeIn && cart.codeError) return fail([cart.codeError], 409, 'promo_code_error');
 
   const cfg = pfConfig()!;
   try {
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
     const msg = String(e instanceof Error ? e.message : e);
     const code = msg.startsWith('insert order') ? 'DB' : (/PagueloFácil link: (\S+)/.exec(msg)?.[1] ?? 'X').replace(/^/, 'PF-');
     return NextResponse.json({
-      ok: false, code,
+      ok: false, code, reason: 'payment_gateway_error',
       errors: [`No pudimos iniciar el pago (código ${code}). Inténtalo de nuevo en unos minutos o escríbenos por WhatsApp.`],
     }, { status: 502 });
   }

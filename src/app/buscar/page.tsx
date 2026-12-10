@@ -20,7 +20,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         {q && <span className="text-[13px] text-muted">{results.length} {results.length === 1 ? 'resultado' : 'resultados'} para “{q}”</span>}
       </section>
       {results.length > 0 && (
-        <section className="grid grid-cols-2 gap-x-[2px] gap-y-8 pb-20 md:grid-cols-3 lg:grid-cols-4">
+        <section data-ga-list-id="busqueda" data-ga-list-name="Búsqueda" className="grid grid-cols-2 gap-x-[2px] gap-y-8 pb-20 md:grid-cols-3 lg:grid-cols-4">
           {results.slice(0, 96).map(p => <ProductCard key={p.slug} p={toCard(p)} variant="grid" />)}
         </section>
       )}

@@ -3,7 +3,8 @@
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { useEffect, useRef } from 'react';
-import { GTM_ID, adsConversionArgs, enhancedUserData, pushPurchaseOnce } from '@/lib/tracking';
+import { track, useTrackOnce } from '@/lib/analytics';
+import { GTM_ID, adsConversionArgs, enhancedUserData, gaItem, listParams, pushPurchaseOnce, whatsappLocation } from '@/lib/tracking';
 
 /**
  * Google Analytics 4 (always on: page views, enhanced measurement and the
@@ -39,6 +40,7 @@ export function GoogleTagManager() {
         })(window,document,'script','dataLayer','${GTM_ID}');
       `}</Script>
       <RouteChangeTracker />
+      <ClickTracker />
     </>
   );
 }
@@ -134,12 +136,76 @@ export function PurchaseEvent({ id, orderNumber, total, tax, shipping, items, em
       if (!window.gtag) { if (tries++ < 20) setTimeout(send, 300); return; }
       if (GA4) window.gtag('event', 'purchase', {
         transaction_id: orderNumber, value: total, tax, shipping, currency: 'USD',
-        items: items.map(i => ({ item_id: i.slug, item_name: i.name, price: i.price, quantity: i.qty, item_category: i.category })),
+        items: items.map(i => gaItem({ sku: i.sku, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })),
       });
       if (ADS && LABEL) window.gtag('event', 'conversion', { send_to: `${ADS}/${LABEL}`, value: total, currency: 'USD', transaction_id: orderNumber });
       try { localStorage.setItem(key, '1'); } catch { /* ignore */ }
     };
     send();
   }, [id, orderNumber, total, tax, shipping, items]);
+  return null;
+}
+
+/** Where the last "Guía de tallas" link was clicked (the guide page sends it with size_guide_open). */
+let sizeGuideFrom: string | null = null;
+
+/**
+ * Clicks anywhere on the site, with one listener:
+ *  - select_item: a product card link ([data-ga-item], inside a [data-ga-list-id] list),
+ *  - whatsapp_click: any wa.me / WhatsApp link, with where it is (never the link: it can hold order details),
+ *  - remembers where the size guide was opened from.
+ */
+function ClickTracker() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      const a = el?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!a) return;
+      const href = a.getAttribute('href') ?? '';
+      const region = (a.closest('[data-ga-region]') as HTMLElement | null)?.dataset.gaRegion ?? null;
+
+      if (/^(https?:\/\/)?(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\b|^whatsapp:/i.test(href)) {
+        track('whatsapp_click', { location: whatsappLocation(window.location.pathname, region) });
+        return;
+      }
+      if (/^\/guia-de-tallas\b/.test(href)) {
+        sizeGuideFrom = whatsappLocation(window.location.pathname, region);
+        return;
+      }
+      const card = a.closest('[data-ga-item]') as HTMLElement | null;
+      if (card && href.startsWith('/producto/')) {
+        try {
+          const item = JSON.parse(card.dataset.gaItem ?? '');
+          const list = card.closest('[data-ga-list-id]') as HTMLElement | null;
+          const id = list?.dataset.gaListId ?? 'otros';
+          const name = list?.dataset.gaListName ?? 'Otros';
+          const index = list ? [...list.querySelectorAll('[data-ga-item]')].indexOf(card) : undefined;
+          track('select_item', listParams([gaItem(item, { id, name, index })], { id, name }));
+        } catch { /* malformed data: skip */ }
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+  return null;
+}
+
+/** On the size guide page: size_guide_open, once per visit, with where it was opened from. */
+export function SizeGuideEvent() {
+  useTrackOnce('open', () => track('size_guide_open', { location: sizeGuideFrom ?? 'direct' }));
+  useEffect(() => () => { sizeGuideFrom = null; }, []);
+  return null;
+}
+
+/** A declined card payment (order page): checkout_error once per order. */
+const declinedSent = new Set<string>();
+export function PaymentDeclinedEvent({ id }: { id: string }) {
+  useEffect(() => {
+    if (declinedSent.has(id)) return;
+    declinedSent.add(id);
+    const key = `dj-declined-${id}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* still send for this view */ }
+    track('checkout_error', { error_reason: 'payment_declined' });
+  }, [id]);
   return null;
 }

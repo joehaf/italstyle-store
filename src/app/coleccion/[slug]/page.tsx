@@ -31,7 +31,7 @@ export default async function CollectionPage({ params }: Props) {
   return (
     <>
       <SetupNotice message={setupStatus(catalog)} />
-      <CollectionView title={view.title} crumb={view.crumb} products={view.products.map(toCard)} categories={view.categories} promo={collectionPromo(view.slug)?.label} keepOrder={view.keepOrder} />
+      <CollectionView listId={view.slug} title={view.title} crumb={view.crumb} products={view.products.map(toCard)} categories={view.categories} promo={collectionPromo(view.slug)?.label} keepOrder={view.keepOrder} />
     </>
   );
 }

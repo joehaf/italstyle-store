@@ -7,6 +7,13 @@
  */
 import type { RefStock } from '@/lib/allocate';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { track } from '@/lib/analytics';
+import { ecommerceParams, gaItem } from '@/lib/tracking';
+
+/** GA4 add_to_cart / remove_from_cart for `qty` units of a cart line (sent from event handlers, never from state updaters). */
+function trackCart(name: 'add_to_cart' | 'remove_from_cart', i: Pick<CartItem, 'styleCode' | 'name' | 'price' | 'size' | 'category'>, qty: number) {
+  if (qty > 0) track(name, ecommerceParams([gaItem({ sku: i.styleCode, name: i.name, price: i.price, qty, size: i.size, category: i.category })]));
+}
 
 export interface CartItem { slug: string; name: string; size: string; price: number; styleCode: string; image?: string | null; category?: string;
   /** Stock per InterFuerza code when added (merged products), to name the code in WhatsApp orders. */
@@ -65,14 +72,26 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const store = useMemo<Store>(() => ({
     menuOpen, setMenuOpen, cartOpen, setCartOpen, cart, favs,
-    addToCart: item => setCart(prev => {
-      const i = prev.findIndex(x => x.slug === item.slug && x.size === item.size);
-      if (i < 0) return [...prev, { ...item, qty: 1 }];
-      return prev.map((x, j) => (j === i ? { ...x, image: item.image ?? x.image, category: item.category ?? x.category, refs: item.refs ?? x.refs, onSale: item.onSale ?? x.onSale, qty: Math.min(x.qty + 1, 9) } : x));
-    }),
-    setQty: (slug, size, qty) => setCart(prev =>
-      qty <= 0 ? prev.filter(x => !(x.slug === slug && x.size === size))
-        : prev.map(x => (x.slug === slug && x.size === size ? { ...x, qty: Math.min(qty, 9) } : x))),
+    addToCart: item => {
+      const had = cart.find(x => x.slug === item.slug && x.size === item.size)?.qty ?? 0;
+      trackCart('add_to_cart', item, Math.min(had + 1, 9) - had);
+      setCart(prev => {
+        const i = prev.findIndex(x => x.slug === item.slug && x.size === item.size);
+        if (i < 0) return [...prev, { ...item, qty: 1 }];
+        return prev.map((x, j) => (j === i ? { ...x, image: item.image ?? x.image, category: item.category ?? x.category, refs: item.refs ?? x.refs, onSale: item.onSale ?? x.onSale, qty: Math.min(x.qty + 1, 9) } : x));
+      });
+    },
+    setQty: (slug, size, qty) => {
+      const line = cart.find(x => x.slug === slug && x.size === size);
+      if (line) {
+        const next = Math.max(0, Math.min(qty, 9));
+        if (next > line.qty) trackCart('add_to_cart', line, next - line.qty);
+        else trackCart('remove_from_cart', line, line.qty - next);
+      }
+      setCart(prev =>
+        qty <= 0 ? prev.filter(x => !(x.slug === slug && x.size === size))
+          : prev.map(x => (x.slug === slug && x.size === size ? { ...x, qty: Math.min(qty, 9) } : x)));
+    },
     clearCart: () => setCart([]),
     isFav: slug => favs.some(f => f.slug === slug),
     toggleFav: item => setFavs(prev => (prev.some(f => f.slug === item.slug) ? prev.filter(f => f.slug !== item.slug) : [item, ...prev])),

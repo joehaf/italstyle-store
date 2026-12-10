@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GTM_ID, adsConversionArgs, enhancedUserData, normalizePhone, pushPurchaseOnce } from '../src/lib/tracking';
+import { GTM_ID, adsConversionArgs, ecommerceParams, enhancedUserData, gaItem, listParams, normalizePhone, pushPurchaseOnce, whatsappLocation } from '../src/lib/tracking';
 import { returnPolicyJsonLd, shippingCost, shippingDetailsJsonLd } from '../src/config/seo';
 
 test('Tag Manager purchase: GA4 ecommerce shape, order number as transaction_id, cleared first, once per order', () => {
@@ -18,6 +18,26 @@ test('Tag Manager purchase: GA4 ecommerce shape, order number as transaction_id,
   assert.equal(pushPurchaseOnce(order, dl, store), false, 'a reload does not count it again');
   assert.equal(dl.length, 2);
   assert.equal(pushPurchaseOnce({ ...order, id: 'def', transactionId: 'DJ-1002' }, dl, store), true, 'another order does');
+});
+
+test('funnel events: the same item format as purchase (SKU, size as variant), USD, value = Σ price × qty', () => {
+  const shirt = { sku: 'CONC11-1101', name: 'Camisa blanca', price: 54.99, category: 'Shirt' };
+  assert.deepEqual(gaItem(shirt), { item_id: 'CONC11-1101', item_name: 'Camisa blanca', price: 54.99, quantity: 1, item_category: 'Shirt' }, 'no size yet: no variant');
+  const add = ecommerceParams([gaItem({ ...shirt, size: '40', qty: 3 })], { shipping_tier: 'domicilio' });
+  assert.deepEqual(add, { currency: 'USD', value: 164.97, shipping_tier: 'domicilio',
+    items: [{ item_id: 'CONC11-1101', item_name: 'Camisa blanca', price: 54.99, quantity: 3, item_variant: '40', item_category: 'Shirt' }] });
+  const l = { id: 'camisas', name: 'Camisas' };
+  assert.deepEqual(listParams([gaItem(shirt, { ...l, index: 0 })], l), { item_list_id: 'camisas', item_list_name: 'Camisas',
+    items: [{ item_id: 'CONC11-1101', item_name: 'Camisa blanca', price: 54.99, quantity: 1, item_category: 'Shirt', item_list_id: 'camisas', item_list_name: 'Camisas', index: 0 }] });
+});
+
+test('whatsapp_click location: the marked region first, else the page', () => {
+  assert.equal(whatsappLocation('/producto/x', 'footer'), 'footer');
+  assert.equal(whatsappLocation('/producto/camisa-blanca', null), 'product_page');
+  assert.equal(whatsappLocation('/ayuda/envios'), 'help_page');
+  assert.equal(whatsappLocation('/'), 'home');
+  assert.equal(whatsappLocation('/pedido/abc'), 'order_page');
+  assert.equal(whatsappLocation('/favoritos'), 'other');
 });
 
 test('Google Ads Purchase conversion: send_to with the account ID and label, real value and the order number', () => {

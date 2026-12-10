@@ -28,7 +28,7 @@ export function Header() {
   const count = cart.reduce((s, i) => s + i.qty, 0);
 
   return (
-    <header
+    <header data-ga-region="header"
       data-scrolled={scrolled ? '1' : undefined}
       className="site-header sticky top-0 z-40 grid h-[72px] grid-cols-[1fr_auto_1fr] items-center border-b border-line bg-white px-1 text-ink transition-colors duration-300 sm:px-5"
     >

@@ -51,6 +51,47 @@ export interface TrackedOrder {
   items: Array<{ sku: string; name: string; price: number; qty: number; size?: string; category?: string }>;
 }
 
+/** A product as every GA4 ecommerce event sends it (the same shape as "purchase"). */
+export interface TrackItem { sku: string; name: string; price: number; qty?: number; size?: string | null; category?: string | null }
+
+export interface GaItem {
+  item_id: string; item_name: string; price: number; quantity: number;
+  item_variant?: string; item_category?: string; item_list_id?: string; item_list_name?: string; index?: number;
+}
+
+/** item_id = SKU (style code), item_variant = size. */
+export function gaItem(i: TrackItem, list?: { id?: string; name?: string; index?: number }): GaItem {
+  return {
+    item_id: i.sku, item_name: i.name, price: i.price, quantity: i.qty ?? 1,
+    ...(i.size ? { item_variant: i.size } : {}), ...(i.category ? { item_category: i.category } : {}),
+    ...(list?.id ? { item_list_id: list.id } : {}), ...(list?.name ? { item_list_name: list.name } : {}),
+    ...(list?.index != null ? { index: list.index } : {}),
+  };
+}
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/** Ecommerce parameters: currency USD, value = Σ price × quantity, plus any extra (shipping_tier…). */
+export function ecommerceParams(items: GaItem[], extra: Record<string, unknown> = {}) {
+  return { currency: 'USD', value: cents(items.reduce((s, i) => s + i.price * i.quantity, 0)), items, ...extra };
+}
+
+/** view_item_list / select_item: the list, no value. */
+export function listParams(items: GaItem[], list: { id: string; name: string }) {
+  return { item_list_id: list.id, item_list_name: list.name, items };
+}
+
+/** Where a WhatsApp link was clicked, from the closest marked region or the page path. */
+export function whatsappLocation(path: string, region?: string | null): string {
+  if (region) return region;
+  if (path === '/') return 'home';
+  const pages: Array<[RegExp, string]> = [
+    [/^\/producto\//, 'product_page'], [/^\/coleccion\//, 'collection_page'], [/^\/ayuda\//, 'help_page'],
+    [/^\/tienda/, 'store_page'], [/^\/pedido\//, 'order_page'], [/^\/checkout/, 'checkout'], [/^\/guia-de-tallas/, 'size_guide'],
+  ];
+  return pages.find(([re]) => re.test(path))?.[1] ?? 'other';
+}
+
 /** GA4 ecommerce "purchase" event as Tag Manager expects it. */
 export function purchaseEvent(o: TrackedOrder) {
   return {
@@ -61,10 +102,7 @@ export function purchaseEvent(o: TrackedOrder) {
       tax: o.tax,
       shipping: o.shipping,
       currency: 'USD',
-      items: o.items.map(i => ({
-        item_id: i.sku, item_name: i.name, price: i.price, quantity: i.qty,
-        ...(i.size ? { item_variant: i.size } : {}), ...(i.category ? { item_category: i.category } : {}),
-      })),
+      items: o.items.map(i => gaItem(i)),
     },
   };
 }

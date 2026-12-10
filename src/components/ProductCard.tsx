@@ -15,7 +15,8 @@ export function ProductCard({ p, variant = 'carousel', badge }: { p: CardProduct
   const deal = promo?.cardBadge ? promo.label : null;
   const pad = variant === 'grid' ? 'px-3' : '';
   return (
-    <div className="card flex min-w-0 flex-col gap-2.5">
+    <div className="card flex min-w-0 flex-col gap-2.5"
+      data-ga-item={JSON.stringify({ sku: p.styleCode, name: p.name, price: p.price, category: p.category })}>
       <div className="relative">
         <Link prefetch={false} href={href} aria-label={p.name} tabIndex={-1}>
           <ProductImage src={p.image} alt2={p.image2} alt={p.name} />

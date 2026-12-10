@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SizeGuideEvent } from '@/components/Analytics';
 
 export const metadata: Metadata = { title: 'Guía de tallas' };
 
@@ -19,6 +20,7 @@ const TABLES: Array<{ title: string; note: string; head: string[]; rows: string[
 export default function SizeGuide() {
   return (
     <section className="gutter flex flex-col gap-12 pb-24 pt-10">
+      <SizeGuideEvent />
       <div className="flex flex-col gap-3">
         <h1 className="display m-0 text-[clamp(36px,5vw,64px)] leading-none">Guía de tallas</h1>
         <p className="m-0 max-w-[620px] text-sm leading-relaxed text-muted">Medidas de referencia. ¿Dudas con tu talla? Escríbenos por WhatsApp o visítanos: el cambio de talla es gratis.</p>

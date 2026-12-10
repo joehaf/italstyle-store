@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { CardProduct } from '@/lib/catalog-types';
+import { track, useTrackOnce } from '@/lib/analytics';
 import { sizeSort } from '@/lib/interfuerza/mapping';
+import { gaItem, listParams } from '@/lib/tracking';
 import { ChevronDown, CloseIcon, FilterIcon, Grid2Icon, Grid4Icon } from './icons';
 import { ProductCard } from './ProductCard';
 
@@ -12,7 +14,9 @@ const SORTS: Array<[Sort, string]> = [['destacados', 'Destacados'], ['novedades'
 const PRICES: Array<[string, number, number]> = [['Hasta $50', 0, 50], ['$50 – $100', 50, 100], ['$100 – $200', 100, 200], ['Más de $200', 200, Infinity]];
 const PAGE = 24;
 
-export function CollectionView({ title, crumb, products, categories, promo, keepOrder = false }: {
+export function CollectionView({ listId, title, crumb, products, categories, promo, keepOrder = false }: {
+  /** Collection slug: GA4 item_list_id. */
+  listId: string;
   title: string;
   keepOrder?: boolean;
   promo?: string | null;
@@ -30,9 +34,11 @@ export function CollectionView({ title, crumb, products, categories, promo, keep
   const [panel, setPanel] = useState(false);
 
   // ?tipo=camisas opens on that chip (shareable links); choosing a chip updates the address.
+  const [ready, setReady] = useState(false);   // the ?tipo chip is applied: the list shown is final
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tipo');
     if (t && categories.some(([c]) => c === t)) setCat(t);
+    setReady(true);
   }, [categories]);
   const pick = (c: string | null) => {
     setCat(c); setShown(PAGE); reset();
@@ -62,6 +68,13 @@ export function CollectionView({ title, crumb, products, categories, promo, keep
     else if (!keepOrder) l.sort((a, b) => Number(b.featured) - Number(a.featured) || b.sizes.filter(s => s.inStock).length - a.sizes.filter(s => s.inStock).length || b.units - a.units);
     return l;
   }, [base, sizes, colors, prices, sort, keepOrder]);
+
+  // GA4 view_item_list: the products shown (first page), on arrival and on each chip change.
+  useTrackOnce(ready ? `${listId}|${cat ?? ''}` : null, () => {
+    const l = { id: listId, name: title };
+    track('view_item_list', listParams(list.slice(0, PAGE).map((p, index) =>
+      gaItem({ sku: p.styleCode, name: p.name, price: p.price, category: p.category }, { ...l, index })), l));
+  });
 
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
   const nFilters = sizes.length + colors.length + prices.length;
@@ -120,7 +133,7 @@ export function CollectionView({ title, crumb, products, categories, promo, keep
           {nFilters > 0 && <button className="btn btn-outline" onClick={reset}>Quitar filtros</button>}
         </div>
       ) : (
-        <section className={`grid grid-cols-2 gap-x-[2px] gap-y-8 pt-[2px] md:grid-cols-3 ${cols === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
+        <section data-ga-list-id={listId} data-ga-list-name={title} className={`grid grid-cols-2 gap-x-[2px] gap-y-8 pt-[2px] md:grid-cols-3 ${cols === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
           {visible.map(p => <ProductCard key={p.slug} p={p} variant="grid" />)}
         </section>
       )}

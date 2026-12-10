@@ -1,7 +1,7 @@
 'use client';
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { sized } from '@/lib/img';
 import { CloseIcon, WhatsAppIcon } from './icons';
@@ -9,6 +9,8 @@ import { useStore } from './providers';
 import { BOGO_PROMO, applyBogo, applyBundles } from '@/config/promos';
 import { allocate, picksLabel } from '@/lib/allocate';
 import { itbmsOf, money, whatsappUrl } from '@/config/store';
+import { track } from '@/lib/analytics';
+import { ecommerceParams, gaItem } from '@/lib/tracking';
 
 /**
  * Cart drawer from the right. No payment gateway yet: "Enviar pedido" opens
@@ -31,6 +33,15 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
       .catch(() => {});
     return () => { live = false; };
   }, [cartOpen, missing]);
+  // GA4 view_cart: each time the drawer opens with something in it.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const opening = cartOpen && !wasOpen.current;
+    wasOpen.current = cartOpen;
+    if (!opening || !cart.length) return;
+    track('view_cart', ecommerceParams(cart.map(i => gaItem({ sku: i.styleCode, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category ?? found[i.slug]?.category }))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartOpen]);
   const imageOf = (i: (typeof cart)[number]) => sized(i.image ?? found[i.slug]?.image ?? null, 200);
 
   // Bundles (3 x $119.99 shirts, 2 x $99 chinos…)
@@ -60,6 +71,7 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
       <div className={`absolute inset-0 bg-black/45 transition-opacity duration-300 ${cartOpen ? 'opacity-100' : 'opacity-0'}`} onClick={close} />
       <aside
         aria-label="Carrito"
+        data-ga-region="cart"
         inert={!cartOpen}
         className={`absolute inset-y-0 right-0 flex w-full flex-col bg-white transition-transform duration-300 ease-out sm:w-[440px] ${
           cartOpen ? 'translate-x-0' : 'translate-x-full'

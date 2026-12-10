@@ -113,7 +113,7 @@ export default async function ProductPage({ params }: Props) {
       </section>
 
       {look.length > 0 && (
-        <section className="pb-[88px] pt-[72px]">
+        <section data-ga-list-id="completa-el-look" data-ga-list-name="Completa el look" className="pb-[88px] pt-[72px]">
           <Carousel header={<h2 className="h-section">Completa el look</h2>} itemClass="w-[clamp(200px,19vw,280px)]">
             {look.map(o => <ProductCard key={o.slug} p={toCard(o)} badge={null} />)}
           </Carousel>
