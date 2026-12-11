@@ -92,6 +92,8 @@ export interface Catalog {
   error?: string;
   /** Diagnostics for /estado: rows the public key could read, and whether store_settings exists. */
   rawProducts?: number;
+  /** Which Supabase download built it: light (the site) or full (feeds, or the light one failed). */
+  download?: 'light' | 'full';
   settingsMissing?: boolean;
   /** Old product addresses of merged codes → the product they're shown under. */
   redirects?: Record<string, string>;

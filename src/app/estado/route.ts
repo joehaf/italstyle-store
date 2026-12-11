@@ -13,6 +13,7 @@ export async function GET() {
     source: c.source,
     preview: c.preview,
     productsReadable: c.rawProducts ?? 0,
+    download: c.download ?? null,
     productsShown: c.products.length,
     productsInStock: c.products.filter(p => p.inStock).length,
     payments: paymentsCheck(),

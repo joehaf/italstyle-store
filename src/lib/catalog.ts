@@ -142,9 +142,10 @@ async function load(): Promise<Catalog> {
         if (stamp ? memo.stamp === stamp && age < MAX_MS : age < TTL_MS) return memo.value;
       }
       // The light download; should it ever fail, the full one (the long-standing shape) rather than an empty store.
+      let download: 'light' | 'full' = 'light';
       const rows = await loadFromSupabase(db, settings, false)
-        .catch(e => { console.error('[catalog] light load failed, using the full one:', e); return loadFromSupabase(db, settings, true); });
-      value = buildCatalog(rows, 'supabase');
+        .catch(e => { console.error('[catalog] light load failed, using the full one:', e); download = 'full'; return loadFromSupabase(db, settings, true); });
+      value = { ...buildCatalog(rows, 'supabase'), download };
     } catch (e) {
       console.error('[catalog]', e);
       value = { products: [], preview: false, source: 'none', error: String(e) };
