@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { activeCollections, collectionView, getCatalog } from '@/lib/catalog';
 
-export const revalidate = 3600;
+export const revalidate = 86400;   // once a day (Vercel ISR writes)
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const c = await getCatalog();

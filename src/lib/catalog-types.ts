@@ -1,8 +1,9 @@
 // Shapes the storefront components receive. Safe to import from client code.
 
-export interface SizeOption {
-  size: string;
-  inStock: boolean;
+/** What a product card needs of a size (lists send only this: smaller pages). */
+export interface CardSize { size: string; inStock: boolean }
+
+export interface SizeOption extends CardSize {
   /** Units at the physical shop's bodega (for "Disponible en tienda"). */
   atStore: boolean;
   /** Online units of this size, all codes together. */
@@ -49,7 +50,7 @@ export interface CardProduct {
   styleCode: string;
   colorLabel: string;
   hex: string;
-  sizes: SizeOption[];
+  sizes: CardSize[];
   inStock: boolean;
   isNew: boolean;
   image: string | null;
@@ -66,7 +67,10 @@ export interface CardProduct {
   chip?: string;
 }
 
-export interface FullProduct extends CardProduct {
+/** The product page's buy box: a card plus each size's stock (store availability, InterFuerza codes for the cart). */
+export interface BuyBoxProduct extends CardProduct { sizes: SizeOption[] }
+
+export interface FullProduct extends BuyBoxProduct {
   images: Array<{ url: string; alt: string }>;
   description: string | null;
   composition: string | null;

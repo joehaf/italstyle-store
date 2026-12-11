@@ -12,9 +12,10 @@ import { JsonLd, siteUrl } from '@/components/JsonLd';
 import { returnPolicyJsonLd, shippingDetailsJsonLd } from '@/config/seo';
 import { completeTheLook, getCatalog, getProduct, toBuyBox, toCard } from '@/lib/catalog';
 
-export const revalidate = 300;
+// ISR: rebuilt at most once a day (Vercel ISR writes). Stock changes only with the 3-day sync; admin saves refresh at once; checkout re-checks live stock.
+export const revalidate = 86400;
 
-// Rendered on first visit, then cached for 5 minutes (ISR).
+// Rendered on first visit, then cached (see revalidate above).
 export function generateStaticParams() { return []; }
 
 type Props = { params: Promise<{ slug: string }> };

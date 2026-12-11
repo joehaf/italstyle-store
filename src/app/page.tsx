@@ -13,7 +13,8 @@ import { HOME_IMAGES, tileImage } from '@/config/home';
 import { STORE, freeShippingText, storeAddress, whatsappUrl } from '@/config/store';
 import { activeCollections, getCatalog, homeSelections, setupStatus, toCard } from '@/lib/catalog';
 
-export const revalidate = 300;
+// ISR: rebuilt at most once a day (Vercel ISR writes). Stock changes only with the 3-day sync; admin saves refresh at once; checkout re-checks live stock.
+export const revalidate = 86400;
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const TILE_ORDER = ['trajes', 'blazers', 'camisas', 'knitwear', 'pantalones', 'zapatos', 'polos', 't-shirts', 'outerwear'];

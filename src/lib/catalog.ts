@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { STORE } from '@/config/store';
 import { FABRIC_ALIASES, STYLE_ALIASES, sellOrderOf } from '@/config/sync';
-import type { Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
+import type { BuyBoxProduct, Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
 import { buildDemoRows } from './demo-catalog';
 import { CEREMONIA } from '@/config/ceremonia';
 import { SEARCH_SYNONYMS } from '@/config/search';
@@ -109,6 +109,9 @@ export const getCatalog = cache(load);
 
 /** Forget the cached catalog on this server (after an admin change). */
 export function invalidateCatalog(): void { memo = null; }
+
+/** A fresh catalog from the database, past this request's cache and the in-memory copy (admin: the "after" of a change). */
+export async function reloadCatalog(): Promise<Catalog> { memo = null; return load(); }
 
 // ─── Building ───────────────────────────────────────────────────────────────
 
@@ -333,14 +336,15 @@ export function setupStatus(c: Catalog): string | null {
 // ─── Queries ────────────────────────────────────────────────────────────────
 
 /**
- * Strip editorial fields for cards (smaller client payload). The product page
- * keeps each colour's sizes, to grey out colours without the chosen size.
+ * Strip what cards don't use (smaller pages, fewer Vercel ISR writes): editorial
+ * fields, each size's stock details and each colour's sizes. The product page
+ * keeps both (store availability, codes for the cart, greying out colours).
  */
 export function toCard(p: FullProduct): CardProduct {
   const card = toBuyBox(p);
-  return { ...card, swatches: card.swatches.map(({ sizes: _z, ...s }) => s) };
+  return { ...card, sizes: card.sizes.map(s => ({ size: s.size, inStock: s.inStock })), swatches: card.swatches.map(({ sizes: _z, ...s }) => s) };
 }
-export function toBuyBox(p: FullProduct): CardProduct {
+export function toBuyBox(p: FullProduct): BuyBoxProduct {
   const { images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, suit: _suit, ...card } = p;
   return card;
 }
@@ -523,6 +527,33 @@ function baseCollectionView(c: Catalog, slug: string): CollectionView | null {
     categories: present.length > 1 ? present.map(cat => [cat, CATEGORY_PLURAL_ES[cat] ?? cat]) : [],
     keepOrder: true,
   };
+}
+
+/** Every collection page: the menu's collections, the two groups and the special lists. */
+export function collectionSlugs(c: Catalog): string[] {
+  return [...activeCollections(c).map(k => k.slug), 'ropa', 'accesorios', 'todo', 'nuevos', 'rebajas', CEREMONIA.slug];
+}
+
+/**
+ * Pages to rebuild after an admin change to some products, from the catalog
+ * before and after it: their product pages and those of their other colours
+ * (colour dots), the suit pieces that offer them, every collection list that
+ * shows any of them, and home. Returns null when the menu changes too (a
+ * collection emptied or filled): then every page needs rebuilding.
+ */
+export function pagesShowing(before: Catalog, after: Catalog, slugs: string[], styleCodes: string[]): string[] | null {
+  const menu = (c: Catalog) => activeCollections(c).map(k => k.slug).join('|');
+  if (menu(before) !== menu(after)) return null;
+  const all = (c: Catalog) => [...c.products, ...(c.unlisted ?? [])];
+  const codes = new Set(styleCodes.map(fold));
+  const touched = new Set(slugs);
+  for (const c of [before, after]) for (const p of all(c)) if (codes.has(fold(p.styleCode))) touched.add(p.slug);
+  const pages = new Set<string>(['/', ...[...touched].map(s => `/producto/${s}`)]);
+  for (const c of [before, after]) for (const p of all(c)) if (p.suit.some(s => touched.has(s.slug))) pages.add(`/producto/${p.slug}`);
+  for (const slug of new Set([...collectionSlugs(before), ...collectionSlugs(after)])) {
+    if ([before, after].some(c => collectionView(c, slug)?.products.some(p => touched.has(p.slug)))) pages.add(`/coleccion/${slug}`);
+  }
+  return [...pages];
 }
 
 /** Collections that have at least one product in stock, for menus and tiles. */

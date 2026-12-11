@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { checkPassword, endSession, requireAdmin, startSession } from '@/lib/admin/auth';
-import { invalidateCatalog } from '@/lib/catalog';
+import { getCatalog, invalidateCatalog, pagesShowing, reloadCatalog } from '@/lib/catalog';
+import type { Catalog } from '@/lib/catalog-types';
 import { ordersDb } from '@/lib/orders';
 
 export async function login(form: FormData) {
@@ -42,17 +43,42 @@ export async function setOrderFlag(form: FormData) {
   redirect(back(form, '/admin/pedidos'));
 }
 
+// ─── Refreshing the website ─────────────────────────────────────────────────
+
+/**
+ * After products change, rebuild only the pages that show them (each rebuild is
+ * a Vercel ISR write): see pagesShowing. Every page when the menu changes, when
+ * the change is very large, or when the products can't be looked up.
+ */
+async function refreshProducts(ids: string[], before: Catalog) {
+  const db = ordersDb();
+  const rows: Array<{ slug: string; style_code: string }> = [];
+  for (let i = 0; db && i < ids.length; i += 100) {
+    const { data } = await db.from('products').select('slug, style_code').in('id', ids.slice(i, i + 100));
+    rows.push(...((data ?? []) as typeof rows));
+  }
+  const pages = rows.length ? pagesShowing(before, await reloadCatalog(), rows.map(r => r.slug), rows.map(r => r.style_code)) : null;
+  if (!pages || pages.length > 200) { invalidateCatalog(); revalidatePath('/', 'layout'); return; }
+  for (const path of pages) revalidatePath(path);
+}
+
+/** A hand-edited section lives on one page: home ("inicio-…") or its collection. */
+function refreshSection(section: string) {
+  invalidateCatalog();
+  revalidatePath(section.startsWith('inicio') ? '/' : `/coleccion/${section}`);
+}
+
 // ─── Sales ──────────────────────────────────────────────────────────────────
 
 async function updateProducts(ids: string[], patch: Record<string, number | null>): Promise<string | null> {
   const db = ordersDb();
   if (!db) return 'Falta SUPABASE_SERVICE_ROLE_KEY.';
+  const before = await getCatalog();
   for (let i = 0; i < ids.length; i += 100) {
     const { error } = await db.from('products').update(patch).in('id', ids.slice(i, i + 100));
     if (error) return /sale_/.test(error.message) ? 'Falta ejecutar la migración 0004_admin.sql en Supabase.' : error.message;
   }
-  invalidateCatalog();
-  revalidatePath('/', 'layout');
+  await refreshProducts(ids, before);
   return null;
 }
 
@@ -95,11 +121,12 @@ async function setHidden(form: FormData, hide: boolean) {
   if (!ids.length) redirect(withMsg(to, 'Selecciona al menos un producto.'));
   const db = ordersDb();
   let err: string | null = db ? null : 'Falta SUPABASE_SERVICE_ROLE_KEY.';
+  const before = await getCatalog();
   for (let i = 0; db && !err && i < ids.length; i += 100) {
     const { error } = await db.from('products').update({ status: hide ? 'hidden' : 'draft' }).in('id', ids.slice(i, i + 100));
     if (error) err = error.message;
   }
-  if (!err) { invalidateCatalog(); revalidatePath('/', 'layout'); }
+  if (!err) await refreshProducts(ids, before);
   redirect(withMsg(to, err ?? `${ids.length} producto${ids.length === 1 ? '' : 's'} ${hide ? 'ocultado' : 'visible'}${ids.length === 1 ? '' : 's'} en la web.`));
 }
 
@@ -184,7 +211,7 @@ async function sectionChange(form: FormData, mode: 'add' | 'remove') {
     const hide = slugs.filter(s => !wasAdded.has(s));
     if (hide.length) ({ error } = await db!.from('section_overrides').upsert(hide.map(product_slug => ({ section, product_slug, mode })), { onConflict: 'section,product_slug' }));
   }
-  if (!error) { invalidateCatalog(); revalidatePath('/', 'layout'); }
+  if (!error) refreshSection(section);
   const n = slugs.length;
   redirect(withMsg(to, error
     ? (/section_overrides/.test(error.message) ? 'Ejecuta supabase/migrations/0007_codes_sections.sql en Supabase.' : error.message)
@@ -197,7 +224,7 @@ export async function sectionUndo(form: FormData) {
   await requireAdmin();
   const section = String(form.get('section') ?? '');
   await ordersDb()?.from('section_overrides').delete().eq('id', Number(form.get('id')));
-  invalidateCatalog(); revalidatePath('/', 'layout');
+  refreshSection(section);
   redirect(withMsg(`/admin/secciones?s=${encodeURIComponent(section)}`, 'Cambio deshecho.'));
 }
 
@@ -250,10 +277,10 @@ export async function gridUpdate(
   } else {
     patch = { sale_percent: null, sale_price: null };
   }
+  const before = await getCatalog();
   const { error, noLabels } = await patchProducts(ids, patch);
   if (error) return { ok: false, msg: error };
-  invalidateCatalog();
-  revalidatePath('/', 'layout');
+  await refreshProducts(ids, before);
   const n = plural(ids.length, 'color', 'colores');
   const msg = op === 'hide' ? `${n} ${ids.length === 1 ? 'ocultado' : 'ocultados'} de la web${patch.hidden_label && !noLabels ? ` con la etiqueta "${patch.hidden_label}"` : ''}.`
     : op === 'show' ? `${n} ${ids.length === 1 ? 'visible' : 'visibles'} otra vez en la web (si tienen foto y stock).`
@@ -265,6 +292,7 @@ export async function gridUpdate(
 /** Undo: put the products back exactly as they were before the last change. */
 export async function gridRestore(prev: GridSnapshot[]): Promise<GridResult> {
   await requireAdmin();
+  const before = await getCatalog();
   const groups = new Map<string, { patch: Patch; ids: string[] }>();
   for (const s of prev.slice(0, 5000)) {
     const patch: Patch = {
@@ -279,7 +307,6 @@ export async function gridRestore(prev: GridSnapshot[]): Promise<GridResult> {
     const { error } = await patchProducts(ids, patch);
     if (error) return { ok: false, msg: error };
   }
-  invalidateCatalog();
-  revalidatePath('/', 'layout');
+  await refreshProducts(prev.slice(0, 5000).map(s => String(s.id)), before);
   return { ok: true, msg: 'Cambio deshecho.' };
 }

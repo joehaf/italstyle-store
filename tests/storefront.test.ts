@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, searchProducts, type CatalogRows } from '../src/lib/catalog';
+import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, pagesShowing, searchProducts, toBuyBox, toCard, type CatalogRows } from '../src/lib/catalog';
 import type { FullProduct } from '../src/lib/catalog-types';
 import { COLLECTIONS, displayName, colorLabel } from '../src/lib/naming';
 
@@ -78,6 +78,30 @@ const suitRows = (): CatalogRows => {
       .map(id => ({ product_id: id, url: `https://x/${id}.jpg`, position: 0, alt_es: null })),
   };
 };
+
+test('admin change: only the pages showing the products are rebuilt; a menu change rebuilds everything', () => {
+  const live = (r: CatalogRows) => ({ ...r, preview: false });
+  const hide = (ids: string[]) => { const r = live(suitRows()); r.products = r.products.map(p => (ids.includes(p.id) ? { ...p, status: 'hidden' } : p)); return buildCatalog(r, 'supabase'); };
+  const before = buildCatalog(live(suitRows()), 'supabase');
+  const pages = pagesShowing(before, hide(['pants']), ['pants'], ['CONP12-R008'])!;
+  for (const path of ['/', '/producto/pants', '/producto/jacket', '/producto/vest', '/coleccion/trajes', '/coleccion/ropa', '/coleccion/todo']) {
+    assert.ok(pages.includes(path), `${path} shows the trousers (or offers them as the suit's piece)`);
+  }
+  for (const path of ['/producto/polo', '/producto/shoes', '/coleccion/polos', '/coleccion/zapatos', '/coleccion/accesorios']) {
+    assert.ok(!pages.includes(path), `${path} doesn't show them`);
+  }
+  assert.ok(pages.length < before.products.length + 5, 'far fewer than every page');
+  // Other colours of the style: their colour dots change.
+  assert.ok(pagesShowing(before, hide(['jacket-grey']), ['jacket-grey'], ['CONG80-R008'])!.includes('/producto/jacket'));
+  // The only swimsuit hidden: Swimwear leaves the menu, which is on every page.
+  assert.equal(pagesShowing(before, hide(['swim']), ['swim'], ['XUTH02-6227']), null);
+});
+
+test('cards carry only size + in stock; the product page keeps store and code stock', () => {
+  const p = buildCatalog(suitRows(), 'supabase').products.find(x => x.slug === 'jacket')!;
+  assert.deepEqual(Object.keys(toCard(p).sizes[0]).sort(), ['inStock', 'size']);
+  assert.ok('refs' in toBuyBox(p).sizes[0] && 'atStore' in toBuyBox(p).sizes[0]);
+});
 
 test('modular jacket + trousers of the same line/fabric/colour are one suit, shown in Trajes', () => {
   const c = buildCatalog(suitRows(), 'supabase');

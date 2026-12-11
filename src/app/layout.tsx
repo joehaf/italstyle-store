@@ -17,7 +17,8 @@ import { activeCollections, collectionView, getCatalog } from '@/lib/catalog';
 import { cardPaymentsReady } from '@/lib/orders';
 import { COLLECTIONS, GROUPS } from '@/lib/naming';
 
-export const revalidate = 300;
+// ISR: rebuilt at most once a day (Vercel ISR writes). Stock changes only with the 3-day sync; admin saves refresh at once; checkout re-checks live stock.
+export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
   const catalog = await getCatalog();

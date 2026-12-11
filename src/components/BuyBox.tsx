@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import type { CardProduct } from '@/lib/catalog-types';
+import type { BuyBoxProduct } from '@/lib/catalog-types';
 import { BOGO_PROMO, bogoOn, promoFor, promoMoney } from '@/config/promos';
 import { STORE, freeShippingText, money, whatsappUrl, withItbms } from '@/config/store';
 import { track, useTrackOnce } from '@/lib/analytics';
@@ -12,7 +12,7 @@ import { ExchangeIcon, PinIcon, TruckIcon, WhatsAppIcon } from './icons';
 import { FavButton } from './FavButton';
 import { useStore } from './providers';
 
-export function BuyBox({ p, crumb }: { p: CardProduct; crumb: { label: string; href: string } | null }) {
+export function BuyBox({ p, crumb }: { p: BuyBoxProduct; crumb: { label: string; href: string } | null }) {
   const params = useSearchParams();
   const { addToCart, setCartOpen } = useStore();
   const promo = promoFor(p.category, p.styleCode);
