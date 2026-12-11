@@ -10,7 +10,7 @@ import { SuitParts } from '@/components/SuitParts';
 import { STORE, money, withItbms } from '@/config/store';
 import { JsonLd, siteUrl } from '@/components/JsonLd';
 import { returnPolicyJsonLd, shippingDetailsJsonLd } from '@/config/seo';
-import { completeTheLook, getCatalog, getProduct, toBuyBox, toCard } from '@/lib/catalog';
+import { completeTheLook, getCatalog, getProduct, productDetails, toBuyBox, toCard } from '@/lib/catalog';
 
 // ISR: rebuilt at most once a day (Vercel ISR writes). Stock changes only with the 3-day sync; admin saves refresh at once; checkout re-checks live stock.
 export const revalidate = 86400;
@@ -21,8 +21,9 @@ export function generateStaticParams() { return []; }
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = getProduct(await getCatalog(), (await params).slug);
-  if (!p) return { title: 'Producto' };
+  const found = getProduct(await getCatalog(), (await params).slug);
+  if (!found) return { title: 'Producto' };
+  const p = await productDetails(found);
   const first = (p.description ?? '').split(/(?<=\.)\s|\n/)[0]?.trim();
   const description = `${p.name} ${STORE.brand}: ${money(p.price)} + ITBMS.${first ? ` ${first}` : ''} Tienda en ${STORE.store.name} y envío en ${STORE.shippingArea}.`.slice(0, 300);
   // Share preview (WhatsApp, Instagram…): the product photo
@@ -37,12 +38,14 @@ const SLOTS = ['Foto 1 · frente', 'Foto 2 · modelo', 'Foto 3 · espalda', 'Fot
 
 export default async function ProductPage({ params }: Props) {
   const catalog = await getCatalog();
-  const p = getProduct(catalog, (await params).slug);
-  if (!p) {
+  const found = getProduct(catalog, (await params).slug);
+  if (!found) {
     const to = catalog.redirects?.[(await params).slug];
     if (to) permanentRedirect(`/producto/${to}`);
     notFound();
   }
+  // The catalog carries no texts and two photos per product: this page loads its own.
+  const p = await productDetails(found);
   const look = completeTheLook(catalog, p);
   const crumb = p.collectionSlug ? { label: p.collectionTitle!, href: `/coleccion/${p.collectionSlug}` } : null;
   const photos = p.images.length ? p.images : SLOTS.map(() => null);

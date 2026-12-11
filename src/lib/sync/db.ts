@@ -67,7 +67,19 @@ export interface RunStats {
   error?: string;
 }
 
+/**
+ * Tell the website the catalog changed (store_settings.updated_at): its servers
+ * keep their downloaded copy until this stamp moves. Never fails the run.
+ */
+export async function touchCatalog(db: SupabaseClient): Promise<void> {
+  try {
+    const { error } = await db.from('store_settings').update({ updated_at: new Date().toISOString() }).eq('id', 1);
+    if (error) console.warn(`catalog stamp: ${error.message}`);
+  } catch (e) { console.warn(`catalog stamp: ${String(e)}`); }
+}
+
 export async function finishRun(db: SupabaseClient, id: number, status: RunStatus, stats: RunStats): Promise<void> {
+  if (status === 'ok') await touchCatalog(db);
   check(await db.from('sync_runs').update({ status, finished_at: new Date().toISOString(), ...stats }).eq('id', id), 'update sync_runs');
 }
 

@@ -71,6 +71,8 @@ export interface CardProduct {
 export interface BuyBoxProduct extends CardProduct { sizes: SizeOption[] }
 
 export interface FullProduct extends BuyBoxProduct {
+  /** Database id (server only: the product page loads its texts and photos with it). */
+  id?: string;
   images: Array<{ url: string; alt: string }>;
   description: string | null;
   composition: string | null;

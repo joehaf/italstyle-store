@@ -1,7 +1,7 @@
 import { siteUrl } from '@/components/JsonLd';
 import { GOOGLE_CATEGORY, shippingCost } from '@/config/seo';
 import { STORE, withItbms } from '@/config/store';
-import { getCatalog } from '@/lib/catalog';
+import { getFullCatalog } from '@/lib/catalog';
 import { sized } from '@/lib/img';
 import { CATEGORY_PLURAL_ES } from '@/lib/naming';
 
@@ -35,7 +35,7 @@ function variantId(slug: string, size: string): string {
  * by product code (item_group_id).
  */
 export async function GET() {
-  const c = await getCatalog();
+  const c = await getFullCatalog();
   const site = siteUrl();
   const items: string[] = [];
   for (const p of c.products) {

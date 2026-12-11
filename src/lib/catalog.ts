@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { STORE } from '@/config/store';
 import { FABRIC_ALIASES, STYLE_ALIASES, sellOrderOf } from '@/config/sync';
 import type { BuyBoxProduct, Catalog, CardProduct, FullProduct, SizeOption, SuitRole } from './catalog-types';
@@ -42,70 +42,150 @@ function looksSecret(key: string): boolean {
   } catch { return false; }
 }
 
-const PRODUCT_COLS = 'id, style_code, color, category, slug, name_es, description_es, composition, care, fit, status, featured';
+/*
+ * Supabase egress (free plan: 5.5 GB a month) is mostly this download, so:
+ *  - the catalog is kept on each server until the data changes: admin saves and
+ *    the inventory sync stamp store_settings.updated_at, a tiny row read first;
+ *  - lists get a light download: no long texts, two photos per product, the
+ *    shop's stock only (not every warehouse), no hidden products, no row ids;
+ *  - the product page loads its own texts and photos (productDetails), and the
+ *    Google feeds the full download (getFullCatalog).
+ */
+const PRODUCT_COLS = 'id, style_code, color, category, slug, name_es, status, featured';
+const PRODUCT_TEXT_COLS = 'description_es, composition, care, fit';
+const IMAGE_COLS = 'product_id, url, position, alt_es';
 
-async function loadFromSupabase(url: string, key: string): Promise<CatalogRows> {
-  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const all = async <T,>(table: string, cols: string): Promise<T[]> => {
+function supabaseEnv(): { url: string; key: string } | { error: string } | null {
+  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  if (looksSecret(key)) return { error: 'SUPABASE_ANON_KEY is a secret key. Use the publishable (anon) key.' };
+  return { url, key };
+}
+
+let client: { key: string; db: SupabaseClient } | null = null;
+function storefrontDb(url: string, key: string): SupabaseClient {
+  if (client?.key !== url + key) client = { key: url + key, db: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) };
+  return client.db;
+}
+
+interface Settings { preview: boolean; missing: boolean; stamp: string | null }
+
+/** store_settings: preview flag and the "catalog changed" stamp (one tiny row). */
+async function readSettings(db: SupabaseClient): Promise<Settings> {
+  const { data, error } = await db.from('store_settings').select('catalog_preview, updated_at').eq('id', 1).maybeSingle();
+  if (error) console.warn('[catalog] store_settings unreadable (migration 0002 not run?):', error.message);
+  return { preview: error ? process.env.CATALOG_PREVIEW === '1' : !!data?.catalog_preview, missing: !!error, stamp: error ? null : (data?.updated_at as string | null) ?? null };
+}
+
+async function loadFromSupabase(db: SupabaseClient, settings: Settings, full: boolean): Promise<CatalogRows> {
+  const all = async <T,>(table: string, cols: string, filter?: (q: any) => any): Promise<T[]> => {   // eslint-disable-line @typescript-eslint/no-explicit-any
     const out: T[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from(table).select(cols).order('id').range(from, from + 999);
+      let q = db.from(table).select(cols);
+      if (filter) q = filter(q);
+      const { data, error } = await q.order('id').range(from, from + 999);
       if (error) throw new Error(`${table}: ${error.message}`);
       out.push(...(data as T[]));
       if (!data || data.length < 1000) return out;
     }
   };
-  const settings = await db.from('store_settings').select('catalog_preview').eq('id', 1).maybeSingle();
-  const preview = settings.error ? process.env.CATALOG_PREVIEW === '1' : !!settings.data?.catalog_preview;
-  if (settings.error) console.warn('[catalog] store_settings unreadable (migration 0002 not run?):', settings.error.message);
+  const productCols = full ? `${PRODUCT_COLS}, ${PRODUCT_TEXT_COLS}` : PRODUCT_COLS;
+  const visible = full ? undefined : (q: any) => q.neq('status', 'hidden');   // eslint-disable-line @typescript-eslint/no-explicit-any
   const [products, images] = await Promise.all([
     // Sale columns arrive with migration 0004; until it runs, read without them.
-    all<ProductRow>('products', `${PRODUCT_COLS}, sale_percent, sale_price`)
-      .catch(e => (/sale_/.test(String(e)) ? all<ProductRow>('products', PRODUCT_COLS) : Promise.reject(e))),
-    all<ImageRow>('product_images', 'id, product_id, url, position, alt_es'),
+    all<ProductRow>('products', `${productCols}, sale_percent, sale_price`, visible)
+      .catch(e => (/sale_/.test(String(e)) ? all<ProductRow>('products', productCols, visible) : Promise.reject(e))),
+    // Lists show the first two photos (photo + hover photo); the product page loads the rest.
+    all<ImageRow>('product_images', IMAGE_COLS, full ? undefined : q => q.or('position.is.null,position.lte.1')),
   ]);
+  // Only the shop's stock is needed ("Disponible en tienda"), not every warehouse.
+  const bodega = STORE.store.bodega;
+  const stockCols = full || !/^[A-Za-z0-9_]+$/.test(bodega) ? 'stock_by_bodega' : `at_store:stock_by_bodega->${bodega}`;
+  const V = `product_id, size, size_sort, price, stock_online, ${stockCols}`;
   // Newest columns first; fall back while migrations 0005 / 0002 haven't run.
-  const V = 'id, product_id, size, size_sort, price, stock_online, stock_by_bodega';
   let variants: VariantRow[] = [];
   for (const cols of [`${V}, ifx_created_at, source_style, item_number`, `${V}, ifx_created_at`, V]) {
     try { variants = await all<VariantRow>('variants', cols); break; }
     catch (e) { if (cols === V) throw e; }
   }
+  if (stockCols !== 'stock_by_bodega') {
+    variants = variants.map(v => {
+      const { at_store: n, ...rest } = v as VariantRow & { at_store?: number | string | null };
+      return { ...rest, stock_by_bodega: { [bodega]: Number(n ?? 0) || 0 } };
+    });
+  }
   // Hand-edited sections (migration 0007); none until it runs.
   const overrides = await all<OverrideRow>('section_overrides', 'id, section, product_slug, mode').catch(() => [] as OverrideRow[]);
-  return { products, variants, images, preview, settingsMissing: !!settings.error, overrides };
+  return { products, variants, images, preview: settings.preview, settingsMissing: settings.missing, overrides };
 }
 
+/** Without the stamp (store_settings unreadable), the catalog is kept 2 minutes as before. */
 const TTL_MS = 120_000;
-let memo: { at: number; value: Catalog } | null = null;
+/** With it: until the stamp changes, at most an hour (changes made straight in Supabase show within the hour). */
+const MAX_MS = 3_600_000;
+let memo: { at: number; stamp: string | null; value: Catalog } | null = null;
 
 async function load(): Promise<Catalog> {
-  if (memo && Date.now() - memo.at < TTL_MS) return memo.value;
-  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const env = supabaseEnv();
   let value: Catalog;
-  if (url && key) {
-    if (looksSecret(key)) {
-      value = { products: [], preview: false, source: 'none', error: 'SUPABASE_ANON_KEY is a secret key. Use the publishable (anon) key.' };
-    } else {
-      try {
-        value = buildCatalog(await loadFromSupabase(url, key), 'supabase');
-      } catch (e) {
-        console.error('[catalog]', e);
-        value = { products: [], preview: false, source: 'none', error: String(e) };
+  let stamp: string | null = null;
+  if (env && 'url' in env) {
+    try {
+      const db = storefrontDb(env.url, env.key);
+      // Failed loads are retried after ~15 s.
+      if (memo?.value.source === 'none' && Date.now() - memo.at < 15_000) return memo.value;
+      const settings = await readSettings(db);
+      stamp = settings.stamp;
+      if (memo && memo.value.source !== 'none') {
+        const age = Date.now() - memo.at;
+        if (stamp ? memo.stamp === stamp && age < MAX_MS : age < TTL_MS) return memo.value;
       }
+      // The light download; should it ever fail, the full one (the long-standing shape) rather than an empty store.
+      const rows = await loadFromSupabase(db, settings, false)
+        .catch(e => { console.error('[catalog] light load failed, using the full one:', e); return loadFromSupabase(db, settings, true); });
+      value = buildCatalog(rows, 'supabase');
+    } catch (e) {
+      console.error('[catalog]', e);
+      value = { products: [], preview: false, source: 'none', error: String(e) };
     }
+  } else if (env) {
+    value = { products: [], preview: false, source: 'none', error: env.error };
   } else if (process.env.NODE_ENV !== 'production') {
+    if (memo && Date.now() - memo.at < TTL_MS) return memo.value;
     value = buildCatalog(buildDemoRows(), 'demo');
   } else {
     value = { products: [], preview: false, source: 'none', error: 'SUPABASE_URL / SUPABASE_ANON_KEY not set' };
   }
-  // Errors are retried after ~15 s instead of being cached for the full TTL.
-  memo = { at: value.source === 'none' ? Date.now() - TTL_MS + 15_000 : Date.now(), value };
+  memo = { at: Date.now(), stamp, value };
   return value;
 }
 
 export const getCatalog = cache(load);
+
+/** The full catalog (all texts and photos), for the Google feeds only: not kept in memory. */
+export const getFullCatalog = cache(async (): Promise<Catalog> => {
+  const env = supabaseEnv();
+  if (!env || !('url' in env)) return getCatalog();
+  const db = storefrontDb(env.url, env.key);
+  return buildCatalog(await loadFromSupabase(db, await readSettings(db), true), 'supabase');
+});
+
+/**
+ * A product with its texts and all its photos, for its own page (the catalog
+ * carries neither): two small queries by the product's id.
+ */
+export const productDetails = cache(async (p: FullProduct): Promise<FullProduct> => {
+  const env = supabaseEnv();
+  if (!env || !('url' in env) || !p.id) return p;
+  const db = storefrontDb(env.url, env.key);
+  const [texts, images] = await Promise.all([
+    db.from('products').select(PRODUCT_TEXT_COLS).eq('id', p.id).maybeSingle(),
+    db.from('product_images').select(IMAGE_COLS).eq('product_id', p.id).order('position'),
+  ]);
+  if (texts.error || images.error) { console.error('[catalog] details', texts.error ?? images.error); return p; }
+  return withDetails(p, (texts.data ?? null) as Pick<ProductRow, 'description_es' | 'composition' | 'care' | 'fit'> | null, (images.data ?? []) as ImageRow[]);
+});
 
 /** Forget the cached catalog on this server (after an admin change). */
 export function invalidateCatalog(): void { memo = null; }
@@ -116,6 +196,27 @@ export async function reloadCatalog(): Promise<Catalog> { memo = null; return lo
 // ─── Building ───────────────────────────────────────────────────────────────
 
 const fold = (s: string) => s.trim().toUpperCase();
+
+type Texts = Pick<ProductRow, 'description_es' | 'composition' | 'care' | 'fit'>;
+
+/** Description, composition, care, fit: the imported texts, or the hand-written ones (config/manual-images.ts). */
+function productTexts(manual: ReturnType<typeof manualImages>, replace: boolean, t: Partial<Texts> | null) {
+  return {
+    description: replace ? manual?.description ?? null : t?.description_es ?? manual?.description ?? null,
+    composition: replace ? manual?.composition ?? null : t?.composition ?? manual?.composition ?? null,
+    care: t?.care ?? null,
+    fit: replace ? null : t?.fit ?? null,
+  };
+}
+
+/** A catalog product completed with its texts and all its photos (its own page), same rules as buildCatalog. */
+export function withDetails(p: FullProduct, t: Partial<Texts> | null, imgs: ImageRow[]): FullProduct {
+  const manual = manualImages(p.styleCode, p.colorLabel);
+  const replace = !!manual?.replace;
+  const own = imgs.slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0)).map(i => ({ url: i.url, alt: i.alt_es ?? '' }));
+  const images = manual && (replace || !own.length) ? p.images : own.length ? own : p.images;
+  return { ...p, images, ...productTexts(manual, replace, t) };
+}
 
 export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Catalog {
   const variantsBy = new Map<string, VariantRow[]>();
@@ -179,6 +280,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
     const created = variants.map(v => v.ifx_created_at).filter((d): d is string => !!d).sort()[0] ?? null;
     if (unlistedPage) for (const s of sizes) s.inStock = false;   // nothing can be bought from it
     (unlistedPage ? unlisted : built).push({
+      id: p.id,
       slug: p.slug,
       name: (replace && manual?.name) || fixColorInName(p.name_es?.trim() ?? '', p.color, p.category) || manual?.name || displayName(p.category, p.color),
       price,
@@ -198,10 +300,7 @@ export function buildCatalog(rows: CatalogRows, source: Catalog['source']): Cata
       featured: !!p.featured,
       units: variants.reduce((s, v) => s + Math.max(0, v.stock_online), 0),
       images: images.map(i => ({ url: i.url, alt: i.alt_es ?? '' })),
-      description: replace ? manual?.description ?? null : p.description_es ?? manual?.description ?? null,
-      composition: replace ? manual?.composition ?? null : p.composition ?? manual?.composition ?? null,
-      care: p.care,
-      fit: replace ? null : p.fit,
+      ...productTexts(manual, replace, p),
       collectionSlug: null,
       collectionTitle: null,
       suitRole: null,
@@ -345,7 +444,7 @@ export function toCard(p: FullProduct): CardProduct {
   return { ...card, sizes: card.sizes.map(s => ({ size: s.size, inStock: s.inStock })), swatches: card.swatches.map(({ sizes: _z, ...s }) => s) };
 }
 export function toBuyBox(p: FullProduct): BuyBoxProduct {
-  const { images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, suit: _suit, ...card } = p;
+  const { id: _id, images: _i, description: _d, composition: _c, care: _ca, fit: _f, collectionSlug: _s, collectionTitle: _t, suit: _suit, ...card } = p;
   return card;
 }
 

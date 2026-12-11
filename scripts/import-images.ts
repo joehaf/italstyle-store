@@ -28,7 +28,7 @@ import { InterFuerzaClient } from '../src/lib/interfuerza/client';
 import { coreOf, titleCase } from '../src/lib/interfuerza/mapping';
 import { manualImages } from '../src/config/manual-images';
 import { colorLabel, displayName } from '../src/lib/naming';
-import { createDb, selectAll } from '../src/lib/sync/db';
+import { createDb, selectAll, touchCatalog } from '../src/lib/sync/db';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -179,6 +179,7 @@ async function main() {
     if (error) throw new Error(`insert product_images: ${error.message}`);
   }
   log(`Added ${rows.length} photos to ${new Set(rows.map(r => r.product_id)).size} products.`);
+  if (rows.length || (doTexts && updates.length)) await touchCatalog(db);   // the website re-downloads its catalog
 }
 
 main().catch(e => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

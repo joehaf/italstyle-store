@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, pagesShowing, searchProducts, toBuyBox, toCard, type CatalogRows } from '../src/lib/catalog';
+import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, pagesShowing, searchProducts, toBuyBox, toCard, withDetails, type CatalogRows } from '../src/lib/catalog';
 import type { FullProduct } from '../src/lib/catalog-types';
 import { COLLECTIONS, displayName, colorLabel } from '../src/lib/naming';
 
@@ -95,6 +95,19 @@ test('admin change: only the pages showing the products are rebuilt; a menu chan
   assert.ok(pagesShowing(before, hide(['jacket-grey']), ['jacket-grey'], ['CONG80-R008'])!.includes('/producto/jacket'));
   // The only swimsuit hidden: Swimwear leaves the menu, which is on every page.
   assert.equal(pagesShowing(before, hide(['swim']), ['swim'], ['XUTH02-6227']), null);
+});
+
+test('product page details: its own texts and all its photos, on top of the light catalog', () => {
+  const p = buildCatalog(suitRows(), 'supabase').products.find(x => x.slug === 'jacket')!;
+  assert.equal(p.id, 'jacket', 'the database id travels with the product (server side)');
+  assert.equal(p.description, null, 'the light catalog has no texts');
+  const full = withDetails(p, { description_es: 'Saco de lana.', composition: '100% lana', care: null, fit: 'Slim' },
+    [2, 0, 1].map(position => ({ product_id: 'jacket', url: `https://x/${position}.jpg`, position, alt_es: null })));
+  assert.equal(full.description, 'Saco de lana.');
+  assert.equal(full.fit, 'Slim');
+  assert.deepEqual(full.images.map(i => i.url), ['https://x/0.jpg', 'https://x/1.jpg', 'https://x/2.jpg'], 'all photos, in order');
+  assert.deepEqual(withDetails(p, null, []).images, p.images, 'no rows (or an error): keeps what it had');
+  assert.ok(!('id' in toBuyBox(p)), 'the id is not sent to the browser');
 });
 
 test('cards carry only size + in stock; the product page keeps store and code stock', () => {

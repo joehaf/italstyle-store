@@ -1,7 +1,7 @@
 import { siteUrl } from '@/components/JsonLd';
 import { GOOGLE_CATEGORY } from '@/config/seo';
 import { STORE, withItbms } from '@/config/store';
-import { getCatalog } from '@/lib/catalog';
+import { getFullCatalog } from '@/lib/catalog';
 import { sized } from '@/lib/img';
 import { CATEGORY_PLURAL_ES } from '@/lib/naming';
 
@@ -19,7 +19,7 @@ const tag = (name: string, value: string | null | undefined) => (value ? `<g:${n
  * Google requires outside the US.
  */
 export async function GET() {
-  const c = await getCatalog();
+  const c = await getFullCatalog();
   const site = siteUrl();
   const items: string[] = [];
   for (const p of c.products) {

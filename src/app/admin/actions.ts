@@ -50,7 +50,17 @@ export async function setOrderFlag(form: FormData) {
  * a Vercel ISR write): see pagesShowing. Every page when the menu changes, when
  * the change is very large, or when the products can't be looked up.
  */
+/**
+ * Tell every server the catalog changed (store_settings.updated_at): each keeps
+ * its downloaded copy until this stamp moves (lib/catalog.ts). Before any refresh.
+ */
+async function touchCatalog() {
+  const { error } = await ordersDb()?.from('store_settings').update({ updated_at: new Date().toISOString() }).eq('id', 1) ?? { error: null };
+  if (error) console.error('[admin] catalog stamp', error.message);
+}
+
 async function refreshProducts(ids: string[], before: Catalog) {
+  await touchCatalog();
   const db = ordersDb();
   const rows: Array<{ slug: string; style_code: string }> = [];
   for (let i = 0; db && i < ids.length; i += 100) {
@@ -63,7 +73,8 @@ async function refreshProducts(ids: string[], before: Catalog) {
 }
 
 /** A hand-edited section lives on one page: home ("inicio-…") or its collection. */
-function refreshSection(section: string) {
+async function refreshSection(section: string) {
+  await touchCatalog();
   invalidateCatalog();
   revalidatePath(section.startsWith('inicio') ? '/' : `/coleccion/${section}`);
 }
@@ -135,7 +146,7 @@ export async function setPreview(form: FormData) {
   await requireAdmin();
   const preview = form.get('preview') === '1';
   const db = ordersDb();
-  const { error } = db ? await db.from('store_settings').update({ catalog_preview: preview }).eq('id', 1) : { error: { message: 'Falta SUPABASE_SERVICE_ROLE_KEY.' } };
+  const { error } = db ? await db.from('store_settings').update({ catalog_preview: preview, updated_at: new Date().toISOString() }).eq('id', 1) : { error: { message: 'Falta SUPABASE_SERVICE_ROLE_KEY.' } };
   if (!error) { invalidateCatalog(); revalidatePath('/', 'layout'); }
   redirect(withMsg('/admin/productos', error?.message ?? (preview ? 'La tienda volvió a vista previa.' : 'La tienda está abierta al público. Los cambios se ven en 1–2 minutos.')));
 }
@@ -211,7 +222,7 @@ async function sectionChange(form: FormData, mode: 'add' | 'remove') {
     const hide = slugs.filter(s => !wasAdded.has(s));
     if (hide.length) ({ error } = await db!.from('section_overrides').upsert(hide.map(product_slug => ({ section, product_slug, mode })), { onConflict: 'section,product_slug' }));
   }
-  if (!error) refreshSection(section);
+  if (!error) await refreshSection(section);
   const n = slugs.length;
   redirect(withMsg(to, error
     ? (/section_overrides/.test(error.message) ? 'Ejecuta supabase/migrations/0007_codes_sections.sql en Supabase.' : error.message)
@@ -224,7 +235,7 @@ export async function sectionUndo(form: FormData) {
   await requireAdmin();
   const section = String(form.get('section') ?? '');
   await ordersDb()?.from('section_overrides').delete().eq('id', Number(form.get('id')));
-  refreshSection(section);
+  await refreshSection(section);
   redirect(withMsg(`/admin/secciones?s=${encodeURIComponent(section)}`, 'Cambio deshecho.'));
 }
 
