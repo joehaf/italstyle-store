@@ -14,8 +14,11 @@ export const STORE = {
    * Empty = the WhatsApp buttons open WhatsApp and let the customer pick the contact.
    */
   whatsapp: '50768839262',
-  /** Free shipping from this amount (USD). null hides the promise everywhere. */
-  freeShippingFrom: 150 as number | null,
+  /**
+   * Free home delivery (within shippingArea) from this amount (USD).
+   * 0 = free on every order. null = never free (hides the promise everywhere).
+   */
+  freeShippingFrom: 0 as number | null,
   /**
    * Home delivery cost (USD) below freeShippingFrom.
    * null = below that amount, card orders are pickup-only (WhatsApp still works).
@@ -58,8 +61,19 @@ export function money(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+/** Home delivery is free on every order (within shippingArea). */
+export const freeDeliveryForAll = (): boolean => STORE.freeShippingFrom === 0;
+
 export function freeShippingText(): string | null {
+  if (freeDeliveryForAll()) return `Envío gratis en ${STORE.shippingArea}`;
   return STORE.freeShippingFrom != null ? `Envío gratis desde ${money(STORE.freeShippingFrom)}` : null;
+}
+
+/** What home delivery costs, in words: "gratis en todos los pedidos" or "$5.00, gratis en compras desde $150 (antes de ITBMS)". */
+export function deliveryPriceText(): string {
+  if (freeDeliveryForAll()) return 'gratis en todos los pedidos';
+  const fee = STORE.shippingFee != null ? money(STORE.shippingFee) : 'con costo';
+  return STORE.freeShippingFrom ? `${fee}, gratis en compras desde $${STORE.freeShippingFrom} (antes de ITBMS)` : fee;
 }
 
 export function whatsappUrl(text: string): string {

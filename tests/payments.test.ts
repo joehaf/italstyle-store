@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createPaymentLink, getTransaction, orderNumberIn, pfConfig, toHex, txPaysOrder } from '../src/lib/payments/paguelofacil';
 import { priceCart, validateCustomer } from '../src/lib/checkout';
 import { buildCatalog, type CatalogRows } from '../src/lib/catalog';
+import { BARRIOS, deliveryAddress } from '../src/config/barrios';
 
 const cfg = pfConfig({ PAGUELOFACIL_CCLW: 'CCLW123', PAGUELOFACIL_ACCESS_TOKEN: 'TOKEN' })!;
 
@@ -86,12 +87,12 @@ test('checkout prices come from the catalog; promo, stock and shipping rules app
   assert.match(priceCart(c, [{ slug: 'shirt', size: '41', qty: 1 }], 'pickup').errors[0], /se agotó/);
   assert.match(priceCart(c, [{ slug: 'nope', size: '40', qty: 1 }], 'pickup').errors[0], /ya no está disponible/);
   const ship = priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'shipping');
-  assert.deepEqual([ship.errors, ship.shipping, ship.tax, ship.total], [[], 5, 5.6, 90.59], '$5 delivery below $150, ITBMS on the products only');
+  assert.deepEqual([ship.errors, ship.shipping, ship.tax, ship.total], [[], 0, 5.6, 85.59], 'free delivery on every order, ITBMS on the products only');
   const two = priceCart(c, [{ slug: 'cpep01-2600', size: '48', qty: 2 }], 'shipping');
   assert.deepEqual([two.discount, two.promos, two.bogoDiscount], [20.98, [{ label: '2 x $99', discount: 20.98 }], 0], '2 chinos for $99');
-  assert.deepEqual([two.shipping, two.tax, two.total], [5, 6.93, 110.93], 'delivery threshold and ITBMS after the promotion');
+  assert.deepEqual([two.shipping, two.tax, two.total], [0, 6.93, 105.93], 'free delivery and ITBMS after the promotion');
   const free = priceCart(c, [{ slug: 'chino', size: '48', qty: 2 }], 'shipping');
-  assert.deepEqual([free.errors, free.shipping], [[], 0], 'free delivery from $150');
+  assert.deepEqual([free.errors, free.shipping], [[], 0], 'free delivery');
   assert.equal(priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'pickup').shipping, 0);
 });
 
@@ -115,4 +116,15 @@ test('0003 orders: numbering from 1001, hidden from the public key, re-runnable'
   await db.exec('set role anon');
   await assert.rejects(db.query('select * from orders'), /permission denied/i);
   await db.close();
+});
+
+test('delivery address: street line, barrio, city and country in one line', () => {
+  assert.equal(deliveryAddress({ line: ' Calle 50,  PH Torre Global, apto 12B ', barrio: 'Obarrio', reference: 'frente al banco' }),
+    'Calle 50, PH Torre Global, apto 12B, Obarrio, Ciudad de Panamá, Panamá (Ref.: frente al banco)');
+  assert.equal(deliveryAddress({ line: 'Vía España, casa 4', barrio: 'Otro', reference: '' }), 'Vía España, casa 4, Ciudad de Panamá, Panamá');
+  assert.equal(deliveryAddress({ line: '  ', barrio: 'Obarrio' }), '', 'no street: refused');
+  assert.deepEqual(validateCustomer({ name: 'Ana Pérez', email: 'ana@correo.com', phone: '6123-4567', delivery: 'shipping', address: deliveryAddress({ line: '', barrio: 'Obarrio' }) }).errors,
+    ['Escribe la dirección de entrega.']);
+  assert.equal(new Set(BARRIOS).size, BARRIOS.length, 'no duplicates');
+  assert.deepEqual([...BARRIOS].sort((a, b) => a.localeCompare(b, 'es')), BARRIOS, 'alphabetical');
 });

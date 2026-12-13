@@ -98,9 +98,10 @@ test('2 x $99 on the CPEP01-2600 chinos, any colour', () => {
   assert.deepEqual(both.results.map(r => r.promo.label), ['2 x $99', '3 x $119.99']);
 });
 
-test('no welcome pop-up; the chinos deal shows as a badge on their cards', async () => {
+test('welcome pop-up announces free delivery; the chinos deal shows as a badge on their cards', async () => {
   const { WELCOME_POPUP } = await import('../src/config/promos');
-  assert.equal(WELCOME_POPUP, null);
+  assert.match(WELCOME_POPUP?.title ?? '', /Envío gratis/);
+  assert.match(WELCOME_POPUP?.text ?? '', /Ciudad de Panamá/);
   assert.equal(promoFor('Trousers', 'CPEP01-2600')?.cardBadge, true);
   assert.ok(!promoFor('Shirt', 'XUOC57-1120')?.cardBadge, 'shirts keep their usual badges');
 });

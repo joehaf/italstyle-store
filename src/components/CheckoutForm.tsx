@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOGO_PROMO } from '@/config/promos';
+import { BARRIOS, DELIVERY_CITY, DELIVERY_COUNTRY, OTHER_BARRIO, deliveryAddress } from '@/config/barrios';
 import { sized } from '@/lib/img';
 import { money } from '@/config/store';
 import { track, useTrackOnce } from '@/lib/analytics';
@@ -79,7 +80,9 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
     if (!shippingSent.current) sendShipping(delivery);
     if (!paymentSent.current) { paymentSent.current = true; track('add_payment_info', ecommerce({ payment_type: 'tarjeta' })); }
     const f = new FormData(e.currentTarget);
-    const customer = Object.fromEntries(['name', 'email', 'phone', 'address', 'notes'].map(k => [k, String(f.get(k) ?? '')]));
+    const customer = Object.fromEntries(['name', 'email', 'phone', 'notes'].map(k => [k, String(f.get(k) ?? '')]));
+    // The address fields become one line for the order (country and city are fixed: delivery is only in the city).
+    if (delivery === 'shipping') customer.address = deliveryAddress({ line: String(f.get('address_line') ?? ''), barrio: String(f.get('barrio') ?? ''), reference: String(f.get('reference') ?? '') });
     try {
       const r = await fetch('/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -106,7 +109,9 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
     );
   }
 
-  const price = shippingFee == null ? null
+  const freeForAll = freeShippingFrom === 0;
+  const price = freeForAll ? 'Gratis en todos los pedidos'
+    : shippingFee == null ? null
     : freeShippingFrom == null ? money(shippingFee)
     : `${money(shippingFee)} · gratis desde $${freeShippingFrom}`;
   const shippingNote = `${price ?? `Gratis desde $${freeShippingFrom}`}. Solo dentro de ${shippingArea}.`;
@@ -127,9 +132,24 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="label mb-5">Entrega</legend>
           <Choice checked={delivery === 'pickup'} onChange={() => chooseDelivery('pickup')} title="Retiro en tienda · Gratis" text={pickup} />
-          <Choice checked={delivery === 'shipping'} onChange={() => chooseDelivery('shipping')} title={`Envío a domicilio · ${shippingArea}`} text={shippingNote} />
+          <Choice checked={delivery === 'shipping'} onChange={() => chooseDelivery('shipping')} title={freeForAll ? 'Envío a domicilio · Gratis' : `Envío a domicilio · ${shippingArea}`} text={shippingNote} />
           {delivery === 'shipping' && (
-            <div className="pt-2"><Field name="address" label={`Dirección en ${shippingArea} (barrio, calle, casa/apto)`} autoComplete="street-address" /></div>
+            <div className="flex flex-col gap-5 pt-2">
+              <div className="grid grid-cols-2 gap-5">
+                <Fixed label="País" value={DELIVERY_COUNTRY} />
+                <Fixed label="Ciudad" value={DELIVERY_CITY} />
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs text-muted">Barrio o corregimiento</span>
+                <select name="barrio" required defaultValue="" autoComplete="address-level3" className="input-line w-full bg-transparent">
+                  <option value="" disabled>Elige tu barrio</option>
+                  {BARRIOS.map(b => <option key={b} value={b}>{b}</option>)}
+                  <option value={OTHER_BARRIO}>Otro (escríbelo en la dirección)</option>
+                </select>
+              </label>
+              <Field name="address_line" label="Dirección (calle, edificio o casa, apartamento)" autoComplete="address-line1" />
+              <Field name="reference" label="Punto de referencia (opcional)" required={false} />
+            </div>
           )}
         </fieldset>
 
@@ -207,6 +227,16 @@ function Choice({ checked, onChange, title, text }: { checked: boolean; onChange
         <span className="text-[13px] text-muted">{text}</span>
       </span>
     </label>
+  );
+}
+
+/** Country and city: shown, not editable (delivery is only within the city). */
+function Fixed({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs text-muted">{label}</span>
+      <span className="input-line w-full text-muted" aria-readonly="true">{value}</span>
+    </div>
   );
 }
 

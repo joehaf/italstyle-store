@@ -28,7 +28,7 @@ export default async function Home() {
 
   // [title, subtitle, link?]
   const services: Array<[string, string, string?]> = [
-    ship ? ['Envío gratis', `${STORE.shippingArea}, desde $${STORE.freeShippingFrom}`, '/ayuda/envios'] : ['Envíos a domicilio', STORE.shippingArea, '/ayuda/envios'],
+    ship ? ['Envío gratis', STORE.freeShippingFrom ? `${STORE.shippingArea}, desde $${STORE.freeShippingFrom}` : `En todos los pedidos · ${STORE.shippingArea}`, '/ayuda/envios'] : ['Envíos a domicilio', STORE.shippingArea, '/ayuda/envios'],
     ['Cambio de talla gratis', 'En tienda o a domicilio', '/ayuda/cambios-y-devoluciones'],
     ['Pedidos por WhatsApp', 'Te asesoramos con la talla', whatsappUrl('Hola, quiero ayuda con una talla.')],
     ['Asesoría en tienda', 'Reserva una cita con un estilista', whatsappUrl('Hola, quiero reservar una cita de asesoría en la tienda de Multiplaza.')],

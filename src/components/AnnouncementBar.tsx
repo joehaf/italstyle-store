@@ -11,12 +11,14 @@ export function AnnouncementBar() {
   const ship = freeShippingText();
   const bundles = BUNDLE_PROMOS.filter(p => p.active).map(p => p.banner);
   const bogo = bogoOn() ? BOGO_PROMO.banner : null;
-  const messages = [bogo, ...bundles, STORE.season, ship, 'Cambio de talla gratis', 'Pedidos por WhatsApp', `Visítanos en ${STORE.store.name}`].filter(Boolean) as string[];
+  // Free delivery on every order is the headline while it runs: first everywhere.
+  const shipFirst = STORE.freeShippingFrom === 0;
+  const messages = [shipFirst ? ship : null, bogo, ...bundles, STORE.season, shipFirst ? null : ship, 'Cambio de talla gratis', 'Pedidos por WhatsApp', `Visítanos en ${STORE.store.name}`].filter(Boolean) as string[];
   return (
     <>
       <div className="ann-static flex h-9 items-center justify-center bg-black px-4 text-center text-[11px] font-medium uppercase tracking-[0.16em] text-white">
         {/* phones: only the first message fits on one line */}
-        {(() => { const all = [bogo, ...bundles, ship].filter(Boolean) as string[]; return all.map((m, i) => (
+        {(() => { const all = (shipFirst ? [ship, bogo, ...bundles] : [bogo, ...bundles, ship]).filter(Boolean) as string[]; return all.map((m, i) => (
           <span key={m} className={i ? 'hidden md:inline' : undefined}>{i ? ` · ${m}` : m}</span>
         )); })()}
       </div>

@@ -45,7 +45,7 @@ export function PromoPopup({ active }: { active: boolean }) {
       <div role="dialog" aria-modal="true" aria-labelledby="promo-title" onClick={e => e.stopPropagation()}
         className="relative flex w-full max-w-[420px] flex-col gap-4 bg-white p-8 text-center">
         <button onClick={close} aria-label="Cerrar" className="absolute right-3 top-3 h-9 w-9 text-xl leading-none">×</button>
-        <span className="eyebrow">Promoción</span>
+        <span className="eyebrow">{WELCOME_POPUP.eyebrow ?? 'Promoción'}</span>
         <h2 id="promo-title" className="display m-0 text-[clamp(28px,7vw,40px)] leading-[1.05]">{WELCOME_POPUP.title}</h2>
         <p className="m-0 text-[14px] leading-relaxed text-muted">{WELCOME_POPUP.text}</p>
         <button ref={btn} onClick={close} className="btn btn-dark">OK</button>

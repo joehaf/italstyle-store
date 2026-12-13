@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BOGO_PROMO, BUNDLE_PROMOS, bogoOn } from '@/config/promos';
-import { STORE, storeAddress, whatsappUrl } from '@/config/store';
+import { STORE, deliveryPriceText, storeAddress, whatsappUrl } from '@/config/store';
 
 // Basic texts written for launch. Review with a Panamanian lawyer when possible
 // (consumer protection: Ley 45 de 2007 / ACODECO; data protection: Ley 81 de 2019).
@@ -11,7 +11,7 @@ const phone = STORE.whatsapp ? `+${STORE.whatsapp.slice(0, 3)} ${STORE.whatsapp.
 const contactLine = `WhatsApp ${phone} o en nuestra tienda: ${storeAddress()}`;
 const brand = STORE.legalName || `${STORE.brand} Panamá`;
 const tax = `${Math.round(STORE.itbms * 100)}%`;
-const delivery = `${STORE.shippingFee != null ? `$${STORE.shippingFee.toFixed(2)}` : 'con costo'}${STORE.freeShippingFrom ? `, gratis en compras desde $${STORE.freeShippingFrom} (antes de ITBMS)` : ''}`;
+const delivery = deliveryPriceText();
 
 const PAGES: Record<string, { title: string; body: string[] }> = {
   contacto: { title: 'Contacto', body: [

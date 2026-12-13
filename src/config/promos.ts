@@ -60,7 +60,12 @@ export const BUNDLE_PROMOS: BundlePromo[] = [TROUSER_PROMO, SHIRT_PROMO];
  * The pop-up shown once per browser when someone enters the site (OK to close).
  * null = no pop-up. A new id shows it again to everyone.
  */
-export const WELCOME_POPUP: { id: string; title: string; text: string } | null = null;
+export const WELCOME_POPUP: { id: string; title: string; text: string; eyebrow?: string } | null = {
+  id: 'envio-gratis-2026-12',
+  eyebrow: 'Nuevo',
+  title: 'Envío gratis en todos los pedidos',
+  text: 'Entrega a domicilio sin costo dentro de la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
+};
 
 const matches = (P: BundlePromo, category?: string | null, styleCode?: string | null) =>
   P.active && (
