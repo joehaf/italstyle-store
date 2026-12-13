@@ -151,6 +151,20 @@ export async function setPreview(form: FormData) {
   redirect(withMsg('/admin/productos', error?.message ?? (preview ? 'La tienda volvió a vista previa.' : 'La tienda está abierta al público. Los cambios se ven en 1–2 minutos.')));
 }
 
+/**
+ * "Actualizar la tienda ahora": after new merchandise arrives (run the inventory
+ * sync first), show it everywhere at once instead of at the next 2 PM / 9 PM
+ * refresh. Every page is rebuilt on its next visit (Vercel ISR writes): use it
+ * for deliveries, not daily.
+ */
+export async function refreshStore() {
+  await requireAdmin();
+  await touchCatalog();
+  invalidateCatalog();
+  revalidatePath('/', 'layout');
+  redirect(withMsg('/admin/productos', 'Tienda actualizada: los cambios se ven en 1–2 minutos.'));
+}
+
 // ─── Promo codes ────────────────────────────────────────────────────────────
 
 /** "2026-12-24" → that day's start (or end) in Panamá (UTC-5). */

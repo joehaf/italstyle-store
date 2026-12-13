@@ -7,7 +7,7 @@ import { requireAdmin } from '@/lib/admin/auth';
 import { filterProducts, loadAdminProducts, loadPreview, type AdminFilters } from '@/lib/admin/products';
 import { ordersDb } from '@/lib/orders';
 import { CATEGORY_PLURAL_ES } from '@/lib/naming';
-import { applySale, clearSale, hideProducts, setPreview, showProducts } from '../actions';
+import { applySale, clearSale, hideProducts, refreshStore, setPreview, showProducts } from '../actions';
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 const LIMIT = 300;
@@ -55,7 +55,7 @@ export default async function ProductsAdmin({ searchParams }: Props) {
             <span className="text-muted">
               {preview
                 ? 'No aparece en Google y muestra también productos sin foto. Al abrirla, se ven todos los productos con foto que no estén ocultos.'
-                : 'Se ven todos los productos con foto que no estén ocultos. Los productos nuevos aparecen solos en cuanto tienen foto.'}
+                : 'Se ven todos los productos con foto que no estén ocultos. Los productos nuevos aparecen solos cuando tienen foto (la tienda se actualiza a las 2 PM y 9 PM).'}
             </span>
             {preview && !launchReady && <span className="font-semibold text-sale">Antes de abrirla, ejecuta <code>supabase/migrations/0006_launch.sql</code> en Supabase.</span>}
           </div>
@@ -64,6 +64,22 @@ export default async function ProductsAdmin({ searchParams }: Props) {
             <button disabled={preview && !launchReady} className={`btn !min-h-10 disabled:opacity-40 ${preview ? 'btn-dark' : 'btn-outline'}`}>
               {preview ? 'Abrir la tienda al público' : 'Volver a vista previa'}
             </button>
+          </form>
+        </div>
+      )}
+
+      {/* Manual refresh, after a merchandise delivery */}
+      {preview !== null && (
+        <div className="flex flex-wrap items-center gap-4 bg-white p-5">
+          <div className="flex flex-col gap-1 text-[13px]">
+            <strong className="text-sm">Actualizar la tienda ahora</strong>
+            <span className="text-muted">
+              La web toma inventario y precios de Supabase a las 2 PM y 9 PM (y al guardar cambios aquí). Tras recibir mercancía nueva:
+              ejecuta la sincronización de inventario, luego este botón para mostrarla en todas las páginas sin esperar.
+            </span>
+          </div>
+          <form action={refreshStore} className="ml-auto">
+            <button className="btn btn-outline !min-h-10">Actualizar la tienda ahora</button>
           </form>
         </div>
       )}

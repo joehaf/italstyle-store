@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, pagesShowing, searchProducts, toBuyBox, toCard, withDetails, type CatalogRows } from '../src/lib/catalog';
+import { buildCatalog, collectionView, getProduct, keepSetsTogether, mixNew, packRows, pagesShowing, refreshWindow, searchProducts, toBuyBox, toCard, unpackRows, withDetails, type CatalogRows } from '../src/lib/catalog';
+import { buildDemoRows } from '../src/lib/demo-catalog';
 import type { FullProduct } from '../src/lib/catalog-types';
 import { COLLECTIONS, displayName, colorLabel } from '../src/lib/naming';
 
@@ -332,4 +333,24 @@ test('chino colours (and other new ones) have their own swatch and Spanish name'
   assert.equal(fixColorInName('Pantalón chino ligero light blu', 'Light blu', 'Trousers'), 'Pantalón chino ligero azul pizarra');
   assert.equal(fixColorInName('Pantalón chino azul', 'Blu', 'Trousers'), 'Pantalón chino azul', 'already Spanish');
   assert.equal(fixColorInName('Camisa denim', 'Denim', 'Shirt'), 'Camisa denim');
+});
+
+test('catalog refresh windows: 2 PM and 9 PM Panama (19:00 and 02:00 UTC)', () => {
+  const at = (iso: string) => refreshWindow(Date.parse(iso));
+  assert.equal(at('2026-12-13T18:59:59Z'), '2026-12-12T21');   // 1:59 PM: last night's 9 PM
+  assert.equal(at('2026-12-13T19:00:00Z'), '2026-12-13T14');   // 2 PM
+  assert.equal(at('2026-12-14T01:59:59Z'), '2026-12-13T14');   // 8:59 PM
+  assert.equal(at('2026-12-14T02:00:00Z'), '2026-12-13T21');   // 9 PM
+  assert.equal(at('2026-12-14T05:00:00Z'), '2026-12-13T21');   // midnight: still last night's
+  assert.equal(at('2027-01-01T03:00:00Z'), '2026-12-31T21');   // across the year
+  const seen = new Set<string>();
+  for (let t = Date.parse('2026-12-13T05:00:00Z'); t < Date.parse('2026-12-14T05:00:00Z'); t += 600_000) seen.add(refreshWindow(t));
+  assert.deepEqual([...seen], ['2026-12-12T21', '2026-12-13T14', '2026-12-13T21']);   // two refreshes a day
+});
+
+test('catalog rows survive the shared-cache packing unchanged, much smaller', () => {
+  const rows = buildDemoRows();
+  const packed = packRows({ rows, download: 'light' });
+  assert.deepEqual(unpackRows(packed), { rows, download: 'light' });
+  assert.ok(packed.length < JSON.stringify(rows).length / 3);
 });

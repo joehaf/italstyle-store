@@ -1,5 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { unstable_cache } from 'next/cache';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { STORE } from '@/config/store';
 import { FABRIC_ALIASES, STYLE_ALIASES, sellOrderOf } from '@/config/sync';
@@ -44,8 +46,8 @@ function looksSecret(key: string): boolean {
 
 /*
  * Supabase egress (free plan: 5.5 GB a month) is mostly this download, so:
- *  - the catalog is kept on each server until the data changes: admin saves and
- *    the inventory sync stamp store_settings.updated_at, a tiny row read first;
+ *  - it happens twice a day and after changes (see refreshWindow below); every
+ *    request first reads the tiny store_settings row to notice changes;
  *  - lists get a light download: no long texts, two photos per product, the
  *    shop's stock only (not every warehouse), no hidden products, no row ids;
  *  - the product page loads its own texts and photos (productDetails), and the
@@ -120,16 +122,68 @@ async function loadFromSupabase(db: SupabaseClient, settings: Settings, full: bo
   return { products, variants, images, preview: settings.preview, settingsMissing: settings.missing, overrides };
 }
 
-/** Without the stamp (store_settings unreadable), the catalog is kept 2 minutes as before. */
+/*
+ * When the website downloads the catalog from Supabase: twice a day, at 2 PM
+ * and 9 PM Panama time (UTC-5 all year), plus right after a change (an admin
+ * save, the inventory sync or the photo import moves store_settings.updated_at).
+ *
+ * The download is kept in Vercel's shared cache (all servers), keyed by the
+ * current window and that stamp, so new servers start from it instead of
+ * Supabase; each server also keeps it in memory. Kept compressed (~10× smaller):
+ * Vercel counts cache reads and writes by size.
+ */
+export const REFRESH_HOURS_PANAMA = [14, 21];
+
+/** The refresh window `now` falls in: the last 2 PM / 9 PM in Panama before it, e.g. "2026-12-13T14". */
+export function refreshWindow(now = Date.now()): string {
+  const local = new Date(now - 5 * 3_600_000);   // Panama clock, read through the UTC getters
+  const hour = [...REFRESH_HOURS_PANAMA].sort((a, b) => b - a).find(h => local.getUTCHours() >= h);
+  if (hour === undefined) local.setUTCDate(local.getUTCDate() - 1);   // before the first one: yesterday's last
+  const h = hour ?? Math.max(...REFRESH_HOURS_PANAMA);
+  return `${local.toISOString().slice(0, 10)}T${String(h).padStart(2, '0')}`;
+}
+
+type Packed = { rows: CatalogRows; download: 'light' | 'full' };
+export const packRows = (v: Packed): string => gzipSync(JSON.stringify(v)).toString('base64');
+export const unpackRows = (s: string): Packed => JSON.parse(gunzipSync(Buffer.from(s, 'base64')).toString());
+
+/** Bump when CatalogRows changes shape, so old cache entries are never read. */
+const CACHE_VERSION = 'rows-1';
+
+/** The catalog rows for this window and stamp: from the shared cache, or Supabase (then cached). */
+async function catalogRows(db: SupabaseClient, settings: Settings, full: boolean): Promise<Packed> {
+  const fromSupabase = async (): Promise<Packed> => {
+    if (full) return { rows: await loadFromSupabase(db, settings, true), download: 'full' };
+    // The light download; should it ever fail, the full one (the long-standing shape) rather than an empty store.
+    try { return { rows: await loadFromSupabase(db, settings, false), download: 'light' }; }
+    catch (e) { console.error('[catalog] light load failed, using the full one:', e); return { rows: await loadFromSupabase(db, settings, true), download: 'full' }; }
+  };
+  let ran = false;
+  try {
+    const key = [CACHE_VERSION, full ? 'full' : 'light', refreshWindow(), settings.stamp ?? 'no-stamp', settings.preview ? 'preview' : 'open'];
+    // The cache key includes the function's source text, which differs between the
+    // pages' and the routes' bundles: a bound function's is always "[native code]",
+    // so pages, feeds and API routes share one entry.
+    const fill = (async () => { ran = true; return packRows(await fromSupabase()); }).bind(null);
+    const packed = await unstable_cache(fill, ['catalog', ...key], { revalidate: false, tags: ['catalog'] })();
+    return unpackRows(packed);
+  } catch (e) {
+    if (ran) throw e;   // Supabase failed: don't try it twice
+    // No shared cache here (scripts, tests): straight from Supabase.
+    if (process.env.NODE_ENV === 'production') console.warn('[catalog] shared cache unavailable:', String(e));
+    return fromSupabase();
+  }
+}
+
+/** The demo catalog (development without Supabase) is rebuilt every 2 minutes. */
 const TTL_MS = 120_000;
-/** With it: until the stamp changes, at most an hour (changes made straight in Supabase show within the hour). */
-const MAX_MS = 3_600_000;
-let memo: { at: number; stamp: string | null; value: Catalog } | null = null;
+let memo: { at: number; stamp: string | null; window: string; value: Catalog } | null = null;
 
 async function load(): Promise<Catalog> {
   const env = supabaseEnv();
   let value: Catalog;
   let stamp: string | null = null;
+  const win = refreshWindow();
   if (env && 'url' in env) {
     try {
       const db = storefrontDb(env.url, env.key);
@@ -137,14 +191,8 @@ async function load(): Promise<Catalog> {
       if (memo?.value.source === 'none' && Date.now() - memo.at < 15_000) return memo.value;
       const settings = await readSettings(db);
       stamp = settings.stamp;
-      if (memo && memo.value.source !== 'none') {
-        const age = Date.now() - memo.at;
-        if (stamp ? memo.stamp === stamp && age < MAX_MS : age < TTL_MS) return memo.value;
-      }
-      // The light download; should it ever fail, the full one (the long-standing shape) rather than an empty store.
-      let download: 'light' | 'full' = 'light';
-      const rows = await loadFromSupabase(db, settings, false)
-        .catch(e => { console.error('[catalog] light load failed, using the full one:', e); download = 'full'; return loadFromSupabase(db, settings, true); });
+      if (memo && memo.value.source !== 'none' && memo.window === win && memo.stamp === stamp) return memo.value;
+      const { rows, download } = await catalogRows(db, settings, false);
       value = { ...buildCatalog(rows, 'supabase'), download };
     } catch (e) {
       console.error('[catalog]', e);
@@ -158,18 +206,18 @@ async function load(): Promise<Catalog> {
   } else {
     value = { products: [], preview: false, source: 'none', error: 'SUPABASE_URL / SUPABASE_ANON_KEY not set' };
   }
-  memo = { at: Date.now(), stamp, value };
+  memo = { at: Date.now(), stamp, window: win, value };
   return value;
 }
 
 export const getCatalog = cache(load);
 
-/** The full catalog (all texts and photos), for the Google feeds only: not kept in memory. */
+/** The full catalog (all texts and photos), for the Google feeds only: shared cache, not kept in memory. */
 export const getFullCatalog = cache(async (): Promise<Catalog> => {
   const env = supabaseEnv();
   if (!env || !('url' in env)) return getCatalog();
   const db = storefrontDb(env.url, env.key);
-  return buildCatalog(await loadFromSupabase(db, await readSettings(db), true), 'supabase');
+  return buildCatalog((await catalogRows(db, await readSettings(db), true)).rows, 'supabase');
 });
 
 /**
