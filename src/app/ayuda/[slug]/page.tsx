@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BOGO_PROMO, BUNDLE_PROMOS, bogoOn } from '@/config/promos';
 import { STORE, deliveryPriceText, storeAddress, whatsappUrl } from '@/config/store';
+import { deliveryAreasText } from '@/config/barrios';
 
 // Basic texts written for launch. Review with a Panamanian lawyer when possible
 // (consumer protection: Ley 45 de 2007 / ACODECO; data protection: Ley 81 de 2019).
@@ -21,6 +22,7 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
 
   envios: { title: 'Envíos', body: [
     `Entregas a domicilio solo dentro de ${STORE.shippingArea}: ${delivery}.`,
+    `Zonas de entrega: ${deliveryAreasText()}. ¿Tu zona no está en la lista? Escríbenos por WhatsApp.`,
     'Retiro en tienda sin costo. Después de tu compra te escribimos por WhatsApp para coordinar la entrega o el retiro.',
   ] },
 

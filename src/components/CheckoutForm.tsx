@@ -4,9 +4,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOGO_PROMO } from '@/config/promos';
-import { BARRIOS, DELIVERY_CITY, DELIVERY_COUNTRY, OTHER_BARRIO, deliveryAddress } from '@/config/barrios';
+import { BARRIOS, DELIVERY_CITY, DELIVERY_COUNTRY, deliveryAddress, deliveryAreasText } from '@/config/barrios';
 import { sized } from '@/lib/img';
-import { money } from '@/config/store';
+import { money, whatsappUrl } from '@/config/store';
 import { track, useTrackOnce } from '@/lib/analytics';
 import { ecommerceParams, gaItem } from '@/lib/tracking';
 import type { PricedCart } from '@/lib/checkout';
@@ -114,7 +114,7 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
     : shippingFee == null ? null
     : freeShippingFrom == null ? money(shippingFee)
     : `${money(shippingFee)} · gratis desde $${freeShippingFrom}`;
-  const shippingNote = `${price ?? `Gratis desde $${freeShippingFrom}`}. Solo dentro de ${shippingArea}.`;
+  const shippingNote = `${price ?? `Gratis desde $${freeShippingFrom}`}. En zonas de ${shippingArea}: ${deliveryAreasText()}.`;
   const blocking = quote?.errors ?? [];
 
   return (
@@ -140,12 +140,14 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
                 <Fixed label="Ciudad" value={DELIVERY_CITY} />
               </div>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-muted">Barrio o corregimiento</span>
+                <span className="text-xs text-muted">Zona de entrega</span>
                 <select name="barrio" required defaultValue="" autoComplete="address-level3" className="input-line w-full bg-transparent">
-                  <option value="" disabled>Elige tu barrio</option>
+                  <option value="" disabled>Elige tu zona</option>
                   {BARRIOS.map(b => <option key={b} value={b}>{b}</option>)}
-                  <option value={OTHER_BARRIO}>Otro (escríbelo en la dirección)</option>
                 </select>
+                <span className="text-xs text-muted">
+                  ¿Tu zona no está en la lista? <a className="underline" href={whatsappUrl('Hola, quiero saber si hacen entregas en mi zona.')} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a> o retira gratis en tienda.
+                </span>
               </label>
               <Field name="address_line" label="Dirección (calle, edificio o casa, apartamento)" autoComplete="address-line1" />
               <Field name="reference" label="Punto de referencia (opcional)" required={false} />

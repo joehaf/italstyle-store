@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createPaymentLink, getTransaction, orderNumberIn, pfConfig, toHex, txPaysOrder } from '../src/lib/payments/paguelofacil';
 import { priceCart, validateCustomer } from '../src/lib/checkout';
 import { buildCatalog, type CatalogRows } from '../src/lib/catalog';
-import { BARRIOS, deliveryAddress } from '../src/config/barrios';
+import { BARRIOS, deliveryAddress, deliveryAreasText } from '../src/config/barrios';
 
 const cfg = pfConfig({ PAGUELOFACIL_CCLW: 'CCLW123', PAGUELOFACIL_ACCESS_TOKEN: 'TOKEN' })!;
 
@@ -121,7 +121,10 @@ test('0003 orders: numbering from 1001, hidden from the public key, re-runnable'
 test('delivery address: street line, barrio, city and country in one line', () => {
   assert.equal(deliveryAddress({ line: ' Calle 50,  PH Torre Global, apto 12B ', barrio: 'Obarrio', reference: 'frente al banco' }),
     'Calle 50, PH Torre Global, apto 12B, Obarrio, Ciudad de Panamá, Panamá (Ref.: frente al banco)');
-  assert.equal(deliveryAddress({ line: 'Vía España, casa 4', barrio: 'Otro', reference: '' }), 'Vía España, casa 4, Ciudad de Panamá, Panamá');
+  assert.equal(deliveryAddress({ line: 'Vía España, casa 4', barrio: '', reference: '' }), 'Vía España, casa 4, Ciudad de Panamá, Panamá');
+  assert.deepEqual(BARRIOS, ['Albrook', 'Altos del Golf', 'Avenida Balboa', 'Bella Vista', 'Carrasquilla', 'Casco Viejo', 'Clayton',
+    'Coco del Mar', 'Costa del Este', 'El Cangrejo', 'Marbella', 'Obarrio', 'Paitilla', 'Punta Pacífica', 'San Francisco', 'Santa María'], 'only the areas served');
+  assert.match(deliveryAreasText(), /^Albrook, Altos del Golf, .* y Santa María$/);
   assert.equal(deliveryAddress({ line: '  ', barrio: 'Obarrio' }), '', 'no street: refused');
   assert.deepEqual(validateCustomer({ name: 'Ana Pérez', email: 'ana@correo.com', phone: '6123-4567', delivery: 'shipping', address: deliveryAddress({ line: '', barrio: 'Obarrio' }) }).errors,
     ['Escribe la dirección de entrega.']);
