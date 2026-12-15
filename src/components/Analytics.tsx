@@ -1,5 +1,6 @@
 'use client';
 
+import { insight } from '@/lib/insights-client';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { useEffect, useRef } from 'react';
@@ -126,6 +127,13 @@ export function PurchaseEvent({ id, orderNumber, total, tax, shipping, items, em
     };
     send();
   }, [id, orderNumber, total, email, phone]);
+
+  // First-party visit analytics: the visit ended in an order (once per order).
+  useEffect(() => {
+    const key = `dj-ins-${id}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { return; }
+    insight('order_placed', { value: total });
+  }, [id, total]);
 
   useEffect(() => {
     if (!trackingOn) return;

@@ -8,6 +8,7 @@ import { BARRIOS, DELIVERY_CITY, DELIVERY_COUNTRY, deliveryAddress, deliveryArea
 import { sized } from '@/lib/img';
 import { money, whatsappUrl } from '@/config/store';
 import { track, useTrackOnce } from '@/lib/analytics';
+import { insight } from '@/lib/insights-client';
 import { ecommerceParams, gaItem } from '@/lib/tracking';
 import type { PricedCart } from '@/lib/checkout';
 import { useStore } from './providers';
@@ -40,7 +41,10 @@ export function CheckoutForm({ pickup, freeShippingFrom, shippingFee, shippingAr
   // GA4 funnel. Items and value from the cart (prices before ITBMS, like the rest of the funnel).
   const ecommerce = (extra: Record<string, unknown> = {}) => ecommerceParams(cart.map(i =>
     gaItem({ sku: i.styleCode, name: i.name, price: i.price, qty: i.qty, size: i.size, category: i.category })), { ...extra, ...(quote?.code ? { coupon: quote.code } : {}) });
-  useTrackOnce(loaded && cart.length ? 'begin' : null, () => track('begin_checkout', ecommerce()));
+  useTrackOnce(loaded && cart.length ? 'begin' : null, () => {
+    track('begin_checkout', ecommerce());
+    insight('begin_checkout', { value: Math.round(cart.reduce((s, i) => s + i.price * i.qty, 0) * 100) / 100 });
+  });
   const shippingSent = useRef<Delivery | null>(null);
   const sendShipping = (d: Delivery) => {
     if (shippingSent.current === d) return;

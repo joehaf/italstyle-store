@@ -8,11 +8,14 @@
 import type { RefStock } from '@/lib/allocate';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { track } from '@/lib/analytics';
+import { insight } from '@/lib/insights-client';
 import { ecommerceParams, gaItem } from '@/lib/tracking';
 
 /** GA4 add_to_cart / remove_from_cart for `qty` units of a cart line (sent from event handlers, never from state updaters). */
-function trackCart(name: 'add_to_cart' | 'remove_from_cart', i: Pick<CartItem, 'styleCode' | 'name' | 'price' | 'size' | 'category'>, qty: number) {
-  if (qty > 0) track(name, ecommerceParams([gaItem({ sku: i.styleCode, name: i.name, price: i.price, qty, size: i.size, category: i.category })]));
+function trackCart(name: 'add_to_cart' | 'remove_from_cart', i: Pick<CartItem, 'slug' | 'styleCode' | 'name' | 'price' | 'size' | 'category'>, qty: number) {
+  if (qty <= 0) return;
+  track(name, ecommerceParams([gaItem({ sku: i.styleCode, name: i.name, price: i.price, qty, size: i.size, category: i.category })]));
+  if (name === 'add_to_cart') insight('add_to_cart', { slug: i.slug, label: i.name, size: i.size, value: i.price * qty });
 }
 
 export interface CartItem { slug: string; name: string; size: string; price: number; styleCode: string; image?: string | null; category?: string;

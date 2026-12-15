@@ -82,6 +82,8 @@ const PAGES: Record<string, { title: string; body: string[] }> = {
     '## Tu navegador',
     'El carrito y tus favoritos se guardan solo en tu navegador.',
     'Usamos Google Tag Manager, Google Analytics y Google Ads, que colocan cookies para medir las visitas y el resultado de nuestros anuncios (por ejemplo, si una visita desde un anuncio terminó en compra). No vendemos tus datos. Puedes bloquear o borrar estas cookies desde tu navegador.',
+    'También medimos las visitas con dos cookies propias (dj_vid y dj_sid) que guardan solo un número al azar: así sabemos, sin saber quién eres, qué páginas se ven, cuánto tiempo, de dónde llega la visita (por ejemplo Instagram o Google), el tipo de dispositivo, la ciudad aproximada según la conexión (nunca tu ubicación exacta) y si se añadió algo al carrito o se completó una compra. Estos datos no incluyen tu nombre, correo, teléfono ni dirección, y se borran después de unos 13 meses.',
+    'Si eliges «No medir mis visitas» en el aviso de cookies, dejamos de medir tus visitas y Google no usa cookies de análisis ni de anuncios en tu navegador. Para cambiar tu elección, borra los datos de este sitio en tu navegador.',
     '## Cambios',
     'Podemos actualizar esta política; la versión vigente siempre estará en esta página.',
   ] },

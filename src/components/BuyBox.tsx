@@ -7,6 +7,7 @@ import type { BuyBoxProduct } from '@/lib/catalog-types';
 import { BOGO_PROMO, bogoOn, promoFor, promoMoney } from '@/config/promos';
 import { STORE, freeShippingText, money, whatsappUrl, withItbms } from '@/config/store';
 import { track, useTrackOnce } from '@/lib/analytics';
+import { insight } from '@/lib/insights-client';
 import { ecommerceParams, gaItem } from '@/lib/tracking';
 import { ExchangeIcon, PinIcon, TruckIcon, WhatsAppIcon } from './icons';
 import { FavButton } from './FavButton';
@@ -26,7 +27,10 @@ export function BuyBox({ p, crumb }: { p: BuyBoxProduct; crumb: { label: string;
   const [url, setUrl] = useState('');
   useEffect(() => setUrl(window.location.href.split('?')[0]), []);
   // GA4 view_item: once per product page.
-  useTrackOnce(p.slug, () => track('view_item', ecommerceParams([gaItem({ sku: p.styleCode, name: p.name, price: p.price, category: p.category })])));
+  useTrackOnce(p.slug, () => {
+    track('view_item', ecommerceParams([gaItem({ sku: p.styleCode, name: p.name, price: p.price, category: p.category })]));
+    insight('product_view', { slug: p.slug, label: p.name, value: p.price });
+  });
 
   const add = () => {
     if (!size) { setNudge(true); return; }
@@ -102,7 +106,7 @@ export function BuyBox({ p, crumb }: { p: BuyBoxProduct; crumb: { label: string;
               <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Talla">
                 {p.sizes.map(s => (
                   <button key={s.size} className="size-btn" disabled={!s.inStock} aria-pressed={size === s.size}
-                    onClick={() => { setSize(s.size); setNudge(false); }}>
+                    onClick={() => { setSize(s.size); setNudge(false); if (size !== s.size) insight('size_select', { slug: p.slug, label: p.name, size: s.size }); }}>
                     {s.size}
                   </button>
                 ))}

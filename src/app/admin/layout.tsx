@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <nav className="gutter flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-white py-3 text-xs font-semibold uppercase tracking-[0.14em] md:px-10">
           <span className="text-muted">Admin</span>
           <Link href="/admin/pedidos">Pedidos</Link>
+          <Link href="/admin/analitica">Analítica</Link>
           <Link href="/admin/productos/fotos">Productos y ofertas</Link>
           <Link href="/admin/secciones">Secciones</Link>
           <Link href="/admin/codigos">Códigos</Link>

@@ -9,6 +9,7 @@ import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
 import { PromoPopup } from '@/components/PromoPopup';
+import { CookieNotice, InsightsTracker } from '@/components/Insights';
 import { Providers } from '@/components/providers';
 import { WELCOME_POPUP, collectionPromo } from '@/config/promos';
 import { HOME_SEO } from '@/config/seo';
@@ -67,6 +68,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <main id="main">{children}</main>
           <Footer />
           <PromoPopup active={!!WELCOME_POPUP} />
+          <CookieNotice />
+          <InsightsTracker />
         </Providers>
         <Analytics />
       </body>
