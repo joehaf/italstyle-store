@@ -11,7 +11,7 @@ import { MenuDrawer, type MenuGroup } from '@/components/MenuDrawer';
 import { PromoPopup } from '@/components/PromoPopup';
 import { CookieNotice, InsightsTracker } from '@/components/Insights';
 import { Providers } from '@/components/providers';
-import { WELCOME_POPUP, collectionPromo } from '@/config/promos';
+import { collectionPromo, welcomePopup } from '@/config/promos';
 import { HOME_SEO } from '@/config/seo';
 import { STORE } from '@/config/store';
 import { activeCollections, collectionView, getCatalog } from '@/lib/catalog';
@@ -67,7 +67,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <CartDrawer cardPayments={cardPaymentsReady()} />
           <main id="main">{children}</main>
           <Footer />
-          <PromoPopup active={!!WELCOME_POPUP} />
+          <PromoPopup active={!!welcomePopup()} />
           <CookieNotice />
           <InsightsTracker />
         </Providers>

@@ -99,43 +99,51 @@ test('2 x $99 on the CPEP01-2600 chinos, any colour', () => {
 });
 
 test('welcome pop-up announces the Christmas combo and free delivery in one box; the chinos deal shows as a badge on their cards', async () => {
-  const { WELCOME_POPUP } = await import('../src/config/promos');
-  assert.match(WELCOME_POPUP?.title ?? '', /\$90/);
-  assert.match(WELCOME_POPUP?.extra?.title ?? '', /Envío gratis/);
-  assert.match(WELCOME_POPUP?.extra?.text ?? '', /Ciudad de Panamá/);
+  const { welcomePopup } = await import('../src/config/promos');
+  const xmas = welcomePopup(Date.parse('2026-12-20T15:00:00Z'));
+  assert.match(xmas?.title ?? '', /\$90/);
+  assert.match(xmas?.extra?.title ?? '', /Envío gratis/);
+  assert.match(xmas?.extra?.text ?? '', /Ciudad de Panamá/);
+  // after Dec 24 (Panamá): back to the free-delivery pop-up
+  assert.equal(welcomePopup(Date.parse('2026-12-25T04:59:00Z'))?.id, xmas?.id, '11:59 pm on the 24th in Panamá');
+  const after = welcomePopup(Date.parse('2026-12-25T05:00:00Z'));
+  assert.match(after?.title ?? '', /Envío gratis/);
+  assert.equal(after?.extra, undefined);
   assert.equal(promoFor('Trousers', 'CPEP01-2600')?.cardBadge, true);
   assert.ok(!promoFor('Shirt', 'XUOC57-1120')?.cardBadge, 'shirts keep their usual badges');
 });
 
 // ─── Combo Navidad: 1 shirt + 1 tie + 1 pochette = $90 ─────────────────────
+/** A day the combo runs (the tests must not depend on today's date). */
+const XMAS = Date.parse('2026-12-20T15:00:00Z');
 const tie = (qty = 1) => ({ category: 'Tie', price: 29.99, qty });
 const pochette = (qty = 1) => ({ category: 'Pochette', price: 19.99, qty });
 const labels = (r: ReturnType<typeof applyBundles>) => r.results.map(x => [x.promo.label, x.sets, x.discount, x.hint]);
 
 test('combo: shirt + tie + pochette cost $90', () => {
-  const r = applyBundles([shirt(54.99), tie(), pochette()]);
+  const r = applyBundles([shirt(54.99), tie(), pochette()], XMAS);
   assert.equal(r.discount, 14.97, '104.97 → 90');
   assert.deepEqual(labels(r)[0], ['Combo Navidad $90', 1, 14.97, null]);
-  assert.equal(comboFor('Tie'), CHRISTMAS_COMBO);
-  assert.equal(comboFor('Shirt'), CHRISTMAS_COMBO);
-  assert.equal(comboFor('Trousers'), null);
+  assert.equal(comboFor('Tie', XMAS), CHRISTMAS_COMBO);
+  assert.equal(comboFor('Shirt', XMAS), CHRISTMAS_COMBO);
+  assert.equal(comboFor('Trousers', XMAS), null);
   assert.equal(promoLine(CHRISTMAS_COMBO), 'Promoción Combo Navidad $90');
 });
 
 test('combo: a combo shirt does not count for 3 x $119.99', () => {
   // combo + 1 shirt → 2 more shirts for the 3 x $119.99
-  const one = applyBundles([shirt(54.99, 2), tie(), pochette()]);
+  const one = applyBundles([shirt(54.99, 2), tie(), pochette()], XMAS);
   assert.equal(one.discount, 14.97);
   assert.match(one.results.find(r => r.promo.label === '3 x $119.99')!.hint!, /^Añade 2 camisas más/);
   // combo + 3 shirts → both promotions
-  const both = applyBundles([shirt(54.99, 4), tie(), pochette()]);
+  const both = applyBundles([shirt(54.99, 4), tie(), pochette()], XMAS);
   assert.deepEqual(labels(both), [['Combo Navidad $90', 1, 14.97, null], ['3 x $119.99', 1, 44.98, null]]);
   assert.equal(both.discount, 59.95);
 });
 
 test('combo: with 3 shirts the customer gets the cheaper split, and a nudge for the 4th', () => {
   // 3 shirts + tie + pochette: 3 x $119.99 (−44.98) beats the combo (−14.97)
-  const r = applyBundles([shirt(54.99, 3), tie(), pochette()]);
+  const r = applyBundles([shirt(54.99, 3), tie(), pochette()], XMAS);
   assert.equal(r.discount, 44.98);
   assert.deepEqual(labels(r), [
     ['Combo Navidad $90', 0, 0, 'Añade una camisa y llévate camisa + corbata + pañuelo por $90 · Combo Navidad $90'],
@@ -144,26 +152,28 @@ test('combo: with 3 shirts the customer gets the cheaper split, and a nudge for 
 });
 
 test('combo: nudges when a tie or pochette is waiting', () => {
-  assert.deepEqual(labels(applyBundles([tie()]))[0][3], 'Añade una camisa y un pañuelo de bolsillo y llévate camisa + corbata + pañuelo por $90 · Combo Navidad $90');
-  assert.deepEqual(labels(applyBundles([shirt(54.99), tie()]))[0][3], 'Añade un pañuelo de bolsillo y llévate camisa + corbata + pañuelo por $90 · Combo Navidad $90');
-  assert.ok(!applyBundles([shirt(54.99)]).results.some(r => r.promo.label.startsWith('Combo')), 'shirts alone: only the shirts nudge');
+  assert.deepEqual(labels(applyBundles([tie()], XMAS))[0][3], 'Añade una camisa y un pañuelo de bolsillo y llévate camisa + corbata + pañuelo por $90 · Combo Navidad $90');
+  assert.deepEqual(labels(applyBundles([shirt(54.99), tie()], XMAS))[0][3], 'Añade un pañuelo de bolsillo y llévate camisa + corbata + pañuelo por $90 · Combo Navidad $90');
+  assert.ok(!applyBundles([shirt(54.99)], XMAS).results.some(r => r.promo.label.startsWith('Combo')), 'shirts alone: only the shirts nudge');
   // 2 combos
-  assert.equal(applyBundles([shirt(54.99, 2), tie(2), pochette(2)]).discount, 29.94);
+  assert.equal(applyBundles([shirt(54.99, 2), tie(2), pochette(2)], XMAS).discount, 29.94);
 });
 
 test('combo: switched off or past its end date, nothing changes', () => {
   const C = CHRISTMAS_COMBO as { active: boolean; endsOn: string | null };
   const saved = [C.active, C.endsOn];
   try {
-    C.endsOn = '2026-12-31';
-    assert.equal(comboOn(Date.parse('2027-01-01T04:59:00Z')), true, 'last day included (Panamá)');
-    assert.equal(applyBundles([shirt(54.99), tie(), pochette()], Date.parse('2027-01-01T05:00:00Z')).discount, 0);
+    assert.equal(C.endsOn, '2026-12-24', 'Christmas combo ends on the 24th');
+    assert.equal(comboOn(Date.parse('2026-12-25T04:59:00Z')), true, 'last day included (Panamá)');
+    assert.equal(comboOn(Date.parse('2026-12-25T05:00:00Z')), false);
+    assert.equal(applyBundles([shirt(54.99), tie(), pochette()], Date.parse('2026-12-25T05:00:00Z')).discount, 0);
+    assert.equal(comboFor('Tie', Date.parse('2026-12-26T12:00:00Z')), null);
     C.endsOn = null; C.active = false;
-    assert.equal(applyBundles([shirt(54.99), tie(), pochette()]).discount, 0);
-    assert.equal(comboFor('Tie'), null);
+    assert.equal(applyBundles([shirt(54.99), tie(), pochette()], XMAS).discount, 0);
+    assert.equal(comboFor('Tie', XMAS), null);
   } finally { [C.active, C.endsOn] = saved as [boolean, string | null]; }
 });
 
 test('2nd item at 50%: combo items never count', withBogo(() => {
-  assert.equal(applyBogo([shirt(54.99), tie(), pochette(), item(100)]).pairs, 0);
+  assert.equal(applyBogo([shirt(54.99), tie(), pochette(), item(100)], XMAS).pairs, 0);
 }));

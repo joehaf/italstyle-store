@@ -58,13 +58,23 @@ export const BUNDLE_PROMOS: BundlePromo[] = [TROUSER_PROMO, SHIRT_PROMO];
 
 /**
  * The pop-up shown once per browser when someone enters the site (OK to close).
- * null = no pop-up. A new id shows it again to everyone.
+ * A new id shows it again to everyone. While the Christmas combo runs it leads
+ * the pop-up; after its last day the free-delivery one comes back by itself.
  */
-export const WELCOME_POPUP: {
+export interface WelcomePopup {
   id: string; title: string; text: string; eyebrow?: string;
   /** A second offer in the same box, under a line. */
   extra?: { title: string; text: string };
-} | null = {
+}
+
+export const FREE_DELIVERY_POPUP: WelcomePopup = {
+  id: 'envio-gratis-2026-12',
+  eyebrow: 'Nuevo',
+  title: 'Envío gratis en todos los pedidos',
+  text: 'Entrega a domicilio sin costo dentro de la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
+};
+
+export const CHRISTMAS_POPUP: WelcomePopup = {
   id: 'navidad-combo-envio-2026-12',
   eyebrow: 'Promoción de Navidad',
   title: 'Camisa + corbata + pañuelo por $90',
@@ -74,6 +84,9 @@ export const WELCOME_POPUP: {
     text: 'Entrega a domicilio sin costo en la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
   },
 };
+
+/** null = no pop-up. */
+export const welcomePopup = (now = Date.now()): WelcomePopup | null => (comboOn(now) ? CHRISTMAS_POPUP : FREE_DELIVERY_POPUP);
 
 const matches = (P: BundlePromo, category?: string | null, styleCode?: string | null) =>
   P.active && (
@@ -168,7 +181,7 @@ export const CHRISTMAS_COMBO: ComboPromo = {
   banner: 'Navidad: camisa + corbata + pañuelo por $90',
   unit: ['combo', 'combos', 'los'],
   startsOn: null,
-  endsOn: null,
+  endsOn: '2026-12-24',        // last day, Panamá time
 };
 
 const inDates = (startsOn: string | null, endsOn: string | null, now: number) =>
