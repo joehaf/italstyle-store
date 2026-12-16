@@ -60,11 +60,19 @@ export const BUNDLE_PROMOS: BundlePromo[] = [TROUSER_PROMO, SHIRT_PROMO];
  * The pop-up shown once per browser when someone enters the site (OK to close).
  * null = no pop-up. A new id shows it again to everyone.
  */
-export const WELCOME_POPUP: { id: string; title: string; text: string; eyebrow?: string } | null = {
-  id: 'envio-gratis-2026-12',
-  eyebrow: 'Nuevo',
-  title: 'Envío gratis en todos los pedidos',
-  text: 'Entrega a domicilio sin costo dentro de la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
+export const WELCOME_POPUP: {
+  id: string; title: string; text: string; eyebrow?: string;
+  /** A second offer in the same box, under a line. */
+  extra?: { title: string; text: string };
+} | null = {
+  id: 'navidad-combo-envio-2026-12',
+  eyebrow: 'Promoción de Navidad',
+  title: 'Camisa + corbata + pañuelo por $90',
+  text: 'Elige cualquier camisa, corbata y pañuelo de bolsillo y llévate los 3 por $90 + ITBMS. El descuento se aplica solo en el carrito.',
+  extra: {
+    title: 'Envío gratis en todos los pedidos',
+    text: 'Entrega a domicilio sin costo en la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
+  },
 };
 
 const matches = (P: BundlePromo, category?: string | null, styleCode?: string | null) =>
@@ -125,13 +133,126 @@ export function applyPromo(lines: PromoLine[], P: BundlePromo): PromoResult {
 
 export const applyShirtPromo = (lines: PromoLine[]) => applyPromo(lines, SHIRT_PROMO);
 
-/** Every active bundle: total money off, and one result per bundle that has items in the cart. */
-export function applyBundles(lines: PromoLine[]) {
-  const results = BUNDLE_PROMOS.filter(P => P.active)
-    .map(promo => ({ promo, ...applyPromo(lines, promo) }))
-    .filter(r => r.units > 0);
+// ─── Christmas combo: 1 shirt + 1 tie + 1 pochette for $90 ─────────────────
+
+/**
+ * One item from each part makes a combo at a fixed price (+ ITBMS). A unit in
+ * a combo never counts for another promotion (a combo shirt is not one of the
+ * 3 x $119.99), and the cart always takes the split that is cheapest for the
+ * customer. Optional dates (Panamá, YYYY-MM-DD, both included) switch it on
+ * and off by themselves; `active: false` turns it off everywhere.
+ */
+export interface ComboPromo {
+  id: string;
+  active: boolean;
+  /** Categories for each part, and how to ask for it ("una corbata"). */
+  parts: { categories: string[]; one: string }[];
+  price: number;
+  label: string;
+  banner: string;
+  unit: [string, string, string];
+  startsOn: string | null;
+  endsOn: string | null;
+}
+
+export const CHRISTMAS_COMBO: ComboPromo = {
+  id: 'combo-navidad-90',
+  active: true,
+  parts: [
+    { categories: ['Shirt'], one: 'una camisa' },
+    { categories: ['Tie'], one: 'una corbata' },
+    { categories: ['Pochette'], one: 'un pañuelo de bolsillo' },
+  ],
+  price: 90,
+  label: 'Combo Navidad $90',
+  banner: 'Navidad: camisa + corbata + pañuelo por $90',
+  unit: ['combo', 'combos', 'los'],
+  startsOn: null,
+  endsOn: null,
+};
+
+const inDates = (startsOn: string | null, endsOn: string | null, now: number) =>
+  !(startsOn && now < Date.parse(`${startsOn}T00:00:00-05:00`)) &&
+  !(endsOn && now > Date.parse(`${endsOn}T23:59:59-05:00`));
+
+export const comboOn = (now = Date.now()) =>
+  CHRISTMAS_COMBO.active && inDates(CHRISTMAS_COMBO.startsOn, CHRISTMAS_COMBO.endsOn, now);
+
+/** The combo when this category is one of its parts (shirts, ties, pochettes). */
+export const comboFor = (category?: string | null, now = Date.now()) =>
+  !!category && comboOn(now) && CHRISTMAS_COMBO.parts.some(p => p.categories.includes(category)) ? CHRISTMAS_COMBO : null;
+
+type Unit = { line: number; price: number };
+
+/** Units of each part, most expensive first. */
+const comboPools = (lines: PromoLine[]): Unit[][] =>
+  CHRISTMAS_COMBO.parts.map(part => lines
+    .flatMap((l, line) => part.categories.includes(l.category ?? '')
+      ? Array.from({ length: Math.max(0, l.qty) }, () => ({ line, price: l.price }))
+      : [])
+    .sort((a, b) => b.price - a.price));
+
+/** Take k combos (most expensive units first): money off and the lines left for the other promotions. */
+function takeCombos(lines: PromoLine[], pools: Unit[][], k: number) {
+  const used = lines.map(() => 0);
+  let discount = 0;
+  for (let s = 0; s < k; s++) {
+    const set = pools.map(p => p[s]);
+    discount += set.reduce((a, u) => a + u.price, 0) - CHRISTMAS_COMBO.price;
+    for (const u of set) used[u.line]++;
+  }
+  const rest = lines.map((l, i) => ({ ...l, qty: l.qty - used[i] })).filter(l => l.qty > 0);
+  return { discount: round2(discount), rest };
+}
+
+const bundlesOn = (lines: PromoLine[]) => BUNDLE_PROMOS.filter(P => P.active)
+  .map(promo => ({ promo, ...applyPromo(lines, promo) }));
+
+/** How many combos to make so the customer pays the least, and what is left. */
+function splitCombos(lines: PromoLine[], now = Date.now()) {
+  const pools = comboPools(lines);
+  let most = comboOn(now) ? Math.min(...pools.map(p => p.length)) : 0;
+  // only combos that cost less than the items separately (pools are sorted, so stop at the first that doesn't)
+  for (let s = 0; s < most; s++) {
+    if (pools.reduce((a, p) => a + p[s].price, 0) <= CHRISTMAS_COMBO.price) { most = s; break; }
+  }
+  let best = { sets: 0, ...takeCombos(lines, pools, 0), total: -1 };
+  for (let k = 0; k <= most; k++) {
+    const taken = takeCombos(lines, pools, k);
+    const total = taken.discount + bundlesOn(taken.rest).reduce((a, r) => a + r.discount, 0);
+    // equal saving: more combos (it is the featured promotion)
+    if (total >= best.total - 0.001) best = { sets: k, ...taken, total };
+  }
+  return { ...best, pools };
+}
+
+/** Every active promotion: total money off, and one result per promotion that has items in the cart. */
+export function applyBundles(lines: PromoLine[], now = Date.now()) {
+  const split = splitCombos(lines, now);
+  const bundles = bundlesOn(split.rest).filter(r => r.units > 0);
+  const results: Array<{ promo: BundlePromo | ComboPromo } & PromoResult> = [];
+  if (comboOn(now)) {
+    const C = CHRISTMAS_COMBO;
+    // units of each part not in a combo nor in another promotion's set
+    const free = C.parts.map((part, i) => split.pools[i].length - split.sets - bundles
+      .filter(r => r.promo.categories?.some(c => part.categories.includes(c)))
+      .reduce((a, r) => a + r.sets * r.promo.qty, 0));
+    // Nudge when there is a tie or pochette (a part no other promotion covers) waiting for its combo.
+    const waiting = C.parts.some((part, i) => free[i] > 0 && !BUNDLE_PROMOS.some(P => P.active && P.categories?.some(c => part.categories.includes(c))));
+    const missing = C.parts.filter((_, i) => free[i] <= 0).map(p => p.one);
+    const hint = waiting && missing.length
+      ? `Añade ${missing.length > 1 ? `${missing.slice(0, -1).join(', ')} y ${missing[missing.length - 1]}` : missing[0]} y llévate camisa + corbata + pañuelo por ${promoMoney(C.price)} · ${C.label}`
+      : null;
+    const units = split.pools.reduce((a, p) => a + p.length, 0);
+    if (split.sets > 0 || hint) results.push({ promo: C, units, sets: split.sets, discount: split.discount, hint });
+  }
+  results.push(...bundles);
   return { discount: round2(results.reduce((s, r) => s + r.discount, 0)), results };
 }
+
+/** "Promoción 3 x $119.99 en camisas", "Promoción Combo Navidad $90". */
+export const promoLine = (promo: BundlePromo | ComboPromo) =>
+  'parts' in promo ? `Promoción ${promo.label}` : `Promoción ${promo.label} en ${promo.unit[1]}`;
 
 // ─── 2nd item 50% off ───────────────────────────────────────────────────────
 
@@ -155,10 +276,7 @@ export const BOGO_PROMO = {
 
 export function bogoOn(now = Date.now()): boolean {
   const P = BOGO_PROMO;
-  if (!P.active) return false;
-  if (P.startsOn && now < Date.parse(`${P.startsOn}T00:00:00-05:00`)) return false;
-  if (P.endsOn && now > Date.parse(`${P.endsOn}T23:59:59-05:00`)) return false;
-  return true;
+  return P.active && inDates(P.startsOn, P.endsOn, now);
 }
 
 export interface BogoResult { pairs: number; discount: number; hint: string | null }
@@ -167,8 +285,10 @@ export function applyBogo(lines: PromoLine[], now = Date.now()): BogoResult {
   if (!bogoOn(now)) return { pairs: 0, discount: 0, hint: null };
   // Items used in bundle sets (3 x $119.99…) are already discounted: the most
   // expensive ones go into the sets (same as applyPromo), so those leave the pool.
-  const inSets = new Map(BUNDLE_PROMOS.map(P => [P, applyPromo(lines, P).sets * P.qty]));
-  const units = lines
+  // Combo units are out too.
+  const { rest } = splitCombos(lines, now);
+  const inSets = new Map(BUNDLE_PROMOS.map(P => [P, applyPromo(rest, P).sets * P.qty]));
+  const units = rest
     .flatMap(l => Array.from({ length: Math.max(0, l.qty) }, () => ({ price: l.price, bundle: promoFor(l.category, l.styleCode), onSale: !!l.onSale })))
     .sort((a, b) => b.price - a.price);
   const eligible: number[] = [];

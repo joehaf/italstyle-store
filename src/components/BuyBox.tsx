@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { BuyBoxProduct } from '@/lib/catalog-types';
-import { BOGO_PROMO, bogoOn, promoFor, promoMoney } from '@/config/promos';
+import { BOGO_PROMO, bogoOn, comboFor, promoFor, promoMoney } from '@/config/promos';
 import { STORE, freeShippingText, money, whatsappUrl, withItbms } from '@/config/store';
 import { track, useTrackOnce } from '@/lib/analytics';
 import { insight } from '@/lib/insights-client';
@@ -17,6 +17,7 @@ export function BuyBox({ p, crumb }: { p: BuyBoxProduct; crumb: { label: string;
   const params = useSearchParams();
   const { addToCart, setCartOpen } = useStore();
   const promo = promoFor(p.category, p.styleCode);
+  const combo = comboFor(p.category);
   const pre = params.get('talla');
   const only = p.sizes.length === 1 && p.sizes[0].inStock ? p.sizes[0].size : null;
   const [size, setSize] = useState<string | null>(p.sizes.find(s => s.size === pre && s.inStock)?.size ?? only);
@@ -71,6 +72,11 @@ export function BuyBox({ p, crumb }: { p: BuyBoxProduct; crumb: { label: string;
             {promo.label} · Llévate {promo.qty} {promo.unit[1]} por {promoMoney(promo.price)}{promo.styles ? ' · combina los colores' : ''}
           </span>
         ))}
+        {combo && (
+          <Link href="/coleccion/corbatas-y-panuelos" className="self-start text-[13px] font-semibold text-sale">
+            {combo.label} · Camisa + corbata + pañuelo por {promoMoney(combo.price)}
+          </Link>
+        )}
         {!p.compareAt && bogoOn() && (
           <span className="text-[13px] font-semibold text-sale">{BOGO_PROMO.banner} · en artículos a precio regular</span>
         )}

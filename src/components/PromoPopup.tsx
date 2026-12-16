@@ -48,6 +48,12 @@ export function PromoPopup({ active }: { active: boolean }) {
         <span className="eyebrow">{WELCOME_POPUP.eyebrow ?? 'Promoción'}</span>
         <h2 id="promo-title" className="display m-0 text-[clamp(28px,7vw,40px)] leading-[1.05]">{WELCOME_POPUP.title}</h2>
         <p className="m-0 text-[14px] leading-relaxed text-muted">{WELCOME_POPUP.text}</p>
+        {WELCOME_POPUP.extra && (
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <h3 className="m-0 text-[15px] font-semibold uppercase tracking-[0.08em]">{WELCOME_POPUP.extra.title}</h3>
+            <p className="m-0 text-[14px] leading-relaxed text-muted">{WELCOME_POPUP.extra.text}</p>
+          </div>
+        )}
         <button ref={btn} onClick={close} className="btn btn-dark">OK</button>
       </div>
     </div>

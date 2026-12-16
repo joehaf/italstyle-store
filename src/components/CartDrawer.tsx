@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { sized } from '@/lib/img';
 import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
-import { BOGO_PROMO, applyBogo, applyBundles } from '@/config/promos';
+import { BOGO_PROMO, applyBogo, applyBundles, promoLine as promoName } from '@/config/promos';
 import { allocate, picksLabel } from '@/lib/allocate';
 import { itbmsOf, money, whatsappUrl } from '@/config/store';
 import { track } from '@/lib/analytics';
@@ -44,7 +44,7 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
   }, [cartOpen]);
   const imageOf = (i: (typeof cart)[number]) => sized(i.image ?? found[i.slug]?.image ?? null, 200);
 
-  // Bundles (3 x $119.99 shirts, 2 x $99 chinos…)
+  // Combo Navidad, bundles (3 x $119.99 shirts, 2 x $99 chinos…)
   const lines = cart.map(i => ({ category: i.category ?? found[i.slug]?.category, styleCode: i.styleCode, price: i.price, qty: i.qty, onSale: i.onSale ?? found[i.slug]?.onSale }));
   const promo = applyBundles(lines);
   const bogo = applyBogo(lines);
@@ -60,7 +60,7 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
     };
     const lines = cart.map(i => `• ${i.qty} × ${i.name} (Ref. ${ref(i)}), talla ${i.size}: ${money(i.price * i.qty)}`);
     const promoLine = [
-      ...promo.results.filter(r => r.discount > 0).map(r => `Promoción ${r.promo.label} en ${r.promo.unit[1]}: −${money(r.discount)}`),
+      ...promo.results.filter(r => r.discount > 0).map(r => `${promoName(r.promo)}: −${money(r.discount)}`),
       ...(bogo.discount > 0 ? [`Promoción ${BOGO_PROMO.label}: −${money(bogo.discount)}`] : []),
     ];
     return ['Hola, quiero hacer este pedido:', ...lines, ...promoLine, `ITBMS (7%): ${money(tax)}`, `Total: ${money(total)}`, '¿Me confirman disponibilidad y forma de pago?'].join('\n');

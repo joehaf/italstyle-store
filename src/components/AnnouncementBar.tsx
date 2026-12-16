@@ -1,4 +1,4 @@
-import { BOGO_PROMO, BUNDLE_PROMOS, bogoOn } from '@/config/promos';
+import { BOGO_PROMO, BUNDLE_PROMOS, CHRISTMAS_COMBO, bogoOn, comboOn } from '@/config/promos';
 import { STORE, freeShippingText } from '@/config/store';
 
 /**
@@ -9,7 +9,8 @@ import { STORE, freeShippingText } from '@/config/store';
  */
 export function AnnouncementBar() {
   const ship = freeShippingText();
-  const bundles = BUNDLE_PROMOS.filter(p => p.active).map(p => p.banner);
+  // The Christmas combo leads while it runs.
+  const bundles = [comboOn() ? CHRISTMAS_COMBO.banner : null, ...BUNDLE_PROMOS.filter(p => p.active).map(p => p.banner)].filter(Boolean) as string[];
   const bogo = bogoOn() ? BOGO_PROMO.banner : null;
   // Free delivery on every order is the headline while it runs: first everywhere.
   const shipFirst = STORE.freeShippingFrom === 0;
