@@ -68,10 +68,10 @@ export interface WelcomePopup {
 }
 
 export const FREE_DELIVERY_POPUP: WelcomePopup = {
-  id: 'envio-gratis-2026-12',
-  eyebrow: 'Nuevo',
-  title: 'Envío gratis en todos los pedidos',
-  text: 'Entrega a domicilio sin costo dentro de la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
+  id: 'envio-gratis-150-2026-12',
+  eyebrow: 'Envíos',
+  title: 'Envío gratis desde $150',
+  text: 'Entrega a domicilio en la Ciudad de Panamá por $5, gratis en compras desde $150 (antes de ITBMS). También puedes retirar gratis en Multiplaza Pacific.',
 };
 
 export const CHRISTMAS_POPUP: WelcomePopup = {
@@ -80,8 +80,8 @@ export const CHRISTMAS_POPUP: WelcomePopup = {
   title: 'Camisa + corbata + pañuelo por $90',
   text: 'Elige cualquier camisa, corbata y pañuelo de bolsillo y llévate los 3 por $90 + ITBMS. El descuento se aplica solo en el carrito.',
   extra: {
-    title: 'Envío gratis en todos los pedidos',
-    text: 'Entrega a domicilio sin costo en la Ciudad de Panamá, sin compra mínima. También puedes retirar gratis en Multiplaza Pacific.',
+    title: 'Envío gratis desde $150',
+    text: 'Entrega a domicilio en la Ciudad de Panamá por $5, gratis en compras desde $150 (antes de ITBMS). También puedes retirar gratis en Multiplaza Pacific.',
   },
 };
 

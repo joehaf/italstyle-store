@@ -18,7 +18,7 @@ export const STORE = {
    * Free home delivery (within shippingArea) from this amount (USD).
    * 0 = free on every order. null = never free (hides the promise everywhere).
    */
-  freeShippingFrom: 0 as number | null,
+  freeShippingFrom: 150 as number | null,
   /**
    * Home delivery cost (USD) below freeShippingFrom.
    * null = below that amount, card orders are pickup-only (WhatsApp still works).
@@ -61,12 +61,25 @@ export function money(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
+/**
+ * How much more (after discounts, before ITBMS) for free home delivery; 0 = already free.
+ * null = no threshold to show (free for all, or never free).
+ */
+export function freeShippingLeft(afterDiscount: number): number | null {
+  const free = STORE.freeShippingFrom;
+  if (!free) return null;
+  return Math.max(0, Math.round((free - afterDiscount) * 100) / 100);
+}
+
+/** $150 rather than $150.00 for round amounts. */
+export const wholeMoney = (n: number) => (Number.isInteger(n) ? `$${n}` : money(n));
+
 /** Home delivery is free on every order (within shippingArea). */
 export const freeDeliveryForAll = (): boolean => STORE.freeShippingFrom === 0;
 
 export function freeShippingText(): string | null {
   if (freeDeliveryForAll()) return `Envío gratis en ${STORE.shippingArea}`;
-  return STORE.freeShippingFrom != null ? `Envío gratis desde ${money(STORE.freeShippingFrom)}` : null;
+  return STORE.freeShippingFrom != null ? `Envío gratis desde ${wholeMoney(STORE.freeShippingFrom)}` : null;
 }
 
 /** What home delivery costs, in words: "gratis en todos los pedidos" or "$5.00, gratis en compras desde $150 (antes de ITBMS)". */

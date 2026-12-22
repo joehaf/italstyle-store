@@ -57,12 +57,13 @@ test('Enhanced Conversions: email trimmed and lowercased, phone in E.164 (+507)'
 });
 
 test('structured data: free delivery on every order; returns 15-day exchange, none for hygiene items', () => {
-  assert.equal(shippingCost(10), 0);
+  assert.equal(shippingCost(10), 5);
+  assert.equal(shippingCost(149.99), 5);
   assert.equal(shippingCost(150), 0);
   assert.deepEqual(shippingDetailsJsonLd(54.99), {
     '@type': 'OfferShippingDetails',
     shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PA' },
-    shippingRate: { '@type': 'MonetaryAmount', value: '0.00', currency: 'USD' },
+    shippingRate: { '@type': 'MonetaryAmount', value: '5.00', currency: 'USD' },
   });
   assert.deepEqual(returnPolicyJsonLd('Shirt'), {
     '@type': 'MerchantReturnPolicy', applicableCountry: 'PA',

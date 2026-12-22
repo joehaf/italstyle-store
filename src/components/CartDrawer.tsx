@@ -8,7 +8,7 @@ import { CloseIcon, WhatsAppIcon } from './icons';
 import { useStore } from './providers';
 import { BOGO_PROMO, applyBogo, applyBundles, promoLine as promoName } from '@/config/promos';
 import { allocate, picksLabel } from '@/lib/allocate';
-import { itbmsOf, money, whatsappUrl } from '@/config/store';
+import { STORE, freeShippingLeft, itbmsOf, money, whatsappUrl } from '@/config/store';
 import { track } from '@/lib/analytics';
 import { ecommerceParams, gaItem } from '@/lib/tracking';
 
@@ -51,6 +51,8 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
   const tax = itbmsOf(subtotal - promo.discount - bogo.discount);
   const total = Math.round((subtotal - promo.discount - bogo.discount + tax) * 100) / 100;
+  // Free home delivery from $150 after discounts, before ITBMS (same rule as checkout).
+  const shipLeft = freeShippingLeft(subtotal - promo.discount - bogo.discount);
 
   const message = () => {
     // Merged products: name the code(s) the units come from (oldest stock first).
@@ -119,6 +121,13 @@ export function CartDrawer({ cardPayments = false }: { cardPayments?: boolean })
               ))}
               {bogo.hint && (
                 <p className="m-0 bg-off px-3 py-2.5 text-[13px] font-semibold text-sale">{bogo.hint}</p>
+              )}
+              {shipLeft != null && (
+                <p className="m-0 text-[13px] text-muted">
+                  {shipLeft > 0
+                    ? <>Te faltan <span className="font-semibold text-ink">{money(shipLeft)}</span> para el envío gratis en {STORE.shippingArea}</>
+                    : <span className="font-semibold text-ink">Envío gratis en {STORE.shippingArea}</span>}
+                </p>
               )}
               <div className="flex justify-between text-[13px] text-muted"><span>Subtotal</span><span>{money(subtotal)}</span></div>
               {promo.results.filter(r => r.discount > 0).map(r => (

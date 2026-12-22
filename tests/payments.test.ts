@@ -87,12 +87,16 @@ test('checkout prices come from the catalog; promo, stock and shipping rules app
   assert.match(priceCart(c, [{ slug: 'shirt', size: '41', qty: 1 }], 'pickup').errors[0], /se agotó/);
   assert.match(priceCart(c, [{ slug: 'nope', size: '40', qty: 1 }], 'pickup').errors[0], /ya no está disponible/);
   const ship = priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'shipping');
-  assert.deepEqual([ship.errors, ship.shipping, ship.tax, ship.total], [[], 0, 5.6, 85.59], 'free delivery on every order, ITBMS on the products only');
+  assert.deepEqual([ship.errors, ship.shipping, ship.tax, ship.total], [[], 5, 5.6, 90.59], '$5 delivery below $150, ITBMS on the products only');
   const two = priceCart(c, [{ slug: 'cpep01-2600', size: '48', qty: 2 }], 'shipping');
   assert.deepEqual([two.discount, two.promos, two.bogoDiscount], [20.98, [{ label: '2 x $99', discount: 20.98 }], 0], '2 chinos for $99');
-  assert.deepEqual([two.shipping, two.tax, two.total], [0, 6.93, 105.93], 'free delivery and ITBMS after the promotion');
+  assert.deepEqual([two.shipping, two.tax, two.total], [5, 6.93, 110.93], '$99 after the promotion is below $150: $5 delivery');
   const free = priceCart(c, [{ slug: 'chino', size: '48', qty: 2 }], 'shipping');
-  assert.deepEqual([free.errors, free.shipping], [[], 0], 'free delivery');
+  assert.deepEqual([free.errors, free.shipping, free.total], [[], 0, 171.18], '$159.98: free delivery from $150');
+  const four = priceCart(c, [{ slug: 'cpep01-2600', size: '48', qty: 3 }], 'shipping');
+  assert.deepEqual([four.subtotal, four.discount, four.shipping], [179.97, 20.98, 0], '$158.99 after the promotion: free');
+  const after = priceCart(c, [{ slug: 'shirt', size: '40', qty: 3 }], 'shipping');
+  assert.deepEqual([after.subtotal, after.discount, after.shipping], [164.97, 44.98, 5], '$164.97 but $119.99 after 3 x $119.99: $5 delivery (threshold is after discounts)');
   assert.equal(priceCart(c, [{ slug: 'chino', size: '48', qty: 1 }], 'pickup').shipping, 0);
 });
 
@@ -130,4 +134,11 @@ test('delivery address: street line, barrio, city and country in one line', () =
     ['Escribe la dirección de entrega.']);
   assert.equal(new Set(BARRIOS).size, BARRIOS.length, 'no duplicates');
   assert.deepEqual([...BARRIOS].sort((a, b) => a.localeCompare(b, 'es')), BARRIOS, 'alphabetical');
+});
+
+test('cart: how much more for free delivery from $150', async () => {
+  const { freeShippingLeft } = await import('../src/config/store');
+  assert.equal(freeShippingLeft(119.99), 30.01);
+  assert.equal(freeShippingLeft(150), 0);
+  assert.equal(freeShippingLeft(210), 0);
 });

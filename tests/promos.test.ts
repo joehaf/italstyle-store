@@ -102,12 +102,13 @@ test('welcome pop-up announces the Christmas combo and free delivery in one box;
   const { welcomePopup } = await import('../src/config/promos');
   const xmas = welcomePopup(Date.parse('2026-12-20T15:00:00Z'));
   assert.match(xmas?.title ?? '', /\$90/);
-  assert.match(xmas?.extra?.title ?? '', /Envío gratis/);
+  assert.match(xmas?.extra?.title ?? '', /Envío gratis desde \$150/);
   assert.match(xmas?.extra?.text ?? '', /Ciudad de Panamá/);
   // after Dec 24 (Panamá): back to the free-delivery pop-up
   assert.equal(welcomePopup(Date.parse('2026-12-25T04:59:00Z'))?.id, xmas?.id, '11:59 pm on the 24th in Panamá');
   const after = welcomePopup(Date.parse('2026-12-25T05:00:00Z'));
-  assert.match(after?.title ?? '', /Envío gratis/);
+  assert.match(after?.title ?? '', /Envío gratis desde \$150/);
+  assert.match(after?.text ?? '', /\$5/);
   assert.equal(after?.extra, undefined);
   assert.equal(promoFor('Trousers', 'CPEP01-2600')?.cardBadge, true);
   assert.ok(!promoFor('Shirt', 'XUOC57-1120')?.cardBadge, 'shirts keep their usual badges');
